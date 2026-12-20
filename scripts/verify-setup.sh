@@ -39,6 +39,11 @@ if [ "$n" -gt 0 ]; then
 elif ls .claude/commands/speckit* >/dev/null 2>&1; then
   ok "Spec Kit commands in .claude/commands"
 else bad "no Spec Kit skills or commands found; run specify init again"; fi
+for s in speckit-constitution speckit-implement; do
+  if grep -q '^disable-model-invocation: true' ".claude/skills/$s/SKILL.md" 2>/dev/null; then
+    ok "$s starts only when a person types it"
+  else bad "$s can be started by Claude; set disable-model-invocation: true (a Spec Kit upgrade may have reset it)"; fi
+done
 
 echo "Project instructions and agents"
 file CLAUDE.md
