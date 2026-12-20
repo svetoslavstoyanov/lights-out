@@ -27,14 +27,19 @@ This file only adds working instructions. It does not repeat the constitution.
 Feature 001 fills in this table. Until then, ask instead of guessing.
 Whenever a command changes, update this table in the same pull request.
 
+Feature 001 also adds to `.claude/settings.json`: a hook that formats each edited file, a `Stop` hook that runs the fast checks before a session may finish, and a deny rule for the generated API code folder.
+
 | Task | Command |
 |---|---|
 | Install everything | |
 | Start everything | |
 | Run all checks | |
 | Unit tests | |
+| One unit test file | |
 | API tests | |
+| One API test | |
 | Browser tests | |
+| One browser test file | |
 | Generate the API client | |
 | Database: add, apply, reset changes | |
 | Update Addy's skills | `bash scripts/install-addy-skills.sh <commit>` |
@@ -50,7 +55,8 @@ Whenever a command changes, update this table in the same pull request.
    - For each user story, QA's acceptance tests come first, then design, then development.
 4. `/speckit-implement` builds it.
    - Give each task to the agent named by its owner. The main session coordinates and does not write product code itself.
-   - Tasks marked `[P]` with different owners can run at the same time.
+   - Tasks marked `[P]` do not depend on each other and can run in any order.
+   - Only one agent that changes files or commits runs at a time, because they share one checkout. Read-only work, such as a review or a QA check, may run alongside.
 5. When all tasks are done, ask `qa` for a full test run and browser check, then ask `code-reviewer` for a review.
 6. Problems become new tasks for the owning agent. Repeat steps 4 and 5 until QA and the reviewer find nothing serious.
 7. A human reads the pull request and merges it.

@@ -15,6 +15,7 @@
       "Edit(.claude/settings.local.json)",
       "Edit(.claude/hooks/**)",
       "Edit(.claude/agents/**)",
+      "Edit(.mcp.json)",
       "Read(**/.env)",
       "Edit(**/.env)",
       "Edit(**/.env.local)",
