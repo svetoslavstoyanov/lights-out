@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "deny": [
+      "Read(**/.env.local)",
+      "Read(**/.env.*.local)",
+      "Bash(gh pr merge *)",
+      "Bash(git push * main)",
+      "Bash(git push * HEAD:main)",
+      "Bash(git push * main:main)"
+    ],
+    "ask": [
+      "Edit(.specify/memory/constitution.md)",
+      "Edit(.claude/settings.json)",
+      "Edit(.claude/settings.local.json)",
+      "Edit(.claude/hooks/**)",
+      "Edit(.claude/agents/**)",
+      "Read(**/.env)",
+      "Edit(**/.env)",
+      "Edit(**/.env.local)",
+      "Edit(**/.env.*.local)",
+      "Bash(docker compose down -v*)",
+      "Bash(docker compose down *-v*)",
+      "Bash(docker compose down *--volumes*)",
+      "Bash(docker-compose down -v*)",
+      "Bash(docker-compose down *-v*)",
+      "Bash(docker-compose down *--volumes*)",
+      "Bash(docker volume rm *)",
+      "Bash(docker volume prune*)",
+      "Bash(docker system prune*)",
+      "Bash(dotnet ef database drop*)",
+      "Bash(dropdb *)",
+      "Bash(git merge *)",
+      "Bash(git push --force *)",
+      "Bash(git push -f *)",
+      "Bash(git push * --force*)",
+      "Bash(rm *)",
+      "Bash(rmdir *)",
+      "Bash(unlink *)",
+      "Bash(shred *)",
+      "Bash(git rm *)",
+      "Bash(git clean *)",
+      "Bash(find * -delete*)",
+      "Bash(find * -exec rm *)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/block-commit-on-main.sh\""
+          }
+        ]
+      }
+    ]
+  }
+}

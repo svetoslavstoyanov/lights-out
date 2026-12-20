@@ -1,0 +1,95 @@
+# Lights Out
+
+A browser racing game about open-wheel racing. SvelteKit and Three.js in the browser, a .NET 10 API, and PostgreSQL. It is built with Spec Kit and Claude Code as a public example of spec-driven AI development.
+
+## Read first
+
+- `.specify/memory/constitution.md`: the rules for everything
+- `docs/roadmap.md`: the order of features
+- `specs/<current feature>/`: the spec, plan and tasks being worked on
+
+This file only adds working instructions. It does not repeat the constitution.
+
+## Which rules win
+
+1. The constitution
+2. The current feature's spec, plan and `tasks.md`
+3. This file
+4. The skills in `.claude/skills`
+
+- Accessibility target: WCAG 2.2 AA, even where a skill says 2.1.
+- Interfaces use shadcn-svelte and the values in `packages/tokens`.
+- When a skill points to `references/<file>`, read `.claude/addy/references/<file>`.
+- When a skill suggests its own spec or plan document, use the Spec Kit files instead.
+
+## Commands
+
+Feature 001 fills in this table. Until then, ask instead of guessing.
+Whenever a command changes, update this table in the same pull request.
+
+| Task | Command |
+|---|---|
+| Install everything | |
+| Start everything | |
+| Run all checks | |
+| Unit tests | |
+| API tests | |
+| Browser tests | |
+| Generate the API client | |
+| Database: add, apply, reset changes | |
+| Update Addy's skills | `bash scripts/install-addy-skills.sh <commit>` |
+
+## How a feature is built
+
+1. `/speckit-specify` writes the spec. A human approves it.
+2. `/speckit-plan` writes the plan.
+   - Use `source-driven-development` for every library, version and framework choice, with links in `research.md`.
+   - Use `api-and-interface-design` for everything in `contracts/`.
+3. `/speckit-tasks` writes `tasks.md`.
+   - Every task starts with its owner: `[QA]`, `[DESIGN]` or `[DEV]`.
+   - For each user story, QA's acceptance tests come first, then design, then development.
+4. `/speckit-implement` builds it.
+   - Give each task to the agent named by its owner. The main session coordinates and does not write product code itself.
+   - Tasks marked `[P]` with different owners can run at the same time.
+5. When all tasks are done, ask `qa` for a full test run and browser check, then ask `code-reviewer` for a review.
+6. Problems become new tasks for the owning agent. Repeat steps 4 and 5 until QA and the reviewer find nothing serious.
+7. A human reads the pull request and merges it.
+
+## Agents
+
+| Agent | Use for |
+|---|---|
+| `developer` | `[DEV]` tasks: API, database, frontend logic, data loading, game rules, physics |
+| `designer` | `[DESIGN]` tasks: Penpot, tokens, components, page layouts, 3D visuals |
+| `qa` | `[QA]` tasks, full test runs, browser checks, bug reports |
+| `code-reviewer` | Reviewing a finished task or feature before merge |
+
+## Who changes which files
+
+The plan may name exact paths. These are the defaults.
+
+| Files | Owner |
+|---|---|
+| `apps/api/**` except acceptance tests | developer |
+| `apps/web/src/lib/**` logic, `+page.ts`, `+page.server.ts`, `+layout*.ts`, `hooks.*.ts` | developer |
+| `packages/sim/**` | developer |
+| `packages/api-client/**` | generated; developer runs the generator and owns the small handwritten files |
+| `packages/ui/**`, `packages/tokens/**`, `packages/engine/**` | designer |
+| `.svelte` page and layout files | designer for markup and styles; developer may wire data in the `<script>` block |
+| `apps/web/messages/**` | whoever adds the text |
+| `tests/e2e/**` and API acceptance tests | QA |
+| Unit and integration tests next to the code | the agent that owns that code |
+
+## Commits and branches
+
+- Work on the feature branch Spec Kit created. Never commit to `main`.
+- One logical change per commit, after its checks pass. Use Conventional Commits, for example `feat(api): add status endpoint` or `test(e2e): add status page scenarios`.
+- Acceptance tests may fail on the feature branch until the feature is done.
+
+## Never
+
+- Edit generated API code by hand.
+- Add a dependency without a reason in the plan, or use one that needs a paid licence.
+- Use real Formula 1 names, logos, teams, drivers or sponsors.
+- Store secrets in the repository. Local secrets go in `.env.local`, which is not committed.
+- Merge, deploy, or change the constitution.
