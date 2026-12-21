@@ -66,6 +66,14 @@ for a in .claude/agents/*.md; do
   for s in $(sed -n '/^## Skills/,/^## /p' "$a" | grep -o '^- `[a-z-]*`' | sed 's/^- `//; s/`$//'); do
     [ -f ".claude/skills/$s/SKILL.md" ] || bad "$(basename "$a") uses $s, which is not installed"
   done
+  # Skills preloaded through the `skills:` list in the agent's frontmatter.
+  for s in $(sed -n '/^---$/,/^---$/p' "$a" | sed -n '/^skills:/,/^[^ ]/p' | grep -o '^  - [a-z-]*' | sed 's/^  - //'); do
+    if [ ! -f ".claude/skills/$s/SKILL.md" ]; then
+      bad "$(basename "$a") preloads $s, which is not installed"
+    elif grep -q '^disable-model-invocation: true' ".claude/skills/$s/SKILL.md"; then
+      bad "$(basename "$a") preloads $s, which cannot be preloaded (disable-model-invocation: true)"
+    fi
+  done
 done
 file .claude/addy/COMMIT
 file .claude/addy/LICENSE
