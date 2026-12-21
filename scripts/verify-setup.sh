@@ -47,6 +47,7 @@ done
 
 echo "Project instructions and agents"
 file CLAUDE.md
+file .worktreeinclude
 file docs/licences.md
 for a in developer designer qa code-reviewer; do file ".claude/agents/$a.md"; done
 if grep -q '^tools: Read, Grep, Glob, Bash' .claude/agents/code-reviewer.md 2>/dev/null; then

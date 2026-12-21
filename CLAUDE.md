@@ -29,6 +29,10 @@ Whenever a command changes, update this table in the same pull request.
 
 Feature 001 also adds to `.claude/settings.json`: a hook that formats each edited file, a `Stop` hook that runs the fast checks before a session may finish, and a deny rule for the generated API code folder.
 
+The commands must also work in a fresh worktree, because parallel agents use them:
+- Install works there without manual steps. Gitignored files a worktree needs are listed in `.worktreeinclude`.
+- Two worktrees can run the app and tests at once: ports and database names come from settings, not fixed values.
+
 | Task | Command |
 |---|---|
 | Install everything | |
@@ -55,8 +59,10 @@ Feature 001 also adds to `.claude/settings.json`: a hook that formats each edite
    - For each user story, QA's acceptance tests come first, then design, then development.
 4. `/speckit-implement` builds it.
    - Give each task to the agent named by its owner. The main session coordinates and does not write product code itself.
-   - Tasks marked `[P]` do not depend on each other and can run in any order.
-   - Only one agent that changes files or commits runs at a time, because they share one checkout. Read-only work, such as a review or a QA check, may run alongside.
+   - Tasks marked `[P]` do not depend on each other. Run them in parallel, each agent in its own worktree (`isolation: "worktree"`). The agent runs "Install everything" there first.
+   - Tasks without `[P]` run one at a time in the main checkout. Read-only work, such as a review or a QA check, may run alongside anything.
+   - When a worktree agent finishes, merge its branch into the feature branch in task order, run the fast checks, then remove the worktree and its branch. If a merge conflicts, abort it and run that task again in the main checkout.
+   - Until "Install everything" has a command, run only one agent that changes files at a time.
 5. When all tasks are done, ask `qa` for a full test run and browser check, then ask `code-reviewer` for a review.
 6. Problems become new tasks for the owning agent. Repeat steps 4 and 5 until QA and the reviewer find nothing serious.
 7. A human reads the pull request and merges it.

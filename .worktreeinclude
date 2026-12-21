@@ -1,0 +1,5 @@
+# Gitignored files that Claude Code copies into each new worktree (.gitignore syntax).
+# Keep this to small files. Dependencies are installed in each worktree instead.
+.env
+.env.*
+.claude/settings.local.json
