@@ -44,6 +44,13 @@ for s in speckit-constitution speckit-implement; do
     ok "$s starts only when a person types it"
   else bad "$s can be started by Claude; set disable-model-invocation: true (a Spec Kit upgrade may have reset it)"; fi
 done
+if grep -q '^\*\*Tests\*\*: REQUIRED' .specify/templates/overrides/tasks-template.md 2>/dev/null; then
+  ok "tasks template override requires tests and owners"
+else bad ".specify/templates/overrides/tasks-template.md is missing or no longer requires tests"; fi
+if grep -q '^\*\*Tests are REQUIRED\*\*' .claude/skills/speckit-tasks/SKILL.md 2>/dev/null &&
+  grep -q '\[TaskID\] \[Owner\]' .claude/skills/speckit-tasks/SKILL.md; then
+  ok "speckit-tasks requires tests and task owners"
+else bad "speckit-tasks treats tests as optional or has no task owner (a Spec Kit upgrade may have reset it)"; fi
 
 echo "Project instructions and agents"
 file CLAUDE.md

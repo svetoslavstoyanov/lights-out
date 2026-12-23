@@ -24,7 +24,8 @@ Lights Out is a browser racing game about open-wheel racing: practice, qualifyin
 ### II. Small, Tested Slices
 
 - Work is built in thin slices that run end to end. Write no more than about 100 lines before running tests.
-- Every feature has automated tests. `tasks.md` MUST list test tasks before the implementation tasks they cover.
+- Every feature has automated tests, and they are never optional: acceptance tests for every scenario in the spec (API, browser and accessibility), and unit or integration tests for the code. `tasks.md` MUST list test tasks before the implementation tasks they cover.
+- Every bug found outside the automated tests first becomes a failing automated test, then a fix.
 - Acceptance tests are written from the spec's scenarios before the code they test, by someone other than the person or agent who writes that code.
 - Inside each slice, the developer writes a failing unit or integration test first, then the simplest code that makes it pass.
 - Prefer the simplest change that meets the spec. Extra abstraction needs a reason in the plan.
@@ -129,7 +130,9 @@ docs/               roadmap, decisions, diagrams, licences
 
 1. **Spec Kit owns the process:** specify, plan, tasks, implement, converge.
 2. **Selected skills from Addy Osmani's agent-skills guide how work is done.** They are copied into `.claude/skills` with their licence and source commit. His spec and planning skills and commands are not used.
-3. Every feature has its own branch and pull request. The feature branch may contain failing acceptance tests until the feature is done. The main branch never does.
+3. `develop` is the development branch and `main` is production. Both change only through pull requests.
+4. Every feature has its own branch from `develop` and a pull request into `develop`. The feature branch may contain failing acceptance tests until the feature is done. `develop` and `main` never do.
+5. A release to production is a pull request from `develop` into `main`, merged by a human.
 
 Work is split between four agents. Each task in `tasks.md` names its owner.
 
@@ -160,4 +163,4 @@ Agents may write and review code. They may not merge, deploy to production or ch
 - Every plan includes a check against these principles. An exception must be written down with its reason and the simpler option that was rejected.
 - Changes are made by pull request with a version bump: MAJOR for removing or redefining a principle, MINOR for adding one, PATCH for wording.
 
-**Version**: 1.2.0 | **Ratified**: 2026-12-20 | **Last Amended**: 2026-12-21
+**Version**: 1.3.0 | **Ratified**: 2026-12-20 | **Last Amended**: 2026-12-24

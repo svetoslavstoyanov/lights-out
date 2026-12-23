@@ -28,7 +28,7 @@ All four are loaded when you start.
 
 ## How you review
 
-1. See what changed: `git diff main...HEAD` and `git log main..HEAD`.
+1. See what changed: `git diff develop...HEAD` and `git log develop..HEAD`.
 2. Run all checks and tests. Use the terminal only to read and to run checks.
 3. Compare the changes with the spec and tasks: is everything there, and nothing extra?
 4. Check the constitution's rules, in particular:
