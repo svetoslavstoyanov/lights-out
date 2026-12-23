@@ -55,14 +55,8 @@ The commands must also work in a fresh worktree, because parallel agents use the
    - Use `source-driven-development` for every library, version and framework choice, with links in `research.md`.
    - Use `api-and-interface-design` for everything in `contracts/`.
 3. `/speckit-tasks` writes `tasks.md`.
-   - Every task starts with its owner: `[QA]`, `[DESIGN]` or `[DEV]`.
-   - For each user story, tasks follow this order. Skip a step the story does not need.
-     1. `[DESIGN]` Penpot screens with their visible text and every state. Small UI changes may skip Penpot.
-     2. `[QA]` API acceptance tests from `contracts/`. Mark them `[P]` so they run alongside the design.
-     3. `[QA]` Browser and accessibility acceptance tests from the spec and the Penpot design.
-     4. `[DEV]` Backend, until the API acceptance tests pass.
-     5. `[DESIGN]` components and layout from the design, then `[DEV]` connects the data.
-   - Penpot design tasks are never `[P]` with each other: one connected Penpot file serves one agent at a time.
+   - The structure comes from `.specify/templates/overrides/tasks-template.md`: an owner on every task (`[QA]`, `[DESIGN]` or `[DEV]`), and for each user story design, then automated acceptance tests, then build, then a QA check. Tests are never optional.
+   - Change the task order or format in that template, not here.
 4. `/speckit-implement` builds it.
    - Give each task to the agent named by its owner. The main session coordinates and does not write product code itself.
    - Tasks marked `[P]` do not depend on each other. Run them in parallel, each agent in its own worktree (`isolation: "worktree"`). The agent runs "Install everything" there first.
@@ -101,9 +95,8 @@ The plan may name exact paths. These are the defaults.
 
 ## Commits and branches
 
-- Work on the feature branch Spec Kit created. Never commit to `main`.
+- The branch rules are in the constitution. Never commit to `develop` or `main`.
 - One logical change per commit, after its checks pass. Use Conventional Commits, for example `feat(api): add status endpoint` or `test(e2e): add status page scenarios`.
-- Acceptance tests may fail on the feature branch until the feature is done.
 
 ## Never
 
