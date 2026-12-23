@@ -160,7 +160,7 @@ flowchart LR
 **Quality**
 
 - **FR-014**: Every pull request MUST be checked for formatting, code problems, types, unit tests, API tests with a real database, browser tests, outdated generated code and secrets.
-- **FR-015**: The main branch MUST accept changes only through a pull request with passing checks.
+- **FR-015**: The `main` (production) and `develop` (development) branches MUST accept changes only through a pull request with passing checks. Feature branches start from `develop`, and only `develop` is merged into `main`.
 - **FR-016**: Each kind of test MUST have at least one working example.
 - **FR-017**: Pages MUST be checked automatically for accessibility problems.
 

@@ -101,9 +101,11 @@ The plan may name exact paths. These are the defaults.
 
 ## Commits and branches
 
-- Work on the feature branch Spec Kit created. Never commit to `main`.
+- `develop` is the development environment and `main` is production. Both change only through pull requests.
+- Create each feature branch from `develop` and open its pull request into `develop`. Never commit to `develop` or `main`.
+- A human releases to production by merging a pull request from `develop` into `main`.
 - One logical change per commit, after its checks pass. Use Conventional Commits, for example `feat(api): add status endpoint` or `test(e2e): add status page scenarios`.
-- Acceptance tests may fail on the feature branch until the feature is done.
+- Acceptance tests may fail on the feature branch until the feature is done. `develop` and `main` never contain failing acceptance tests.
 
 ## Never
 

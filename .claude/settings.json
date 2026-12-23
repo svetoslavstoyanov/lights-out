@@ -10,7 +10,10 @@
       "Bash(gh pr merge *)",
       "Bash(git push * main)",
       "Bash(git push * HEAD:main)",
-      "Bash(git push * main:main)"
+      "Bash(git push * main:main)",
+      "Bash(git push * develop)",
+      "Bash(git push * HEAD:develop)",
+      "Bash(git push * develop:develop)"
     ],
     "ask": [
       "Edit(.specify/memory/constitution.md)",
