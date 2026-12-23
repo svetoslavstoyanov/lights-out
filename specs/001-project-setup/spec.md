@@ -94,6 +94,7 @@ Claude Code knows the project's structure, commands and rules, and has separate 
 2. **Given** a finished change, **When** a review is requested, **Then** the code reviewer checks it against the constitution and spec, and reports findings without changing any file.
 3. **Given** an agent that needs a browser, design file or GitHub, **When** it uses the matching tool, **Then** the tool is already configured, without any secret stored in the repository.
 4. **Given** the tasks for a feature, **When** they are created, **Then** each task names its owner, and acceptance tests come before the code they test.
+5. **Given** two tasks that can run in parallel, **When** each agent works in its own git worktree, **Then** both install, run the app and run the tests at the same time without manual steps or clashes.
 
 ---
 
@@ -113,6 +114,7 @@ A developer builds pages from shared components, colours, spacing and fonts.
 ### Edge Cases
 
 - A needed network port is already in use: the message names the port and where to change it.
+- Two copies of the project run at once, for example in two git worktrees: each uses its own ports and database, and neither stops or changes the other.
 - The project is used on Windows, macOS or Linux: the same documented commands work.
 - Two pull requests change the database structure: a check shows the conflict before merge.
 - Someone tries to commit a secret: an automatic check finds it.
@@ -168,6 +170,7 @@ flowchart LR
 - **FR-019**: The repository MUST define the four agents named in the constitution: developer, designer, QA and code reviewer. Each has a clear task, the files it may change, and only the tools it needs. The code reviewer cannot edit files.
 - **FR-020**: Browser, design and GitHub tools, and the selected skills from Addy Osmani's agent-skills, MUST be configured for agents. The skills' source commit and licence MUST be recorded, and personal access MUST be kept outside the repository.
 - **FR-021**: The README MUST explain the project, required tools, setup, commands and how Spec Kit and the agents are used.
+- **FR-022**: The project MUST support parallel work in git worktrees. The install command MUST work in a new worktree without manual steps, the gitignored files a worktree needs MUST be listed in `.worktreeinclude`, and ports and database names MUST come from settings so that several copies can run at once.
 
 ### Key Entities
 

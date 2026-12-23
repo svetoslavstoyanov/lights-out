@@ -39,9 +39,15 @@ if [ "$n" -gt 0 ]; then
 elif ls .claude/commands/speckit* >/dev/null 2>&1; then
   ok "Spec Kit commands in .claude/commands"
 else bad "no Spec Kit skills or commands found; run specify init again"; fi
+for s in speckit-constitution speckit-implement; do
+  if grep -q '^disable-model-invocation: true' ".claude/skills/$s/SKILL.md" 2>/dev/null; then
+    ok "$s starts only when a person types it"
+  else bad "$s can be started by Claude; set disable-model-invocation: true (a Spec Kit upgrade may have reset it)"; fi
+done
 
 echo "Project instructions and agents"
 file CLAUDE.md
+file .worktreeinclude
 file docs/licences.md
 for a in developer designer qa code-reviewer; do file ".claude/agents/$a.md"; done
 if grep -q '^tools: Read, Grep, Glob, Bash' .claude/agents/code-reviewer.md 2>/dev/null; then
@@ -59,6 +65,14 @@ done
 for a in .claude/agents/*.md; do
   for s in $(sed -n '/^## Skills/,/^## /p' "$a" | grep -o '^- `[a-z-]*`' | sed 's/^- `//; s/`$//'); do
     [ -f ".claude/skills/$s/SKILL.md" ] || bad "$(basename "$a") uses $s, which is not installed"
+  done
+  # Skills preloaded through the `skills:` list in the agent's frontmatter.
+  for s in $(sed -n '/^---$/,/^---$/p' "$a" | sed -n '/^skills:/,/^[^ ]/p' | grep -o '^  - [a-z-]*' | sed 's/^  - //'); do
+    if [ ! -f ".claude/skills/$s/SKILL.md" ]; then
+      bad "$(basename "$a") preloads $s, which is not installed"
+    elif grep -q '^disable-model-invocation: true' ".claude/skills/$s/SKILL.md"; then
+      bad "$(basename "$a") preloads $s, which cannot be preloaded (disable-model-invocation: true)"
+    fi
   done
 done
 file .claude/addy/COMMIT
