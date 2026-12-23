@@ -56,14 +56,21 @@ The commands must also work in a fresh worktree, because parallel agents use the
    - Use `api-and-interface-design` for everything in `contracts/`.
 3. `/speckit-tasks` writes `tasks.md`.
    - Every task starts with its owner: `[QA]`, `[DESIGN]` or `[DEV]`.
-   - For each user story, QA's acceptance tests come first, then design, then development.
+   - For each user story, tasks follow this order. Skip a step the story does not need.
+     1. `[DESIGN]` Penpot screens with their visible text and every state. Small UI changes may skip Penpot.
+     2. `[QA]` API acceptance tests from `contracts/`. Mark them `[P]` so they run alongside the design.
+     3. `[QA]` Browser and accessibility acceptance tests from the spec and the Penpot design.
+     4. `[DEV]` Backend, until the API acceptance tests pass.
+     5. `[DESIGN]` components and layout from the design, then `[DEV]` connects the data.
+   - Penpot design tasks are never `[P]` with each other: one connected Penpot file serves one agent at a time.
 4. `/speckit-implement` builds it.
    - Give each task to the agent named by its owner. The main session coordinates and does not write product code itself.
    - Tasks marked `[P]` do not depend on each other. Run them in parallel, each agent in its own worktree (`isolation: "worktree"`). The agent runs "Install everything" there first.
    - Tasks without `[P]` run one at a time in the main checkout. Read-only work, such as a review or a QA check, may run alongside anything.
    - When a worktree agent finishes, merge its branch into the feature branch in task order, run the fast checks, then remove the worktree and its branch. If a merge conflicts, abort it and run that task again in the main checkout.
    - Until "Install everything" has a command, run only one agent that changes files at a time.
-5. When all tasks are done, ask `qa` for a full test run and browser check, then ask `code-reviewer` for a review.
+5. When all tasks are done, ask `qa` for a full test run and a browser check against the Penpot design, then ask `code-reviewer` for a review.
+   - Every bug QA finds first becomes a failing automated test written by QA, then a fix task for the owner.
 6. Problems become new tasks for the owning agent. Repeat steps 4 and 5 until QA and the reviewer find nothing serious.
 7. A human reads the pull request and merges it.
 
