@@ -1,20 +1,22 @@
 #!/usr/bin/env bash
-# PreToolUse hook for Bash: refuses `git commit` while the target branch is main.
+# PreToolUse hook for Bash: refuses `git commit` while the target branch is main or develop.
 # Reads the command and working folder from the hook input, and follows `git -C <dir>`.
 # The very first commit of an empty repository is allowed.
 # Exit code 2 blocks the command and sends the message on stderr back to Claude.
 # Not covered: a command that switches branch or folder before committing,
-# such as `git switch main && git commit`. GitHub's ruleset on main is the backstop.
+# such as `git switch main && git commit`. GitHub's ruleset on main and develop is the backstop.
 input="$(cat)"
 
 if ! command -v jq >/dev/null 2>&1; then
   # Without jq, fall back to a rough check of the raw input in the current folder.
   grep -Eq '\bgit\b[^"]*\bcommit\b' <<<"$input" || exit 0
   git rev-parse --verify --quiet HEAD >/dev/null || exit 0
-  if [ "$(git branch --show-current 2>/dev/null)" = "main" ]; then
-    echo "Committing on main is not allowed. Switch to the feature branch first (see CLAUDE.md, Commits and branches)." >&2
-    exit 2
-  fi
+  case "$(git branch --show-current 2>/dev/null)" in
+    main | develop)
+      echo "Committing on main or develop is not allowed. Switch to the feature branch first (see CLAUDE.md, Commits and branches)." >&2
+      exit 2
+      ;;
+  esac
   exit 0
 fi
 
@@ -37,9 +39,11 @@ while IFS= read -r call; do
     esac
   fi
   git -C "$dir" rev-parse --verify --quiet HEAD >/dev/null 2>&1 || continue
-  if [ "$(git -C "$dir" branch --show-current 2>/dev/null)" = "main" ]; then
-    echo "Committing on main is not allowed ($dir is on main). Switch to the feature branch first (see CLAUDE.md, Commits and branches)." >&2
-    exit 2
-  fi
+  case "$(git -C "$dir" branch --show-current 2>/dev/null)" in
+    main | develop)
+      echo "Committing on main or develop is not allowed ($dir is on a protected branch). Switch to the feature branch first (see CLAUDE.md, Commits and branches)." >&2
+      exit 2
+      ;;
+  esac
 done <<<"$commits"
 exit 0
