@@ -67,3 +67,7 @@ bash scripts/verify-setup.sh
 ```
 
 The commands to install, start and test the project come with Feature 001, in this README and in [CLAUDE.md](CLAUDE.md#commands).
+
+## Licence
+
+[MIT](LICENSE). Third-party code, data and assets keep their own licences, listed in [docs/licences.md](docs/licences.md).
