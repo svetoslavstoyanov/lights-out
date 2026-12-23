@@ -68,15 +68,6 @@ The commands must also work in a fresh worktree, because parallel agents use the
 6. Problems become new tasks for the owning agent. Repeat steps 4 and 5 until QA and the reviewer find nothing serious.
 7. A human reads the pull request and merges it.
 
-## Agents
-
-| Agent | Use for |
-|---|---|
-| `developer` | `[DEV]` tasks: API, database, frontend logic, data loading, game rules, physics |
-| `designer` | `[DESIGN]` tasks: Penpot, tokens, components, page layouts, 3D visuals |
-| `qa` | `[QA]` tasks, full test runs, browser checks, bug reports |
-| `code-reviewer` | Reviewing a finished task or feature before merge |
-
 ## Who changes which files
 
 The plan may name exact paths. These are the defaults.
