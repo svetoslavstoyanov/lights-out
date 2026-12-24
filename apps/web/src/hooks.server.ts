@@ -1,8 +1,9 @@
 import { ENABLE_TEST_LANGUAGE } from "$app/env/private";
-import type { Handle } from "@sveltejs/kit/hooks";
+import type { Handle, HandleServerError } from "@sveltejs/kit/hooks";
 import { testLanguage } from "#lib/languages.ts";
 import { baseLocale, cookieName, toLocale } from "#lib/paraglide/runtime.js";
 import { paraglideMiddleware } from "#lib/paraglide/server.js";
+import { describeError } from "#lib/server/errors.ts";
 import { createTrace } from "#lib/server/trace.ts";
 
 /** Answers in the language that the visitor has chosen, or in English. */
@@ -48,4 +49,13 @@ export const handle: Handle = async (input) => {
     };
     console.log(JSON.stringify(line));
   }
+};
+
+/**
+ * Writes one line about an unexpected error, to find with the trace ID of its request. Without this,
+ * SvelteKit prints the whole error. Other kinds, such as an unknown page, are only a status.
+ */
+export const handleError: HandleServerError = ({ kind, error, event }) => {
+  if (kind !== "unknown") return;
+  console.log(JSON.stringify({ traceId: event.locals.traceId, errors: describeError(error) }));
 };

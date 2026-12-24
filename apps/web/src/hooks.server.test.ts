@@ -2,7 +2,7 @@ import type { RequestEvent } from "@sveltejs/kit";
 import type { ResolveOptions } from "@sveltejs/kit/hooks";
 import { getLocale } from "#lib/paraglide/runtime.js";
 import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
-import { handle } from "./hooks.server.ts";
+import { handle, handleError } from "./hooks.server.ts";
 
 const settings = vi.hoisted(() => ({ ENABLE_TEST_LANGUAGE: false }));
 vi.mock("$app/env/private", () => settings);
@@ -128,4 +128,24 @@ it("gives each request its own trace ID before the page loads, never the visitor
 
   expect(new Set([...seen, sent]).size).toBe(3);
   expect(lines().map((line) => line.traceId)).toEqual(seen);
+});
+
+it("writes an unexpected error with the trace ID of its request, without its message", () => {
+  const printed = vi.spyOn(console, "error");
+  const event = visit({ url: "http://localhost/?token=hidden7f3a" });
+  event.locals.traceId = "4bf92f3577b34da6a3ce929d0e0e4736";
+  handleError({ kind: "unknown", error: new TypeError("hidden7f3a"), event });
+
+  expect(lines()).toEqual([
+    { traceId: event.locals.traceId, errors: [{ name: "TypeError", stack: expect.any(Array) }] },
+  ]);
+  expect(JSON.stringify(lines())).not.toContain("hidden7f3a");
+  expect(printed).not.toHaveBeenCalled();
+});
+
+it("writes nothing more about a page that does not exist", () => {
+  const error = { status: 404, message: "Not Found" };
+  handleError({ kind: "framework", error, event: visit({ route: null }) });
+
+  expect(lines()).toEqual([]);
 });
