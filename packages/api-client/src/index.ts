@@ -1,5 +1,6 @@
 import { type Client, createClient } from "./generated/client/index.ts";
 
+export * from "./errors.ts";
 export * from "./generated/index.ts";
 
 export interface ApiClientOptions {
@@ -12,11 +13,11 @@ export interface ApiClientOptions {
 }
 
 /**
- * Makes a client to pass to the generated functions: `getStatus({ client })`. The web server makes
- * a new one for each request that it handles, so that visitors never share headers.
+ * Makes a client to pass to the generated functions: `toResult(getStatus({ client }))`. The web
+ * server makes a new one for each request that it handles, so that visitors never share headers.
  */
-export const createApiClient = ({ baseUrl, headers, timeout }: ApiClientOptions): Client =>
-  createClient({
+export const createApiClient = ({ baseUrl, headers, timeout }: ApiClientOptions): Client => {
+  const client = createClient({
     baseUrl,
     headers,
     // Whatever type an answer has. Otherwise, the rules would not check a text or a web page.
@@ -28,3 +29,11 @@ export const createApiClient = ({ baseUrl, headers, timeout }: ApiClientOptions)
       });
     },
   });
+  // Without content, the generated client skips the rules and returns an empty object.
+  client.interceptors.response.use(async (response, _, { responseValidator }) => {
+    const isEmpty = response.status === 204 || response.headers.get("content-length") === "0";
+    if (response.ok && isEmpty) await responseValidator?.(undefined);
+    return response;
+  });
+  return client;
+};

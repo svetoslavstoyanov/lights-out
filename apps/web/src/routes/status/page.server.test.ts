@@ -133,14 +133,14 @@ const failures: [string, RequestListener, object][] = [
     (_, response) => {
       response.writeHead(204).end();
     },
-    { apiStatus: 204, errors: [{ name: "Error", stack: expect.any(Array) }] },
+    { apiStatus: 204, errors: [{ name: "ZodError", stack: expect.any(Array) }] },
   ],
   [
     "answers with success and an empty body",
     (_, response) => {
       response.writeHead(200, { "content-length": "0" }).end();
     },
-    { apiStatus: 200, errors: [{ name: "Error", stack: expect.any(Array) }] },
+    { apiStatus: 200, errors: [{ name: "ZodError", stack: expect.any(Array) }] },
   ],
   [
     "closes the connection",

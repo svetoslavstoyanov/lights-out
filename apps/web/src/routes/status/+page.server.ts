@@ -1,5 +1,5 @@
 import { API_INTERNAL_URL, APP_VERSION, PRODUCT_NAME } from "$app/env/private";
-import { createApiClient, getStatus } from "@lights-out/api-client";
+import { createApiClient, getStatus, toResult } from "@lights-out/api-client";
 import type { PartState } from "@lights-out/ui/status";
 import { formatDateTime } from "#lib/dates.ts";
 import { getLocale } from "#lib/paraglide/runtime.js";
@@ -26,14 +26,14 @@ export async function load({ locals, setHeaders }: PageServerLoadEvent): Promise
     headers: { traceparent: locals.traceparent },
     timeout: 3000,
   });
-  const { data: report, error, response } = await getStatus({ client });
+  const { data: report, error, reason } = await toResult(getStatus({ client }));
 
-  // The client passes on a success without content as an empty report.
-  if (!report?.checkedAt) {
+  if (error) {
     // The visitor is not told why. The status of the API and the kind of error are safe to log.
-    const reason = describeError(error ?? new Error("The report is empty"));
-    const line = { traceId: locals.traceId, apiStatus: response?.status, errors: reason };
-    console.log(JSON.stringify(line));
+    const { traceId } = locals;
+    console.log(
+      JSON.stringify({ traceId, apiStatus: error.status, errors: describeError(reason) }),
+    );
     return {
       productName: PRODUCT_NAME,
       state: "serviceUnavailable",
