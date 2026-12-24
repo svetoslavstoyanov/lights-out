@@ -3,6 +3,8 @@ import { sveltekit } from "@sveltejs/kit/vite";
 import { defineConfig, lazyPlugins } from "vite-plus";
 
 export default defineConfig({
+  // Unit tests load this file from the repository root.
+  root: import.meta.dirname,
   plugins: lazyPlugins(() => [
     sveltekit({
       compilerOptions: {

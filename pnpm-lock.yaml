@@ -206,6 +206,9 @@ importers:
 
   .:
     devDependencies:
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.12
       eslint:
         specifier: 10.17.0
         version: 10.17.0

@@ -4,7 +4,15 @@
   "private": true,
   "license": "MIT",
   "type": "module",
+  "scripts": {
+    "format": "vp fmt && cd apps/api && dotnet format",
+    "test:unit": "vp test run",
+    "test:api": "node scripts/test-api.ts",
+    "test:e2e": "vp -C tests/e2e exec playwright test",
+    "verify:fast": "vp check && eslint . && tsc && vp run -r check && vp run test:unit && vp run test:api --filter-not-trait Needs=Docker && cd apps/api && dotnet format --verify-no-changes"
+  },
   "devDependencies": {
+    "@types/node": "catalog:",
     "eslint": "10.17.0",
     "eslint-plugin-svelte": "3.24.1",
     "svelte": "catalog:",

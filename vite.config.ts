@@ -12,4 +12,11 @@ export default defineConfig({
     // Types are checked by svelte-check and tsc with TypeScript 6.
     options: { typeAware: false, typeCheck: false, denyWarnings: true },
   },
+  test: {
+    projects: [
+      "apps/web",
+      "packages/*",
+      { test: { name: "scripts", include: ["scripts/**/*.test.ts"] } },
+    ],
+  },
 });
