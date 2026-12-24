@@ -1,0 +1,126 @@
+using System.Net.Http.Headers;
+using System.Text;
+using System.Text.Json;
+using LightsOut.Api.Logging;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.Logging;
+
+namespace LightsOut.Api.Tests.Logging;
+
+public class RequestLogTests
+{
+    private const string TraceId = "4bf92f3577b34da6a3ce929d0e0e4736";
+    private const string Hidden = "hidden7f3a";
+
+    private static CancellationToken Cancel => TestContext.Current.CancellationToken;
+
+    private static HttpRequestMessage Request(HttpMethod method, string path, HttpContent? body = null)
+    {
+        var request = new HttpRequestMessage(method, new Uri(path, UriKind.Relative)) { Content = body };
+        request.Headers.Add("traceparent", $"00-{TraceId}-00f067aa0ba902b7-01");
+        return request;
+    }
+
+    [Fact]
+    public async Task ARequestIsOneJsonLineWithTheTraceIdItCameWith()
+    {
+        await using var api = await ApiProcess.StartAsync();
+        using var client = new HttpClient { BaseAddress = api.Address };
+
+        using var request = Request(HttpMethod.Get, "/api/v1/status");
+        using var response = await client.SendAsync(request, Cancel);
+        await api.WaitAsync(() => api.Requests.Length > 0);
+
+        var line = Assert.Single(api.Requests);
+        Assert.Equal("GET", line.GetProperty("method").GetString());
+        Assert.Equal("/api/v1/status", line.GetProperty("route").GetString());
+        Assert.Equal(200, line.GetProperty("status").GetInt32());
+        Assert.InRange(line.GetProperty("durationMs").GetDouble(), 0.001, 5000);
+        Assert.Equal(TraceId, line.GetProperty("traceId").GetString());
+        // The reason why the database is unavailable can be found with the same ID.
+        Assert.Contains(api.Lines, one => one.Contains("Warning", StringComparison.Ordinal)
+            && one.Contains(TraceId, StringComparison.Ordinal));
+        Assert.All(api.Lines, one => Assert.Equal(JsonValueKind.Object, JsonElement.Parse(one).ValueKind));
+    }
+
+    [Fact]
+    public async Task NoHeaderBodyOrQueryStringIsLogged()
+    {
+        await using var api = await ApiProcess.StartAsync();
+        using var client = new HttpClient { BaseAddress = api.Address };
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", Hidden);
+        client.DefaultRequestHeaders.Add("Cookie", $"session={Hidden}");
+        client.DefaultRequestHeaders.Add("X-Test", Hidden);
+        var requests = new[] { "/api/v1/status", $"/unknown/{Hidden}" }.SelectMany(path => new[]
+        {
+            Request(HttpMethod.Get, $"{path}?token={Hidden}"),
+            Request(HttpMethod.Post, path, new StringContent($"password={Hidden}")),
+            Request(HttpMethod.Post, path, new StringContent($"{{ {Hidden}", Encoding.UTF8, "application/json")),
+        }).ToArray();
+
+        foreach (var request in requests)
+        {
+            using var response = await client.SendAsync(request, Cancel);
+        }
+
+        await api.WaitAsync(() => api.Requests.Length == requests.Length);
+        Assert.All(api.Lines, line => Assert.DoesNotContain(Hidden, line, StringComparison.Ordinal));
+        Assert.Equal(
+            [200, 405, 405, 404, 404, 404],
+            api.Requests.Select(line => line.GetProperty("status").GetInt32()));
+    }
+
+    /// <summary>An app with the logs of the API and endpoints that only this test has.</summary>
+    private static async Task<(WebApplication App, RecordedLogs Logs)> StartWithTestEndpointsAsync(string environment)
+    {
+        var logs = new RecordedLogs();
+        var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = environment });
+        builder.WebHost.UseTestServer();
+        builder.AddLogs();
+        builder.Logging.AddProvider(logs);
+        var app = builder.Build();
+        app.UseRequestLog();
+        app.MapGet("/items/{id:int}", (int id, int count) => id + count);
+        app.MapPost("/items", (Item item) => item);
+        app.MapGet("/fails", string () => throw new InvalidOperationException("It fails"));
+        await app.StartAsync(Cancel);
+        return (app, logs);
+    }
+
+    private sealed record Item(int Count);
+
+    // In development, ASP.NET Core would otherwise log the value that it cannot read.
+    [Theory]
+    [InlineData("Development")]
+    [InlineData("Production")]
+    public async Task ValuesThatCannotBeReadAreNotLogged(string environment)
+    {
+        var (app, logs) = await StartWithTestEndpointsAsync(environment);
+        await using var _ = app;
+        using var client = app.GetTestClient();
+
+        using var query = await client.SendAsync(Request(HttpMethod.Get, $"/items/7?count={Hidden}"), Cancel);
+        using var body = await client.SendAsync(
+            Request(HttpMethod.Post, "/items", new StringContent($"{{\"count\":\"{Hidden}\"}}", Encoding.UTF8, "application/json")),
+            Cancel);
+
+        Assert.Contains(logs.Lines, line => line.Contains("[route, /items/{id:int}] [status, 400]", StringComparison.Ordinal));
+        Assert.Contains(logs.Lines, line => line.Contains("[route, /items] [status, 400]", StringComparison.Ordinal));
+        Assert.All(logs.Lines, line => Assert.DoesNotContain(Hidden, line, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task ARequestThatFailsIsLoggedWithStatus500()
+    {
+        var (app, logs) = await StartWithTestEndpointsAsync("Production");
+        await using var _ = app;
+        using var client = app.GetTestClient();
+
+        await Assert.ThrowsAsync<InvalidOperationException>(
+            () => client.SendAsync(Request(HttpMethod.Get, "/fails"), Cancel));
+
+        Assert.Contains(logs.Lines, line => line.Contains("[route, /fails] [status, 500]", StringComparison.Ordinal));
+    }
+}

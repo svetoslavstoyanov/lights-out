@@ -3,6 +3,8 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Net.Sockets;
 using System.Text.Json;
+using Npgsql;
+using Testcontainers.PostgreSql;
 
 namespace LightsOut.Api.Tests.Status;
 
@@ -50,5 +52,23 @@ public class StatusTests
             report.GetProperty("checkedAt").GetDateTimeOffset(),
             DateTimeOffset.UtcNow.AddSeconds(-1),
             DateTimeOffset.UtcNow);
+    }
+
+    [Fact]
+    [Trait("Needs", "Docker")]
+    public async Task AWorkingDatabaseAddsNothingToTheLogButTheRequest()
+    {
+        await using var postgres = new PostgreSqlBuilder("postgres:18.7")
+            .WithDatabase("test").WithUsername("test").WithPassword(TestApi.DatabasePassword).Build();
+        await postgres.StartAsync(Cancel);
+        var port = new NpgsqlConnectionStringBuilder(postgres.GetConnectionString()).Port;
+        await using var api = new TestApi(port);
+        using var client = api.CreateClient();
+        api.Logs.Lines.Clear();
+
+        var report = await GetReportAsync(client);
+
+        Assert.Equal("ok", report.GetProperty("database").GetString());
+        Assert.Contains("/api/v1/status", Assert.Single(api.Logs.Lines), StringComparison.Ordinal);
     }
 }
