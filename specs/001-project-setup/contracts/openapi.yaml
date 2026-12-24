@@ -2,7 +2,7 @@
 # apps/api/openapi/v1.json is the source of truth and must match this meaning.
 openapi: 3.1.1
 info:
-  title: Lights Out API
+  title: Game API
   version: v1
 paths:
   /api/v1/status:

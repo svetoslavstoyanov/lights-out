@@ -50,7 +50,7 @@ Checked before research and again after the design. No violations.
 
 The reference laptop is a **Lenovo ThinkPad T490s**: Intel Core i7-8665U, Intel UHD Graphics 620, 32 GB memory, 1920x1080, current stable Chrome, plugged in.
 
-These numbers are proposals for the plan review. They move to `docs/performance.md` when the feature is built.
+Approved on 2026-12-24. They move to `docs/performance.md` when the feature is built.
 
 | Limit | Value | Checked from |
 |---|---|---|
@@ -96,7 +96,13 @@ specs/001-project-setup/
 │   ├── setup.ts                 # installs everything
 │   ├── start.ts                 # starts everything
 │   ├── instance.ts              # ports and names for this checkout
-│   └── generate.ts              # OpenAPI file, client, tokens, test language
+│   ├── settings.ts              # reads and checks settings
+│   ├── database.ts              # add, apply and reset database changes
+│   ├── generate.ts              # OpenAPI file, client, tokens, test language
+│   ├── test-language.ts         # makes en-XA from English
+│   ├── verify.ts                # all checks, or one group
+│   ├── page-size.ts             # download limits
+│   └── release-source.ts        # only develop may go into main
 ├── apps/
 │   ├── api/
 │   │   ├── LightsOut.slnx, global.json
@@ -106,6 +112,8 @@ specs/001-project-setup/
 │   │   │   ├── Program.cs
 │   │   │   ├── Status/          # endpoint, model, database check
 │   │   │   ├── Errors/          # shared error format and codes
+│   │   │   ├── Settings/        # settings checked at startup
+│   │   │   ├── Logging/         # JSON logs with trace IDs
 │   │   │   └── Data/            # DbContext and Migrations/
 │   │   └── tests/
 │   │       ├── LightsOut.Api.Tests/            # developer
@@ -121,10 +129,10 @@ specs/001-project-setup/
 │   ├── api-client/              # src/generated/ plus a small fetch setup
 │   ├── tokens/                  # tokens.json and the CSS made from it
 │   └── ui/                      # shadcn-svelte components
-├── tests/e2e/                   # Playwright
+├── tests/e2e/                   # Playwright: tooling/, browser/, outage/
 └── docs/
     ├── performance.md
-    └── decisions/               # 0001 per-checkout settings, 0002 TypeScript 6
+    └── decisions/               # 0001 per-checkout settings, 0002 TypeScript 6, 0003 merge rules
 ```
 
 **Structure Decision**: This is the constitution's structure without `packages/sim` and `packages/engine`, which feature 006 adds (FR-002). API code is grouped by feature in one project. More .NET projects would add layers with nothing to separate yet.
@@ -167,8 +175,8 @@ sequenceDiagram
 | API acceptance | `LightsOut.Api.AcceptanceTests` | QA | Testcontainers picks a free port |
 | Browser and accessibility | `tests/e2e` | QA | Own Compose project and test ports for each checkout |
 
-- Browser tests run against their own copy of the stack, so stopping its database never touches the developer's.
-- The stopped-API test uses a second web server whose API address has nothing listening.
+- Browser tests run against their own copy of the stack, so stopping its database never touches the developer's. Tests that stop a service run alone, after the others.
+- The stopped-API test uses a second web server whose API address has nothing listening. The test language is off there, which also proves that it can be refused.
 - Error tests need endpoints that fail on purpose. They exist only inside the test host, never in the product.
 
 ### Checks on pull requests
@@ -189,7 +197,7 @@ After every job has passed once, they become required checks in the existing Git
 
 ### Claude Code
 
-Agents, skills and tools already exist. This feature adds what depends on the commands:
+Agents, skills and tools already exist: Chrome DevTools and Penpot in `.mcp.json`, and GitHub through the `gh` command with each person's own login. This feature adds what depends on the commands:
 
 - the filled command table in `CLAUDE.md`
 - a hook that formats each edited file, and a `Stop` hook that runs the fast checks

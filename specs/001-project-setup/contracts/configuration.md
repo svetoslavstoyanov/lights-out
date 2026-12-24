@@ -26,7 +26,7 @@ The project's scripts read the files and pass the values to each program. Setup 
 | `PRODUCT_DOMAIN` | web, API | Domain; `localhost` in the example, because the real one is not confirmed |
 | `SUPPORT_EMAIL` | web, API | Support address |
 | `POSTGRES_USER`, `POSTGRES_PASSWORD` | API, Compose | Local database login, not a real secret |
-| `ENABLE_TEST_LANGUAGE` | web | Allows `en-XA`; false in the example, true in browser tests |
+| `ENABLE_TEST_LANGUAGE` | web | Allows `en-XA`; false in the example, true on the main browser test server and false on the second one |
 
 ## Settings for each checkout
 

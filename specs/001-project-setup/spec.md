@@ -128,7 +128,7 @@ flowchart LR
   B -->|/api| A[API]
   W -->|server-side calls| A
   A --> D[(Database)]
-  A --> M[Test mail server]
+  A -. from 002 .-> M[Test mail server]
   A -. describes itself .-> O[OpenAPI file]
   O -. generates .-> C[API client package]
   C --> W
