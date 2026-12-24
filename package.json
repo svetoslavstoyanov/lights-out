@@ -5,6 +5,11 @@
   "license": "MIT",
   "type": "module",
   "devDependencies": {
+    "eslint": "10.17.0",
+    "eslint-plugin-svelte": "3.24.1",
+    "svelte": "catalog:",
+    "typescript": "catalog:",
+    "typescript-eslint": "8.77.0",
     "vite-plus": "catalog:"
   },
   "engines": {

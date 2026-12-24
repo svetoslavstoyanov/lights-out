@@ -17,7 +17,9 @@ Versions were read from the npm, NuGet, Node.js, Docker Hub and GitHub registrie
 - **Decision**: Make the workspace first, then create `apps/web` with `vp create svelte`. Keep format and lint rules in the root `vite.config.ts`.
 - **Rationale**: The `svelte` template runs `sv create` and then moves the project to Vite+. In a monorepo, `vp check` uses the root rules for every package.
 - **Alternatives considered**: `sv create` followed by `vp migrate` is the documented fallback.
-- **To prove**: The check guide does not mention `.svelte` files. The first task tests formatting and linting on real components. `svelte-check` and ESLint are used either way.
+- **Proven on 2026-12-24** with one badly formatted and one faulty component, on Vite+ 1.11.1:
+  - Formatting: by default `vp check` skips `.svelte` files without saying so. With `fmt.svelte: true` in the root `vite.config.ts` it reports them, and `vp fmt` formats script, markup and styles. It needs `svelte` in the root `package.json`. Prettier is therefore not added.
+  - Linting: Oxlint checks only the script part of a component, so it found `debugger` but no Svelte mistakes. ESLint found the unused variable, `{@html}` and the missing `{#each}` key. `svelte-check` found the missing `alt`, the old event syntax and the variable without `$state`. All three are needed.
 - **Sources**: [Create](https://viteplus.dev/guide/create#template-sources), [Monorepo](https://viteplus.dev/guide/monorepo), [Check](https://viteplus.dev/guide/check)
 
 ## 3. TypeScript 6 instead of 7
