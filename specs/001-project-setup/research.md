@@ -105,7 +105,7 @@ Versions were read from the npm, NuGet, Node.js, Docker Hub and GitHub registrie
 ## 14. Database changes
 
 - **Decision**: EF Core migrations, starting with an empty one. CI runs `dotnet ef migrations has-pending-model-changes`, and branches must be up to date before merging.
-- **Rationale**: Two pull requests that change the model both edit the model snapshot, so git reports a conflict. If git can combine them, the check compares the model with the combined migrations.
+- **Rationale**: Two pull requests that change the model both edit the model snapshot, so git reports a conflict. If git can combine them, for example two columns in different tables, the check compares the model with the combined migrations, and nothing is wrong when they match.
 - **Alternatives considered**: SQL files with a separate tool give more control but repeat the model by hand.
 - **Sources**: [Managing migrations](https://learn.microsoft.com/en-us/ef/core/managing-schemas/migrations/managing)
 

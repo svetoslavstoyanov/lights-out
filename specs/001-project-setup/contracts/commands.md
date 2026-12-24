@@ -9,7 +9,7 @@ All commands run from the repository root and are the same on Windows, macOS and
 | Stop the local services, keep the data | `vp run stop` |
 | Run all checks | `vp run verify` |
 | Fast checks | `vp run verify:fast` |
-| One group of checks, as in one pull request job | `vp run verify:web`, `verify:api`, `verify:browser`, `verify:generated` or `verify:secrets` |
+| One group of checks, as in one pull request job | `vp run verify:web`, `verify:api`, `verify:browser`, `verify:tooling`, `verify:generated` or `verify:secrets` |
 | Fix formatting | `vp run format` |
 | Unit tests | `vp run test:unit` |
 | One unit test file | `vp run test:unit <file>` |
@@ -27,6 +27,8 @@ All commands run from the repository root and are the same on Windows, macOS and
 - **Install** needs only git, Node, pnpm, Vite+, the .NET 10 SDK and Docker. It installs packages, .NET tools and the test browser, and creates missing settings files. Running it again is safe.
 - **Start** applies database changes, prints the addresses and keeps running. Ctrl+C stops the web app and API. The containers and their data stay.
 - **All checks** runs every check from the pull request except `platforms` and `release-source`, which exist only there. Independent parts run at the same time. It shows every failure, not only the first.
+- **`verify:browser`** tests the pages, and **`verify:tooling`** the commands. `verify:tooling` passes `--shard=1/3` on, so that several runners can share the work.
+- **`verify:secrets`** searches the whole history of the branch, because a secret that was committed and removed again is still public. It never prints the secret itself.
 - **Fast checks** covers formatting, linting, types and unit tests. It needs no Docker. The `Stop` hook uses it.
 - **Generate** updates the OpenAPI file, API client, design token CSS and test language. The same input always gives the same files.
 - **Reset** deletes only this checkout's development database. It names the database and asks first. Only `y` or `yes` confirms, and the answer may be piped. `--yes` skips the question. It also works while the project runs.

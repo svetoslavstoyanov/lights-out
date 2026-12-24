@@ -55,7 +55,7 @@ Then find one request's trace ID in the web log. The same ID is in the API log.
 | Bad formatting, an analyzer warning or a failing test in the API | `api` |
 | A button without a name | `browser` |
 | A changed API model without generated code | `generated` |
-| A changed database model without a migration | `generated` |
+| A changed database model without a migration | `generated`; `browser` and `tooling` fail too, because the database cannot be updated |
 | A made-up key in the format of a real one | `secrets` |
 
 All jobs on a correct pull request finish in under 10 minutes. A pull request with a failed job cannot be merged.

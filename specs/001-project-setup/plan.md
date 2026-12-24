@@ -241,13 +241,14 @@ The design is on the page **Status page** in the Penpot file `lights-out`. It sh
 
 ### Checks on pull requests
 
-This feature writes the GitHub Actions workflow `.github/workflows/checks.yml`. Its jobs run at the same time. Each job calls the documented local command.
+This feature writes the GitHub Actions workflow `.github/workflows/checks.yml`. Its eight jobs run at the same time. Each job calls the documented local command.
 
 | Job | Catches |
 |---|---|
 | `web` | Format, lint, types, unit tests, build and page size |
 | `api` | Format, analyzer warnings, build, tests with a real database |
-| `browser` | Browser and accessibility tests |
+| `browser` | Browser and accessibility tests of the pages, also with a stopped service |
+| `tooling` | Tests of the commands, setup and these checks. They are slow, because they install and start copies of the project, so three runners each take a part: `vp run verify:tooling --shard=1/3` to `3/3`. |
 | `generated` | Outdated API client, tokens or test language, and database model changes without a migration |
 | `secrets` | Secrets, using Gitleaks |
 | `platforms` | Setup, unit tests and builds on Windows and macOS |
@@ -281,6 +282,7 @@ Exact versions are locked in `pnpm-lock.yaml`, `Directory.Packages.props` and Nu
 | `@inlang/paraglide-js` 3.5.1, `@inlang/plugin-message-format` 4.6.4 | Translations. The plugin reads the message files; without it, Paraglide downloads the same plugin from a CDN during each build. |
 | `@hey-api/openapi-ts` 0.99.0, `zod` 4 | Generated client and validation rules |
 | `@playwright/test`, `@axe-core/playwright` | Browser and accessibility tests |
+| `js-yaml` 4.2.0 | The test of the pull request workflow reads `checks.yml`; MIT, and already installed for Hey API |
 | `Microsoft.AspNetCore.OpenApi`, `Microsoft.Extensions.ApiDescription.Server` | OpenAPI file written by the build |
 | `Npgsql.EntityFrameworkCore.PostgreSQL` 10.0.4, `dotnet-ef` and `Microsoft.EntityFrameworkCore.Design` 10.0.16 | Database access and migrations. The tool needs the Design package, which is used only during development and is not part of the published API. `Microsoft.EntityFrameworkCore.Relational` is pinned to the same version, because Npgsql asks for an older one. |
 | `xunit.v3`, `Testcontainers.PostgreSql`, `Microsoft.AspNetCore.Mvc.Testing` | API tests with a real database |

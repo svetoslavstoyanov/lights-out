@@ -126,13 +126,13 @@ Tests of commands and tooling live in `tests/e2e/tooling/`, tests of pages in `t
 
 ### Check User Story 2
 
-- [ ] T044 [QA] [US2] Run all tests and quickstart.md section 2, and compare the page with the Penpot design in the browser; turn each bug into a failing test in `tests/e2e/browser/`
+- [X] T044 [QA] [US2] Run all tests and quickstart.md section 2, and compare the page with the Penpot design in the browser; turn each bug into a failing test in `tests/e2e/browser/`
 
 ### Fix what T044 found
 
 > T044 is ticked when this is fixed.
 
-- [ ] T087 [DESIGN] [US2] Give the part names, states, version and time in `packages/ui/src/status/` the font weights of the Penpot design, so that `tests/e2e/browser/us2-design.spec.ts` passes
+- [X] T087 [DESIGN] [US2] Give the part names, states, version and time in `packages/ui/src/status/` the font weights of the Penpot design, so that `tests/e2e/browser/us2-design.spec.ts` passes
 
 **Checkpoint**: One small report travels from the database to the browser
 
@@ -146,16 +146,17 @@ Tests of commands and tooling live in `tests/e2e/tooling/`, tests of pages in `t
 
 ### Acceptance tests for User Story 3 (REQUIRED)
 
-- [ ] T045 [QA] [US3] Test US3-AS2 and SC-004 in `tests/e2e/tooling/us3-problems.spec.ts`: in a temporary clone, add each problem from quickstart.md section 5 except outdated generated code (T055), and see the matching `verify:*` command fail and name the file
-- [ ] T046 [QA] [US3] Test US3-AS1 and AS3 in `tests/e2e/tooling/us3-workflow.spec.ts`: checks pass on a clean clone, and every job in `.github/workflows/checks.yml` calls a command that `verify` also runs, except `platforms` and `release-source`; also test that `scripts/release-source.ts` accepts only `develop` as the source of a pull request into `main` (FR-015)
-- [ ] T047 [QA] [US3] Test the edge case of two database changes in `tests/e2e/tooling/us3-migrations.spec.ts`: two branches that change the model end in a git conflict or a failed check
+- [X] T045 [QA] [US3] Test US3-AS2 and SC-004 in `tests/e2e/tooling/us3-problems.spec.ts`: in a temporary clone, add each problem from quickstart.md section 5 except outdated generated code (T055), and see the matching `verify:*` command fail and name the file
+- [X] T046 [QA] [US3] Test US3-AS1 and AS3 in `tests/e2e/tooling/us3-workflow.spec.ts`: checks pass on a clean clone, and every job in `.github/workflows/checks.yml` calls a command that `verify` also runs, except `platforms` and `release-source`; also test that `scripts/release-source.ts` accepts only `develop` as the source of a pull request into `main` (FR-015)
+- [X] T047 [QA] [US3] Test the edge case of two database changes in `tests/e2e/tooling/us3-migrations.spec.ts`: two branches that change the model end in a git conflict or a failed check
+- [ ] T088 [QA] [US3] Change `tests/e2e/tooling/us3-workflow.spec.ts` and `us3-problems.spec.ts` to the eight jobs of plan.md, with the new job `tooling` in three parts
 
 ### Build for User Story 3
 
-- [ ] T048 [DEV] [US3] Write `scripts/verify.ts` with the commands `verify`, `verify:web`, `verify:api`, `verify:browser`, `verify:generated` and `verify:secrets`; run independent parts at the same time, show every failure, include `has-pending-model-changes`, and run Gitleaks 8.30.1 from its container
+- [ ] T048 [DEV] [US3] Write `scripts/verify.ts` with the commands `verify`, `verify:web`, `verify:api`, `verify:browser`, `verify:tooling`, `verify:generated` and `verify:secrets`; run independent parts at the same time, show every failure, include `has-pending-model-changes`, and run Gitleaks 8.30.1 from its container
 - [ ] T049 [DEV] [P] [US3] Check the page download limits from plan.md on the production build in `scripts/page-size.ts`, with unit tests, as part of `verify:web`
 - [ ] T050 [DEV] [P] [US3] Add lint rules in `vite.config.ts` that allow imports between packages only through their public exports, and a unit test in `scripts/boundaries.test.ts` that proves a wrong import is caught
-- [ ] T051 [DEV] [US3] Write `.github/workflows/checks.yml` with the seven jobs from plan.md, including the branch check in `scripts/release-source.ts`, actions pinned to a commit, read-only permissions, caches and uploaded reports for failed tests; run the `tooling` project in parallel with `browser` followed by `outage`
+- [ ] T051 [DEV] [US3] Write `.github/workflows/checks.yml` with the eight jobs from plan.md, including the branch check in `scripts/release-source.ts`, actions pinned to a commit, read-only permissions, caches and uploaded reports for failed tests; the job `tooling` runs in three parts, and `browser` is followed by `outage`
 - [ ] T052 [DEV] [US3] Once a person agrees to push, open the feature's draft pull request into `develop` and fix `.github/workflows/checks.yml` until every job passes and the run takes under 10 minutes
 - [ ] T053 [DEV] [US3] After every job has passed once, add the jobs as required checks and require up-to-date branches in the GitHub ruleset "protect main and develop"; a person confirms the change first, and the final rules are recorded in `docs/decisions/0003-merge-rules.md`
 
