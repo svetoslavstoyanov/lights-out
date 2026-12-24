@@ -99,7 +99,10 @@ export async function startApp(
         (await answer(`http://127.0.0.1:${port(clone, "MAIL_WEB_PORT")}/`))?.ok &&
         (await isListening(port(clone, "SMTP_PORT"))) &&
         (await isListening(port(clone, "POSTGRES_PORT")))
-    : async () => (await answer(`${url}/status`))?.ok;
+    : async () =>
+        (await answer(`${url}/`))?.ok &&
+        (await answer(`http://127.0.0.1:${port(clone, "TEST_OFFLINE_WEB_PORT")}/`))?.ok &&
+        (await answer(`${apiUrl}/`)) !== undefined;
 
   try {
     const deadline = Date.now() + 5 * 60_000;

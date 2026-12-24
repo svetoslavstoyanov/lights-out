@@ -10,6 +10,109 @@ import { test } from "../support/prepared.ts";
 
 const nothing = () => {};
 
+// Any test that needs the app. It needs no page of its own, so only the test mode can fail it.
+const browserTests = ["run", "test:e2e", "browser/example.spec.ts"];
+
+// contracts/commands.md: browser tests start with a new, empty database each time.
+test("US1-AS4 a table made in the browser tests' database is gone at their next start", async ({
+  prepared,
+}) => {
+  test.setTimeout(15 * 60_000);
+  const stacks = await reserveStacks();
+  try {
+    removeProject(prepared.path, "test");
+    const first = await startApp(stacks, prepared.path, "test");
+    try {
+      makeTable(prepared.path, "qa_old_run", "test");
+    } finally {
+      await first.stop();
+    }
+
+    const second = await startApp(stacks, prepared.path, "test");
+    try {
+      expect(hasTable(prepared.path, "qa_old_run", "test"), "the table of the last run").toBe(
+        false,
+      );
+    } finally {
+      await second.stop();
+    }
+  } finally {
+    removeProject(prepared.path, "test");
+    stacks.release();
+  }
+});
+
+test("US1-AS4 the browser tests still start after the login in .env has changed", async ({
+  prepared,
+}) => {
+  test.setTimeout(20 * 60_000);
+  const stacks = await reserveStacks();
+  let restore = nothing;
+  const run = () => execute(prepared.path, "vp", browserTests, { env: prepared.env, minutes: 8 });
+  try {
+    removeProject(prepared.path, "test");
+    const before = await run();
+    expect(before.code, before.output.slice(-3000)).toBe(0);
+
+    restore = changeSetting(join(prepared.path, ".env"), "POSTGRES_PASSWORD", "changed-password");
+    const after = await run();
+    expect(after.code, after.output.slice(-3000)).toBe(0);
+  } finally {
+    restore();
+    removeProject(prepared.path, "test");
+    stacks.release();
+  }
+});
+
+// contracts/configuration.md: no setting's value is printed, also with characters that Compose
+// treats specially. Each part between the `$` is made up and unlike anything else that is printed.
+test("US1-AS3 no command prints a part of a POSTGRES_PASSWORD with a $ in it", async ({
+  prepared,
+}) => {
+  test.setTimeout(25 * 60_000);
+  const parts = ["qaFirst7f3a", "qaSecond8b4c", "qaThird9d5e"];
+  const stacks = await reserveStacks();
+  let restore = nothing;
+
+  /** Every command still works, and prints nothing of the password. */
+  const check = (command: string, code: number | null, output: string) => {
+    expect.soft(code, `"${command}" failed:\n${output.slice(-3000)}`).toBe(0);
+    const leaking = output.split("\n").filter((line) => parts.some((part) => line.includes(part)));
+    expect.soft(leaking, `lines of "${command}" with a part of the password`).toEqual([]);
+  };
+  const runAndCheck = async (program: string, args: string[]) => {
+    const { code, output } = await execute(prepared.path, program, args, {
+      env: prepared.env,
+      minutes: 8,
+    });
+    check(`${program} ${args.join(" ")}`, code, output);
+  };
+
+  try {
+    // New databases, so that they are made with this password.
+    removeProject(prepared.path, "development");
+    removeProject(prepared.path, "test");
+    restore = changeSetting(join(prepared.path, ".env"), "POSTGRES_PASSWORD", parts.join("$"));
+
+    await runAndCheck("node", ["scripts/setup.ts"]);
+    await runAndCheck("vp", ["run", "db:apply"]);
+
+    const app = await startApp(stacks, prepared.path);
+    await app.stop();
+    check("vp run start", 0, app.program.output());
+
+    await runAndCheck("vp", ["run", "stop"]);
+    await runAndCheck("vp", ["run", "db:reset", "--yes"]);
+    await runAndCheck("vp", ["run", "stop"]);
+    await runAndCheck("vp", browserTests);
+  } finally {
+    restore();
+    removeProject(prepared.path, "development");
+    removeProject(prepared.path, "test");
+    stacks.release();
+  }
+});
+
 /** Makes the database with the current login, then runs `use` with one setting changed. */
 async function withChangedLogin(
   clone: string,
