@@ -16,13 +16,21 @@ const blocks = 1000;
 
 const blockAt = (base: number) => portNames.map((_, offset) => base + offset);
 
-/** Whether a program on this computer can listen on this port of 127.0.0.1. */
-export function isPortFree(port: number): Promise<boolean> {
+// What listening on ::1 fails with on a computer without IPv6.
+const noSuchAddress = ["EADDRNOTAVAIL", "EAFNOSUPPORT"];
+
+/** Whether this port cannot be used on an address, and the computer has that address. */
+export function isPortTaken(port: number, host: string): Promise<boolean> {
   return new Promise((done) => {
     const server = createServer()
-      .once("error", () => done(false))
-      .listen(port, "127.0.0.1", () => server.close(() => done(true)));
+      .once("error", ({ code }: NodeJS.ErrnoException) => done(!noSuchAddress.includes(code!)))
+      .listen(port, host, () => server.close(() => done(false)));
   });
+}
+
+/** Whether no program has this port. A browser may look up `localhost` as either address. */
+export async function isPortFree(port: number): Promise<boolean> {
+  return !(await isPortTaken(port, "127.0.0.1")) && !(await isPortTaken(port, "::1"));
 }
 
 /** The folders of this repository's checkouts. The main checkout is the first. */

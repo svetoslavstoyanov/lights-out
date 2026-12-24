@@ -1,11 +1,11 @@
 import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
-import { tmpdir } from "node:os";
+import { networkInterfaces, tmpdir } from "node:os";
 import { join } from "node:path";
 import { parseEnv } from "node:util";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
-import { isPortFree, writeInstanceFile } from "./instance.ts";
+import { isPortFree, isPortTaken, writeInstanceFile } from "./instance.ts";
 import { portNames } from "./settings.ts";
 
 const mainPorts = [5173, 5080, 54320, 10250, 8025, 5174, 5081, 54321, 5175];
@@ -155,14 +155,40 @@ it("keeps an existing file", async () => {
   expect(readFileSync(instanceFile(main), "utf8")).toBe("WEB_PORT=1234\n");
 });
 
-it("sees whether a port is in use", async () => {
+/** Takes a free port of an address. */
+async function occupy(host: string): Promise<{ port: number; release(): Promise<void> }> {
   const server = createServer();
   const port = await new Promise<number>((done) => {
-    server.listen(0, "127.0.0.1", () => done((server.address() as { port: number }).port));
+    server.listen(0, host, () => done((server.address() as { port: number }).port));
   });
-  expect(await isPortFree(port)).toBe(false);
+  return { port, release: () => new Promise((done) => server.close(() => done())) };
+}
 
-  await new Promise((done) => server.close(done));
+const hasIPv6 = Object.values(networkInterfaces())
+  .flat()
+  .some((one) => one?.address === "::1");
 
-  expect(await isPortFree(port)).toBe(true);
+describe("a port in use", () => {
+  it("is seen on 127.0.0.1", async () => {
+    const { port, release } = await occupy("127.0.0.1");
+    expect(await isPortFree(port)).toBe(false);
+
+    await release();
+
+    expect(await isPortFree(port)).toBe(true);
+  });
+
+  it.runIf(hasIPv6)("is seen on ::1, which localhost may also mean", async () => {
+    const { port, release } = await occupy("::1");
+    expect(await isPortFree(port)).toBe(false);
+
+    await release();
+
+    expect(await isPortFree(port)).toBe(true);
+  });
+
+  it("is not seen on an address that this computer does not have", async () => {
+    // Reserved for documentation, so it fails like ::1 on a computer without IPv6.
+    expect(await isPortTaken(5173, "2001:db8::1")).toBe(false);
+  });
 });
