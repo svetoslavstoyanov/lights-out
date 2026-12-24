@@ -183,6 +183,8 @@ async function runEverything(): Promise<void> {
 
   // No two parts at the same time use the same build folder: `web` builds the web app, `api` and
   // `generated` build the API, and `browser` builds both and runs from those folders.
+  // `browser` and `tooling` keep the whole computer busy, and their tests have time limits, so each
+  // runs alone.
   await Promise.all([part("web"), part("api").then(() => part("generated")), part("secrets")]);
   await part("browser");
   await part("tooling");
