@@ -1,6 +1,7 @@
 // The local services from compose.yaml. To stop them and keep their data: vp run stop
 import { spawnSync } from "node:child_process";
-import { run, runCommand } from "./programs.ts";
+import { text } from "node:stream/consumers";
+import { run, runCommand, startProgram } from "./programs.ts";
 import { loadAppSettings, root } from "./settings.ts";
 import { readCommand } from "./tools.ts";
 
@@ -22,6 +23,27 @@ const projectArguments = (settings: NodeJS.ProcessEnv) => [
 /** Runs Docker Compose on the services of this checkout. */
 export const compose = (settings: NodeJS.ProcessEnv, ...args: string[]) =>
   run("docker", [...projectArguments(settings), ...args], { cwd: root, env: settings });
+
+/** What a Compose command prints as errors. Nothing of it is shown, as it may hold settings. */
+export async function readComposeErrors(
+  settings: NodeJS.ProcessEnv,
+  ...args: string[]
+): Promise<string> {
+  const program = startProgram("docker", [...projectArguments(settings), ...args], {
+    cwd: root,
+    env: settings,
+    stdio: ["ignore", "ignore", "pipe"],
+  });
+  return text(program.process.stderr!);
+}
+
+/** Deletes the data in one volume of this checkout. Nothing happens when there is none. */
+export const removeVolume = (settings: NodeJS.ProcessEnv, volume: string) =>
+  // Compose names a volume after its project, which only this checkout has.
+  run("docker", ["volume", "rm", "--force", `${settings.INSTANCE_NAME}_${volume}`], {
+    cwd: root,
+    env: settings,
+  });
 
 /** Stops the services and keeps their data. It also works while the command itself is ending. */
 export function stopServices(settings: NodeJS.ProcessEnv): void {

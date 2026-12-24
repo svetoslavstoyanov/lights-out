@@ -97,6 +97,11 @@ Setup creates two files that git ignores. It never changes them again.
 
 Personal secrets go in `.env.local`. When a setting is wrong or a port is in use, the start command names it and the file to change.
 
+PostgreSQL keeps the login it was first started with. After a change of `POSTGRES_USER` or `POSTGRES_PASSWORD` in `.env`, the database refuses the new one. There are two ways out:
+
+- Put the old login back in `.env`.
+- Run `vp run db:reset`. It makes a new database with the new login and **deletes the data**. It asks first.
+
 ## Commands
 
 All commands run from the repository root and are the same on Windows, macOS and Linux.

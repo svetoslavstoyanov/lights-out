@@ -2,12 +2,31 @@
 import { join } from "node:path";
 import { createInterface } from "node:readline/promises";
 import { run, runCommand } from "./programs.ts";
-import { compose, requireDocker } from "./services.ts";
+import { compose, readComposeErrors, removeVolume, requireDocker } from "./services.ts";
 import { loadAppSettings, root } from "./settings.ts";
 
 export const isYes = (answer: string) => /^y(es)?$/i.test(answer.trim());
 
-export const quoteIdentifier = (name: string) => `"${name.replaceAll('"', '""')}"`;
+/** Whether psql failed because of the name or the password. PostgreSQL does not say which. */
+export const isLoginRefused = (errors: string) => errors.includes("password authentication failed");
+
+/**
+ * Fails when PostgreSQL does not accept the login. It keeps the one it was first started with, so
+ * changing the settings is not enough. Any other problem is left to EF Core, which shows it.
+ */
+async function checkLogin(settings: NodeJS.ProcessEnv): Promise<void> {
+  // Through the container's network name, because PostgreSQL trusts everyone on 127.0.0.1.
+  const psql =
+    'PGPASSWORD="$POSTGRES_PASSWORD" psql --host=postgres --username="$POSTGRES_USER" --dbname=postgres --command="SELECT 1"';
+  const errors = await readComposeErrors(settings, "exec", "-T", "postgres", "sh", "-c", psql);
+  // PostgreSQL's own message contains the name.
+  if (isLoginRefused(errors)) {
+    throw new Error(
+      `The database does not accept POSTGRES_USER and POSTGRES_PASSWORD. It keeps the login it was first started with.
+Put the old login back in .env, or make a new database with this command, which deletes the data: vp run db:reset`,
+    );
+  }
+}
 
 /**
  * Runs EF Core's tool on the API. It uses the release build, because Windows does not let it
@@ -26,7 +45,10 @@ function runEf(settings: NodeJS.ProcessEnv, ...args: string[]): Promise<void> {
 }
 
 /** Applies the database changes that the running PostgreSQL does not have yet. */
-export const applyChanges = (settings: NodeJS.ProcessEnv) => runEf(settings, "database", "update");
+export async function applyChanges(settings: NodeJS.ProcessEnv): Promise<void> {
+  await checkLogin(settings);
+  await runEf(settings, "database", "update");
+}
 
 async function addChange(settings: NodeJS.ProcessEnv, name: string | undefined): Promise<void> {
   if (!name) throw new Error("Give the change a name: vp run db:add <Name>");
@@ -49,11 +71,11 @@ async function reset(settings: NodeJS.ProcessEnv, sure: boolean): Promise<void> 
   if (!sure && !(await confirm(`Delete everything in the database ${name}? (y/N) `))) {
     throw new Error("Nothing was changed.");
   }
+  requireDocker();
+  // The whole storage, because PostgreSQL keeps its login there too.
+  await compose(settings, "rm", "--stop", "--force", "postgres");
+  await removeVolume(settings, "postgres-data");
   await startDatabase(settings);
-  // FORCE closes the connections of the API, which may be running.
-  const drop = `DROP DATABASE IF EXISTS ${quoteIdentifier(name)} WITH (FORCE)`;
-  const psql = ["psql", `--username=${settings.POSTGRES_USER}`, "--dbname=postgres"];
-  await compose(settings, "exec", "-T", "postgres", ...psql, `--command=${drop}`);
   await applyChanges(settings);
 }
 
