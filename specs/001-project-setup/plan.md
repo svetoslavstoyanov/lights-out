@@ -222,7 +222,7 @@ Exact versions are locked in `pnpm-lock.yaml`, `Directory.Packages.props` and Nu
 | `@hey-api/openapi-ts` 0.99.0, `zod` 4 | Generated client and validation rules |
 | `@playwright/test`, `@axe-core/playwright` | Browser and accessibility tests |
 | `Microsoft.AspNetCore.OpenApi`, `Microsoft.Extensions.ApiDescription.Server` | OpenAPI file written by the build |
-| `Npgsql.EntityFrameworkCore.PostgreSQL` 10.0.4, `dotnet-ef` 10.0.16 | Database access and migrations |
+| `Npgsql.EntityFrameworkCore.PostgreSQL` 10.0.4, `dotnet-ef` and `Microsoft.EntityFrameworkCore.Design` 10.0.16 | Database access and migrations. The tool needs the Design package, which is used only during development and is not part of the published API. |
 | `xunit.v3`, `Testcontainers.PostgreSql`, `Microsoft.AspNetCore.Mvc.Testing` | API tests with a real database |
 | PostgreSQL 18.7, Mailpit 1.35.1, Gitleaks 8.30.1 (containers) | Database, local mail, secret check |
 
