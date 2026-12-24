@@ -123,6 +123,9 @@ export async function runCommand(task: () => Promise<void>): Promise<void> {
   try {
     await task();
   } catch (error) {
+    // Ctrl+C may have ended a check that this command waited for without hearing the signal itself.
+    // It hears it now, and then the error is not a problem to report.
+    await sleep(50);
     if (!interrupted) console.error((error as Error).message);
     process.exitCode = interrupted ? 130 : 1;
   }

@@ -1,4 +1,5 @@
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
+import { text } from "node:stream/consumers";
 import { expect, it } from "vite-plus/test";
 import { run, startProgram } from "./programs.ts";
 
@@ -63,3 +64,28 @@ it("ends a command that fails with its message and exit code 1", () => {
   expect(status).toBe(1);
   expect(stderr).toBe("What to do\n");
 });
+
+// Windows cannot send Ctrl+C to another program.
+it.skipIf(process.platform === "win32")(
+  "reports no problem when Ctrl+C also ended a check that it waits for",
+  async () => {
+    const module = JSON.stringify(new URL("./programs.ts", import.meta.url).href);
+    const check = 'console.log("checking"); setInterval(() => {}, 1000);';
+    const command = `import { spawnSync } from "node:child_process";
+      import { runCommand } from ${module};
+      await runCommand(async () => {
+        const { status } = spawnSync(process.execPath, ["-e", ${JSON.stringify(check)}], { stdio: "inherit" });
+        if (status !== 0) throw new Error("A tool was not found.");
+      });`;
+    const program = spawn(node, ["--input-type=module", "-e", command], { detached: true });
+    const errors = text(program.stderr);
+    const ended = new Promise((done) => program.once("exit", done));
+    await new Promise((done) => program.stdout.once("data", done));
+
+    // To the whole group, as a terminal does.
+    process.kill(-program.pid!, "SIGINT");
+
+    expect(await ended).toBe(130);
+    expect(await errors).toBe("");
+  },
+);
