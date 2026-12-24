@@ -3,6 +3,7 @@ import { rmSync } from "node:fs";
 import { join } from "node:path";
 import { expect } from "@playwright/test";
 import type { TemporaryClone } from "../support/clone.ts";
+import type { Result } from "../support/commands.ts";
 import { install, test } from "../support/prepared.ts";
 import {
   addTable,
@@ -99,6 +100,18 @@ public class Us3FailingTests
   },
 } satisfies Record<string, Problem>;
 
+const tooling = {
+  // Named like a helper test, because the run inside the clone leaves the slow tests out.
+  path: "tests/e2e/tooling/us3-failing-helper.spec.ts",
+  text: `import { expect, test } from "@playwright/test";
+
+test("made-up failing test of a command", () => {
+  expect(1).toBe(2);
+});
+`,
+  says: "made-up failing test of a command",
+} satisfies Problem;
+
 const fileName = (path: string) => path.slice(path.lastIndexOf("/") + 1);
 
 const said = ({ path, says }: Problem) => [fileName(path), ...(says ? [says] : [])];
@@ -115,7 +128,19 @@ function madeUpToken(): string {
 }
 
 const secretFile = "apps/web/src/lib/us3-made-up-key.ts";
-const secretText = () => `export const token = "${madeUpToken()}";\n`;
+const secretText = (token: string) => `export const token = "${token}";\n`;
+
+/** The command fails and names the file, without repeating the secret. */
+function expectSecretFound(
+  result: Result,
+  command: string,
+  token: string,
+  ...others: (string | RegExp)[]
+): void {
+  expectFailure(result, command, fileName(secretFile), ...others);
+  // Not through `toContain`, which would print the whole output again.
+  expect(result.output.includes(token), `"vp run ${command}" printed the secret`).toBe(false);
+}
 
 /** Adds one problem, commits it, and expects the command to fail and name the file. */
 async function catches(clone: TemporaryClone, command: string, problem: Problem): Promise<void> {
@@ -127,6 +152,7 @@ async function catches(clone: TemporaryClone, command: string, problem: Problem)
 }
 
 // Each test restores its clone, and every worker has its own, so they need not wait for each other.
+// It also lets `--shard` divide this slow file between two parts.
 test.describe.configure({ mode: "parallel" });
 
 test.beforeEach(() => test.setTimeout(20 * 60_000));
@@ -170,6 +196,10 @@ test("US3-AS2 SC-004 a button without a name fails verify:browser", async ({ pre
   });
 });
 
+test("US3-AS2 a failing test of the commands fails verify:tooling", async ({ prepared }) => {
+  await catches(prepared, "verify:tooling", tooling);
+});
+
 test("US3-AS2 SC-004 a database model change without a migration fails verify:generated", async ({
   prepared,
 }) => {
@@ -186,19 +216,26 @@ test("US3-AS2 SC-004 a database model change without a migration fails verify:ge
 });
 
 test("US3-AS2 SC-004 a made-up key fails verify:secrets", async ({ prepared }) => {
-  await catches(prepared, "verify:secrets", { path: secretFile, text: secretText() });
+  const token = madeUpToken();
+  await andRestore(prepared, async () => {
+    write(prepared.path, secretFile, secretText(token));
+    await commit(prepared, "add a key");
+
+    expectSecretFound(await check(prepared, "verify:secrets"), "verify:secrets", token);
+  });
 });
 
 test("US3-AS2 SC-004 a key that was committed and removed again still fails verify:secrets", async ({
   prepared,
 }) => {
+  const token = madeUpToken();
   await andRestore(prepared, async () => {
-    write(prepared.path, secretFile, secretText());
+    write(prepared.path, secretFile, secretText(token));
     await commit(prepared, "add a key");
     rmSync(join(prepared.path, secretFile));
     await commit(prepared, "remove the key");
 
-    expectFailure(await check(prepared, "verify:secrets"), "verify:secrets", fileName(secretFile));
+    expectSecretFound(await check(prepared, "verify:secrets"), "verify:secrets", token);
   });
 });
 
@@ -212,13 +249,10 @@ test("US3-AS2 verify:secrets also works in a git worktree and finds a key there"
     const clean = await check(prepared, "verify:secrets", worktree);
     expect(clean.code, `without a key:\n${clean.output.slice(-3000)}`).toBe(0);
 
-    write(worktree, secretFile, secretText());
+    const token = madeUpToken();
+    write(worktree, secretFile, secretText(token));
     await commit(prepared, "add a key", worktree);
-    expectFailure(
-      await check(prepared, "verify:secrets", worktree),
-      "verify:secrets",
-      fileName(secretFile),
-    );
+    expectSecretFound(await check(prepared, "verify:secrets", worktree), "verify:secrets", token);
   } finally {
     await git(prepared, prepared.path, "worktree", "remove", "--force", worktree);
     await git(prepared, prepared.path, "branch", "--quiet", "--delete", "--force", "us3-secrets");
@@ -227,19 +261,20 @@ test("US3-AS2 verify:secrets also works in a git worktree and finds a key there"
 
 test("US3-AS3 one run of verify shows every failure, not only the first", async ({ prepared }) => {
   // The analyzer warning is left out: it stops the build, so the API's tests could not run.
-  const problems: Problem[] = [...Object.values(web), api.formatting, api.test];
+  const problems: Problem[] = [...Object.values(web), api.formatting, api.test, tooling];
+  const token = madeUpToken();
 
   await andRestore(prepared, async () => {
     for (const { path, text } of problems) write(prepared.path, path, text);
-    write(prepared.path, secretFile, secretText());
+    write(prepared.path, secretFile, secretText(token));
     addTable(prepared.path, "Us3Team");
     await commit(prepared, "problems of every kind");
 
-    expectFailure(
+    expectSecretFound(
       await check(prepared, "verify"),
       "verify",
+      token,
       ...problems.flatMap(said),
-      fileName(secretFile),
       pendingModelChanges,
     );
   });

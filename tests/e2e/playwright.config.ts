@@ -8,10 +8,10 @@ const page = {
   trace: "retain-on-failure" as const,
 };
 
-// Set by the tests that run `vp run verify` in a temporary clone (support/verify.ts). The run inside
-// the clone leaves out the tests that make clones and apps of their own, which already run outside
-// it and would otherwise start themselves again without end. It also writes a report that says
-// which projects ran.
+// Set by the tests that run the check commands in a temporary clone (support/verify.ts). The run
+// inside the clone leaves out the tests that start apps of their own, which already run outside it:
+// the tooling tests would start themselves again without end, and the others would wait for an app
+// stack that the outer test holds. It also writes a report that says which tests ran.
 const nested = !!process.env.E2E_NESTED;
 
 export default defineConfig({
@@ -27,6 +27,9 @@ export default defineConfig({
       name: "tooling",
       testDir: "tooling",
       testMatch: nested ? "*-helper.spec.ts" : undefined,
+      // A folder of its own, because a run empties its folders when it starts, and `verify` may
+      // run this project at the same time as the others.
+      outputDir: "test-results/tooling",
       use: page,
     },
     // Pages. These share one running copy of the app.

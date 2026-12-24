@@ -1,11 +1,27 @@
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { expect, test as plain } from "@playwright/test";
-import { cleanEnvironment, execute, repositoryRoot, type Result } from "../support/commands.ts";
+import { expect } from "@playwright/test";
+import {
+  cleanEnvironment,
+  execute,
+  repositoryRoot,
+  run,
+  type Result,
+} from "../support/commands.ts";
+// Also for the tests that need no clone, which then get none. Playwright gives each part of
+// `--shard` the same number of tests, in an order that starts with the tests without this fixture.
+// With these quick ones among them, the first part would hold hardly anything slow.
 import { test } from "../support/prepared.ts";
-import { andRestore, check } from "../support/verify.ts";
+import {
+  andRestore,
+  check,
+  checkEnv,
+  removeReports,
+  testsOf,
+  testsThatRan,
+} from "../support/verify.ts";
 
 // The checks on pull requests, as plan.md ("Checks on pull requests") describes them.
 
@@ -15,8 +31,13 @@ const yaml = createRequire(import.meta.url)("js-yaml") as { load(text: string): 
 const workflowFile = ".github/workflows/checks.yml";
 
 /** The jobs that run the same command as the developer: `vp run verify:<job>`. */
-const checkJobs = ["web", "api", "browser", "generated", "secrets"];
+const checkJobs = ["web", "api", "browser", "tooling", "generated", "secrets"];
 const allJobs = [...checkJobs, "platforms", "release-source"];
+
+/** The tooling tests are slow, so their job runs in this many parts, each on its own runner. */
+const parts = 3;
+const partCommand =
+  /^vp run verify:tooling --shard=["']?\$\{\{ ?matrix\.([\w-]+) ?\}\}["']?\/3["']?$/;
 
 interface Step {
   run?: string;
@@ -32,6 +53,7 @@ interface Job {
   needs?: unknown;
   permissions?: unknown;
   secrets?: unknown;
+  strategy?: { "fail-fast"?: unknown; matrix?: Record<string, unknown> };
 }
 
 interface Workflow {
@@ -66,7 +88,7 @@ function keys(value: unknown): string[] {
   return [...Object.keys(value), ...Object.values(value).flatMap(keys)];
 }
 
-plain("US3-AS1 FR-014 the workflow has exactly the seven jobs, which run at the same time", () => {
+test("US3-AS1 FR-014 the workflow has exactly the eight jobs, which run at the same time", () => {
   const { jobs } = workflow();
 
   expect(Object.keys(jobs).toSorted()).toEqual(allJobs.toSorted());
@@ -74,7 +96,7 @@ plain("US3-AS1 FR-014 the workflow has exactly the seven jobs, which run at the 
   expect(waiting, "jobs that wait for another").toEqual([]);
 });
 
-plain("US3-AS1 FR-014 every pull request into develop and main is checked", () => {
+test("US3-AS1 FR-014 every pull request into develop and main is checked", () => {
   const { on } = workflow();
   const events = typeof on === "string" ? [on] : Array.isArray(on) ? on : Object.keys(on ?? {});
 
@@ -93,11 +115,15 @@ plain("US3-AS1 FR-014 every pull request into develop and main is checked", () =
   if (only.branches) expect(only.branches).toEqual(expect.arrayContaining(["develop", "main"]));
 });
 
-plain("US3-AS3 each check job runs the same command as verify does locally", () => {
+test("US3-AS3 each check job runs the same command as verify does locally", () => {
   const { jobs } = workflow();
 
+  // The tooling job passes its part on, which the next test checks.
   const wrong = checkJobs.filter(
-    (name) => !commandLines(jobs[name] ?? {}).includes(`vp run verify:${name}`),
+    (name) =>
+      !commandLines(jobs[name] ?? {}).some((line) =>
+        name === "tooling" ? partCommand.test(line) : line === `vp run verify:${name}`,
+      ),
   );
   expect(wrong, "jobs without a line `vp run verify:<job>`").toEqual([]);
 
@@ -109,7 +135,22 @@ plain("US3-AS3 each check job runs the same command as verify does locally", () 
   ).toEqual([]);
 });
 
-plain("US3-AS4 nothing lets a failed or left out check count as passed", () => {
+test("US3-AS1 the tooling job runs all three parts, and a failed one stops no other", () => {
+  const job = workflow().jobs.tooling ?? {};
+  const commands = commandLines(job).filter((line) => line.includes("verify:tooling"));
+  expect(commands, "lines that run verify:tooling").toEqual([expect.stringMatching(partCommand)]);
+
+  const [, part] = commands[0].match(partCommand)!;
+  const matrix = job.strategy?.matrix ?? {};
+  // Another key would repeat parts, and `include` or `exclude` could change which ones run.
+  expect(Object.keys(matrix), "keys of the matrix").toEqual([part]);
+  const values = Array.isArray(matrix[part]) ? matrix[part].map(Number) : [];
+  const all = Array.from({ length: parts }, (_, index) => index + 1);
+  expect(values.toSorted(), `values of matrix.${part}`).toEqual(all);
+  expect(job.strategy?.["fail-fast"], "fail-fast").toBe(false);
+});
+
+test("US3-AS4 nothing lets a failed or left out check count as passed", () => {
   const parsed = workflow();
 
   expect(keys(parsed)).not.toContain("continue-on-error");
@@ -124,14 +165,14 @@ plain("US3-AS4 nothing lets a failed or left out check count as passed", () => {
   }
 });
 
-plain("US3 the secrets job reads the whole history, not only the last commit", () => {
+test("US3 the secrets job reads the whole history, not only the last commit", () => {
   const steps = workflow().jobs.secrets?.steps ?? [];
   const checkout = steps.find((step) => step.uses?.startsWith("actions/checkout@"));
 
   expect(checkout?.with?.["fetch-depth"], "fetch-depth of actions/checkout").toBe(0);
 });
 
-plain("SC-007 the platforms job sets up and runs unit tests on Windows and macOS", () => {
+test("SC-007 the platforms job sets up and runs unit tests on Windows and macOS", () => {
   const job = workflow().jobs.platforms ?? {};
 
   expect(texts(job).join("\n")).toMatch(/\bwindows-/);
@@ -140,13 +181,13 @@ plain("SC-007 the platforms job sets up and runs unit tests on Windows and macOS
   expect(commandLines(job)).toContain("vp run test:unit");
 });
 
-plain("FR-015 the release-source job runs the branch check", () => {
+test("FR-015 the release-source job runs the branch check", () => {
   const job = workflow().jobs["release-source"] ?? {};
 
   expect(commandLines(job)).toContain("node scripts/release-source.ts");
 });
 
-plain("US3 every action is pinned to a full commit hash", () => {
+test("US3 every action is pinned to a full commit hash", () => {
   const { jobs } = workflow();
   const used = Object.values(jobs)
     .flatMap((job) => [job.uses, ...(job.steps ?? []).map((step) => step.uses)])
@@ -164,7 +205,7 @@ const readOnly = (permissions: unknown) =>
     permissions !== null &&
     Object.values(permissions).every((level) => level === "read" || level === "none"));
 
-plain("US3 the workflow can only read, and uses no secrets", () => {
+test("US3 the workflow can only read, and uses no secrets", () => {
   const parsed = workflow();
   // Without this, the token has the rights that the repository gives by default.
   expect(readOnly(parsed.permissions), "permissions of the workflow are read-only").toBe(true);
@@ -224,7 +265,7 @@ for (const [name, base, head, from] of [
   ["a feature branch into develop", "develop", "001-project-setup", own],
   ["a fork's branch into develop", "develop", "fix", fork],
 ] as const) {
-  plain(`FR-015 the branch check accepts ${name}`, async () => {
+  test(`FR-015 the branch check accepts ${name}`, async () => {
     const { code, output } = await releaseSource(base, head, from);
 
     expect(code, output).toBe(0);
@@ -238,7 +279,7 @@ for (const [name, head, from] of [
   ["a fork's branch that is also named develop", "develop", fork],
   ["a branch of a deleted fork", "develop", null],
 ] as const) {
-  plain(`FR-015 the branch check refuses ${name} as the source for main`, async () => {
+  test(`FR-015 the branch check refuses ${name} as the source for main`, async () => {
     const { code, output } = await releaseSource("main", head, from);
 
     expect(code, output).not.toBe(0);
@@ -246,7 +287,7 @@ for (const [name, head, from] of [
   });
 }
 
-plain("FR-015 the branch check fails when it cannot read the pull request", async () => {
+test("FR-015 the branch check fails when it cannot read the pull request", async () => {
   const script = "scripts/release-source.ts";
   expect(existsSync(join(repositoryRoot, script)), `${script} exists`).toBe(true);
   const env = cleanEnvironment({ GITHUB_ACTIONS: "true", GITHUB_EVENT_NAME: "pull_request" });
@@ -257,41 +298,53 @@ plain("FR-015 the branch check fails when it cannot read the pull request", asyn
   expect(code, output).not.toBe(0);
 });
 
-/** The projects with a test that passed, from the reports that playwright.config.ts asks for. */
-function projectsThatPassed(clone: string): Set<string> {
-  interface Suite {
-    suites?: Suite[];
-    specs?: { tests: { projectName: string; status: string }[] }[];
-  }
-  const folder = join(clone, "tests/e2e/playwright-report");
-  const passed = new Set<string>();
-  const visit = (suite: Suite) => {
-    for (const spec of suite.specs ?? []) {
-      for (const one of spec.tests) {
-        if (one.status === "expected") passed.add(one.projectName);
-      }
+const toolingProject = ["node_modules/@playwright/test/cli.js", "test", "--project=tooling"];
+
+test("US3-AS3 the three parts of verify:tooling together run every tooling test once", async ({
+  prepared,
+}) => {
+  test.setTimeout(20 * 60_000);
+
+  await andRestore(prepared, async () => {
+    // Inside the clone there are only the few helper tests, so a part may have none of them.
+    const list = await run(
+      join(prepared.path, "tests/e2e"),
+      "node",
+      [...toolingProject, "--list", "--reporter=json"],
+      { env: checkEnv(prepared) },
+    );
+    const all = testsOf(list).map(({ name }) => name);
+    expect(all.length, "tooling tests in the clone").toBeGreaterThan(0);
+
+    const ran: string[] = [];
+    for (let part = 1; part <= parts; part++) {
+      removeReports(prepared);
+      const shard = `--shard=${part}/${parts}`;
+      const { code, output } = await check(prepared, "verify:tooling", prepared.path, [shard]);
+      expect(code, `verify:tooling ${shard}:\n${output.slice(-4000)}`).toBe(0);
+
+      const tests = testsThatRan(prepared);
+      expect(tests.length, `part ${part} is not the whole project`).toBeLessThan(all.length);
+      expect(tests.filter(({ status }) => status === "unexpected")).toEqual([]);
+      ran.push(...tests.map(({ name }) => name));
     }
-    suite.suites?.forEach(visit);
-  };
-  for (const file of existsSync(folder) ? readdirSync(folder) : []) {
-    if (!file.startsWith("nested-")) continue;
-    (JSON.parse(readFileSync(join(folder, file), "utf8")).suites as Suite[]).forEach(visit);
-  }
-  return passed;
-}
+    expect(ran.toSorted(), "tests of the three parts together").toEqual(all.toSorted());
+  });
+});
 
 test("US3-AS1 US3-AS3 verify passes on a clean clone, with the browser tests", async ({
   prepared,
 }) => {
   test.setTimeout(20 * 60_000);
-  rmSync(join(prepared.path, "tests/e2e/playwright-report"), { recursive: true, force: true });
+  removeReports(prepared);
 
   await andRestore(prepared, async () => {
     const { code, output } = await check(prepared, "verify");
 
     expect(code, `"vp run verify" printed at the end:\n${output.slice(-6000)}`).toBe(0);
-    expect([...projectsThatPassed(prepared.path)]).toEqual(
-      expect.arrayContaining(["browser", "outage"]),
+    const passed = testsThatRan(prepared).filter(({ status }) => status === "expected");
+    expect([...new Set(passed.map(({ project }) => project))]).toEqual(
+      expect.arrayContaining(["browser", "outage", "tooling"]),
     );
   });
 });

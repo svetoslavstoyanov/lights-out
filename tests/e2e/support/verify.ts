@@ -1,5 +1,5 @@
 // Runs the check commands (contracts/commands.md) in a temporary clone that has a problem.
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { expect } from "@playwright/test";
 import { reserveStacks } from "./app.ts";
@@ -48,23 +48,66 @@ export async function andRestore(clone: TemporaryClone, use: () => Promise<void>
   expect(await git(clone, clone.path, "status", "--porcelain"), "the clone afterwards").toBe("");
 }
 
-/**
- * Runs `vp run <command>`. E2E_NESTED makes the browser tests inside the clone leave out the slow
- * ones that make clones and apps of their own (see playwright.config.ts).
- */
+/** The environment of the check commands in a clone (see "nested" in playwright.config.ts). */
+export const checkEnv = (clone: TemporaryClone) => ({ ...clone.env, E2E_NESTED: "1" });
+
+/** Runs `vp run <command>`. */
 export async function check(
   clone: TemporaryClone,
   command: string,
   folder = clone.path,
+  args: string[] = [],
 ): Promise<Result> {
-  const env = { ...clone.env, E2E_NESTED: "1" };
-  // These two start the app of the browser tests.
+  // These two start the app of the browser tests. `verify:tooling` starts none when nested.
   const stacks = ["verify", "verify:browser"].includes(command) ? await reserveStacks() : undefined;
   try {
-    return await execute(folder, "vp", ["run", command], { env, minutes: 15 });
+    const env = checkEnv(clone);
+    return await execute(folder, "vp", ["run", command, ...args], { env, minutes: 15 });
   } finally {
     stacks?.release();
   }
+}
+
+export interface TestRun {
+  project: string;
+  /** The file and title, which name the test. */
+  name: string;
+  /** "expected" when it passed. */
+  status: string;
+}
+
+interface Suite {
+  suites?: Suite[];
+  specs?: { file: string; title: string; tests: { projectName: string; status: string }[] }[];
+}
+
+/** The tests in a JSON report of Playwright. */
+export function testsOf(report: string): TestRun[] {
+  const found: TestRun[] = [];
+  const visit = (suite: Suite) => {
+    for (const { file, title, tests } of suite.specs ?? []) {
+      for (const { projectName, status } of tests) {
+        found.push({ project: projectName, name: `${file}: ${title}`, status });
+      }
+    }
+    suite.suites?.forEach(visit);
+  };
+  (JSON.parse(report).suites as Suite[]).forEach(visit);
+  return found;
+}
+
+const reports = (clone: TemporaryClone) => join(clone.path, "tests/e2e/playwright-report");
+
+export function removeReports(clone: TemporaryClone): void {
+  rmSync(reports(clone), { recursive: true, force: true });
+}
+
+/** The tests of every nested run since the reports were removed. */
+export function testsThatRan(clone: TemporaryClone): TestRun[] {
+  if (!existsSync(reports(clone))) return [];
+  return readdirSync(reports(clone))
+    .filter((file) => file.startsWith("nested-"))
+    .flatMap((file) => testsOf(readFileSync(join(reports(clone), file), "utf8")));
 }
 
 /** The command failed, and said all of this. */
