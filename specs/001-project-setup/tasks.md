@@ -36,8 +36,8 @@ Tests of commands and tooling live in `tests/e2e/tooling/`, tests of pages in `t
 - [X] T005 [DEV] Add package scripts `format`, `test:unit`, `test:api`, `test:e2e` and `verify:fast` to `package.json`, with one passing unit test in `apps/web/src/lib/` and one in `apps/api/tests/LightsOut.Api.Tests/`
 - [X] T006 [QA] Set up Playwright in `tests/e2e/` with the projects `tooling`, `browser` and `outage` (tests that stop services, one at a time and only after `browser` has finished), an axe helper for WCAG 2.0, 2.1 and 2.2 A and AA in `tests/e2e/support/accessibility.ts`, a helper that makes a temporary clone in `tests/e2e/support/clone.ts`, and one passing example
 - [X] T007 [DEV] Set up Paraglide in `apps/web/project.inlang/` and `apps/web/messages/en.json`, with a unit-tested generator for `apps/web/messages/en-XA.json` in `scripts/test-language.ts`
-- [ ] T008 [QA] Test US6-AS1 in `tests/e2e/browser/us6-colour.spec.ts`: a changed main colour in a copy of `packages/tokens/tokens.json` changes every component that uses it, and both fonts load from the app itself; it is written before T009 and T010, can run once T026 exists, and passes when User Story 6 is done
-- [ ] T009 [DESIGN] Create `packages/tokens/tokens.json` with colours for light and dark mode, spacing, corners and type sizes, plus a unit-tested script `packages/tokens/build.ts` that makes `packages/tokens/tokens.css`; copy the values to Penpot
+- [X] T008 [QA] Test US6-AS1 in `tests/e2e/browser/us6-colour.spec.ts`: a changed main colour in a copy of `packages/tokens/tokens.json` changes every component that uses it, and both fonts load from the app itself; it is written before T009 and T010, can run once T026 exists, and passes when User Story 6 is done
+- [ ] T009 [DESIGN] Create `packages/tokens/tokens.json` with colours for light and dark mode, spacing, corners and type sizes, plus a unit-tested script `packages/tokens/build.ts` that makes `packages/tokens/tokens.css`; the main colour is `color.light.primary` and `color.dark.primary` as `#rrggbb`, and no other token repeats its value unless it is derived from it; copy the values to Penpot
 - [ ] T010 [DESIGN] Set up shadcn-svelte and Tailwind 4 in `packages/ui/` on the tokens, add Exo 2 and Sofia Sans from their Fontsource packages with digits of equal width for numbers, and record both licences in `docs/licences.md`
 
 **Checkpoint**: Both apps build, and each test runner has a passing example
@@ -72,7 +72,7 @@ Tests of commands and tooling live in `tests/e2e/tooling/`, tests of pages in `t
 - [ ] T023 [DEV] [US1] Bind and check the API's settings at startup in `apps/api/src/LightsOut.Api/Settings/`, skipping required settings while the OpenAPI file is built, with unit tests for both cases
 - [ ] T024 [DEV] [US1] Declare the web app's settings with Zod rules in `apps/web/src/env.ts`, and show the configured product name on the base page through `apps/web/messages/en.json`
 - [ ] T025 [DEV] [US1] Write `scripts/start.ts` and the `start` and `stop` commands: check tools, settings and ports, start Compose, apply migrations, then run `dotnet watch` and Vite with `/api` forwarded; Ctrl+C stops both apps on every system
-- [ ] T026 [DEV] [US1] Add a `--test` mode to `scripts/start.ts` that runs production builds on the `TEST_*` ports with its own Compose project, plus a second web server on `TEST_OFFLINE_WEB_PORT` whose API address has nothing listening and whose `ENABLE_TEST_LANGUAGE` is false; pass the ports from `.instance.env` to Playwright through `test:e2e`
+- [ ] T026 [DEV] [US1] Add a `--test` mode to `scripts/start.ts` that runs production builds on the `TEST_*` ports with its own Compose project, plus a second web server on `TEST_OFFLINE_WEB_PORT` whose API address has nothing listening and whose `ENABLE_TEST_LANGUAGE` is false; `test:e2e` starts this mode when `browser` or `outage` tests are chosen, passes the ports from `.instance.env` to Playwright and stops it afterwards; `/status` answers 200 once it is ready
 - [ ] T027 [DEV] [US1] Write the tools, setup and command sections of `README.md`, and fill in the finished commands in `CLAUDE.md`
 
 ### Check User Story 1
@@ -269,6 +269,7 @@ flowchart LR
 - US3 checks the code from US1 and US2. US4 extends its `verify:generated` command.
 - US4, US5 and US6 do not need each other. They still run in order by default, because T060 and T074 both change `scripts/verify.ts`.
 - T052 to T054 need a person's agreement and access to GitHub. The rest of the work can continue while they wait.
+- The `outage` tests wait for `browser`, where T008's tests fail until User Story 6 is done. Until then, also run them with `--project=outage --no-deps`.
 
 ### Within Each User Story
 
