@@ -166,6 +166,59 @@ sequenceDiagram
 - The web server starts a new W3C trace ID for each request, sends it to the API and writes it in its own log lines. An API error returns the same ID.
 - Logs are JSON lines with method, route, status, duration and trace ID. Headers, bodies and query strings are never logged.
 
+### Status page
+
+The design is on the page **Status page** in the Penpot file `lights-out`. It shows every state at 1280 and 320 px in light and dark mode, and the refresh control. Light boards use the design tokens. Dark boards hold a copy of the dark colours, because Penpot shows one theme at a time.
+
+`{productName}` is the product name setting. The designs show it as "Lights Out". Example values are in *italics*.
+
+| Message key | English text | Where |
+|---|---|---|
+| `status_page_title` | Status - {productName} | Browser title |
+| `status_title` | {productName} status | `h1` |
+| `status_intro` | {productName} uses an API to answer requests and a database to store data. This page shows whether both work. | Paragraph |
+| `status_current_state` | Current state | `h2`, and the name of the region with the two parts |
+| `status_api` | API | Part |
+| `status_database` | Database | Part |
+| `status_state_working` | Working | State of a part |
+| `status_state_unavailable` | Unavailable | State of a part |
+| `status_state_unknown` | Unknown | State of a part |
+| `status_database_down_title` | The database cannot be reached | Message, database down |
+| `status_database_down_text` | The API works, but the database does not answer. Try again in a moment. | Message, database down |
+| `status_service_unavailable_title` | The service is unavailable | Message, service unavailable |
+| `status_service_unavailable_text` | The API cannot be used right now, so the state of the database is unknown. Try again in a moment. | Message, service unavailable |
+| `status_version` | Version | Label of *0.1.0* |
+| `status_last_checked` | Last checked | Label of *Dec 24, 2026, 14:32:05 UTC* |
+| `status_refresh` | Refresh status | Text and accessible name of the button |
+| `status_refreshing` | Checking… | Text and accessible name of the busy button, and announced |
+| `status_announce_working` | Everything is working | Announced only, not visible |
+
+**Content**
+
+- Working shows no message. The other two states show theirs between the introduction and "Current state".
+- The version is always there. "Last checked" is left out when the service is unavailable, because no report arrived.
+- The time is shown in UTC on a 24-hour clock, so the server and browser write the same text. It comes from a shared helper in the page's language.
+- Version and time use `font-number`. All sentences are paragraphs in the body font.
+
+**Structure and accessible names**
+
+- One `main` holds one `h1`, the introduction, the message, the region, the details, and the button. The message has a bold paragraph as its title, not a heading.
+- The region is a `section` named by its `h2`. Parts and states are a description list (`dl`), and so are the version and time. The time is a `time` element.
+- Icons are decorative and hidden from screen readers, because the text beside them says the same.
+
+**Refreshing**
+
+- The old result stays visible while the button shows "Checking…". Nothing else moves or flashes.
+- The button keeps keyboard focus. While busy it has `aria-disabled="true"`, not `disabled`, and ignores more presses. Its width does not change with its text.
+- The loading icon turns, except when the visitor asks for reduced motion.
+- One visually hidden element with `role="status"` is always on the page and is empty at first. A refresh writes "Checking…" into it, then "Everything is working" or the title of the message. An unchanged result is announced too. After a refresh, the message title is therefore on the page twice: once visible, once in this element.
+
+**Look**
+
+- The content is one column, at most 640 px wide. At 320 px the details and button stack, and the button fills the width. A long state moves below the name of its part.
+- The button uses `primary`, at 85% on hover, and `secondary` while busy. The focus ring is 2 px of `ring` with a 2 px gap.
+- Icons are from [Lucide](https://lucide.dev) 1.96.0, under the ISC licence, with some from Feather under MIT: `circle-check`, `circle-x`, `circle-question-mark`, `triangle-alert`, `refresh-cw` and `loader-circle`. T040 adds `@lucide/svelte`, the icon set of shadcn-svelte, so that nobody draws or maintains icons by hand, and records it in `docs/licences.md`.
+
 ### Separate copies
 
 `setup.ts` writes `.instance.env` once for each checkout. It is ignored by git and does not match `.worktreeinclude`, so a new worktree never copies another checkout's ports. The rules are in [contracts/configuration.md](./contracts/configuration.md).
