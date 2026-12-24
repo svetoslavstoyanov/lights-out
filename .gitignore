@@ -7,3 +7,19 @@
 CLAUDE.local.md
 .claude/settings.local.json
 .claude/worktrees/
+
+# Ports and names of this checkout
+.instance.env
+
+# Installed packages and build output
+node_modules/
+.svelte-kit/
+apps/web/build/
+bin/
+obj/
+
+# Test reports
+coverage/
+playwright-report/
+test-results/
+TestResults/
