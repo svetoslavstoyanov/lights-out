@@ -265,6 +265,14 @@ Agents, skills and tools already exist: Chrome DevTools and Penpot in `.mcp.json
 - a hook that formats each edited file, and a `Stop` hook that runs the fast checks
 - a deny rule for edits in `packages/api-client/src/generated/`
 
+Both hooks are Node scripts in `.claude/hooks/` that read Claude Code's JSON from standard input ([documentation](https://code.claude.com/docs/en/hooks)):
+
+- **`format-file.ts`** runs after an edited or written file (`tool_input.file_path`) and formats only that file, with the project's own formatters. Files outside the project, generated files, files that Git ignores and unknown types stay as they are. It never blocks: a file that cannot be formatted, for example because it is half written, ends with exit code 0.
+- **`fast-checks.ts`** runs when the main session wants to finish. It runs `vp run verify:fast`. When that fails, it ends with exit code 2 and the end of the output on standard error, so Claude continues and can fix it.
+  - With `stop_hook_active`, it ends with 0 at once, so it can never cause an endless loop.
+  - While another agent of the session still works (`background_tasks` has an entry of type `subagent`), it ends with 0 at once, because the work is not finished and the agent uses the same folders.
+  - When nothing changed since the checks last passed, or the project has no changes at all compared with the last commit that passed, it ends with 0 at once. What it remembers is not in Git.
+
 ## Dependencies
 
 Exact versions are locked in `pnpm-lock.yaml`, `Directory.Packages.props` and NuGet lock files. All are free to use; their licences are checked when they are added.

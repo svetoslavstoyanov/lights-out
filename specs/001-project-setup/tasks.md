@@ -196,8 +196,8 @@ Tests of commands and tooling live in `tests/e2e/tooling/`, tests of pages in `t
 
 ### Check User Story 4
 
-- [ ] T093 [QA] [US4] Extend `tests/e2e/tooling/us4-outdated.spec.ts` to outdated design values, an outdated test language and a generated file that was never committed; test the added rules of `contracts/errors.md` in `ErrorTests.cs`
-- [ ] T062 [QA] [US4] Run all tests and quickstart.md section 6; turn each bug into a failing test in `tests/e2e/tooling/`
+- [X] T093 [QA] [US4] Extend `tests/e2e/tooling/us4-outdated.spec.ts` to outdated design values, an outdated test language and a generated file that was never committed; test the added rules of `contracts/errors.md` in `ErrorTests.cs`
+- [X] T062 [QA] [US4] Run all tests and quickstart.md section 6; turn each bug into a failing test in `tests/e2e/tooling/`
 
 **Checkpoint**: The API and web app cannot drift apart unnoticed
 

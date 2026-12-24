@@ -1,6 +1,6 @@
 # Contract: API Errors
 
-Every answer from the API with status 400 or higher uses this format, including unknown addresses and unexpected failures. The content type is `application/problem+json`.
+Every answer from the API with status 400 or higher uses this format, including unknown addresses and unexpected failures. Only requests that the web server refuses before the API reads them, because they are malformed or their address or headers are too long, have an empty body. The content type is `application/problem+json`.
 
 ```json
 {

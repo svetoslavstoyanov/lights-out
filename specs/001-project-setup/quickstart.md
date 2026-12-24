@@ -64,7 +64,7 @@ All jobs on a correct pull request finish in under 10 minutes. A pull request wi
 
 1. Rename `checkedAt` in the API's status model.
 2. Run `vp run generate`, then `vp run verify:fast`.
-3. The type check fails in the status page. Undo the change.
+3. The type check fails in the status page. Undo the change and run `vp run generate` again.
 
 Opening an unknown address under `/api/v1/` returns the format in [contracts/errors.md](./contracts/errors.md) with the code `not_found`.
 
