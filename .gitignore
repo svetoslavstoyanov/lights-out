@@ -14,6 +14,8 @@ CLAUDE.local.md
 # Installed packages and build output
 node_modules/
 .svelte-kit/
+apps/web/src/lib/paraglide/
+apps/web/project.inlang/cache/
 apps/web/build/
 bin/
 obj/

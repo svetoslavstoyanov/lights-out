@@ -1,4 +1,6 @@
+import { join } from "node:path";
 import adapter from "@sveltejs/adapter-node";
+import { paraglideVitePlugin } from "@inlang/paraglide-js";
 import { sveltekit } from "@sveltejs/kit/vite";
 import { defineConfig, lazyPlugins } from "vite-plus";
 
@@ -14,5 +16,6 @@ export default defineConfig({
       },
       adapter: adapter(),
     }),
+    paraglideVitePlugin({ project: join(import.meta.dirname, "project.inlang") }),
   ]),
 });

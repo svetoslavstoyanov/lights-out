@@ -8,6 +8,8 @@ savePrefix: ""
 catalogMode: prefer
 
 catalog:
+  "@inlang/paraglide-js": 3.5.1
+  "@inlang/plugin-message-format": 4.6.4
   "@types/node": 26.6.12
   svelte: 5.63.0
   typescript: 6.0.3
