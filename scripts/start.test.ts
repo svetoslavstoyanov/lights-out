@@ -1,3 +1,4 @@
+import { spawnSync } from "node:child_process";
 import { expect, it } from "vite-plus/test";
 import { findPortProblems, toTestSettings } from "./start.ts";
 
@@ -40,4 +41,14 @@ it("gives the test mode its own names and ports", () => {
     POSTGRES_PORT: "54321",
     ENABLE_TEST_LANGUAGE: "true",
   });
+});
+
+it("does not keep the command open while it waits for an answer that never comes", () => {
+  const module = JSON.stringify(new URL("./start.ts", import.meta.url).href);
+  const code = `import { answers } from ${module}; void answers("http://127.0.0.1:2");`;
+  const { status } = spawnSync(process.execPath, ["--input-type=module", "-e", code], {
+    timeout: 4000,
+  });
+
+  expect(status).toBe(0);
 });

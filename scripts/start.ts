@@ -70,11 +70,15 @@ const untilOneEnds = async (programs: Program[]): Promise<never> => {
 };
 
 /** Waits until an address answers, by default with success. */
-async function answers(url: string, isReady = (response: Response) => response.ok): Promise<void> {
+export async function answers(
+  url: string,
+  isReady = (response: Response) => response.ok,
+): Promise<void> {
   for (;;) {
     const response = await fetch(url).catch(() => undefined);
     if (response && isReady(response)) return;
-    await sleep(250);
+    // Without holding this command open when a program has ended before it answered.
+    await sleep(250, undefined, { ref: false });
   }
 }
 
