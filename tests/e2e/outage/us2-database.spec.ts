@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 import { expectNoAccessibilityViolations } from "../support/accessibility.ts";
@@ -99,3 +100,24 @@ for (const mode of ["light", "dark"] as const) {
     });
   });
 }
+
+test("US2 FR-011 the message about a stopped database is in the test language too", async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  test.setTimeout(3 * 60_000);
+  await withStoppedDatabase(page, async () => {
+    await context.addCookies([{ name: "PARAGLIDE_LOCALE", value: "en-XA", url: baseURL! }]);
+    await page.goto("/status", { waitUntil: "networkidle" });
+    await expect(page.locator("html")).toHaveAttribute("lang", "en-XA");
+
+    const file = join(repositoryRoot, "apps/web/messages/en-XA.json");
+    const translated = JSON.parse(readFileSync(file, "utf8"));
+    for (const key of ["status_database_down_title", "status_database_down_text"]) {
+      await expect(page.getByText(translated[key], { exact: true })).toBeVisible();
+    }
+    await expect(page.getByText(messages.databaseDown.title)).toHaveCount(0);
+    await expect(page.getByText(messages.databaseDown.text)).toHaveCount(0);
+  });
+});
