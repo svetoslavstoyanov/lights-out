@@ -251,6 +251,9 @@ importers:
       '@inlang/plugin-message-format':
         specifier: 'catalog:'
         version: 4.6.4
+      '@lights-out/api-client':
+        specifier: workspace:*
+        version: link:../../packages/api-client
       '@lights-out/ui':
         specifier: workspace:*
         version: link:../../packages/ui

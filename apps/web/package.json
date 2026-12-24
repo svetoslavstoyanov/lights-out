@@ -17,6 +17,7 @@
   "devDependencies": {
     "@inlang/paraglide-js": "catalog:",
     "@inlang/plugin-message-format": "catalog:",
+    "@lights-out/api-client": "workspace:*",
     "@lights-out/ui": "workspace:*",
     "@sveltejs/adapter-node": "6.0.8",
     "@sveltejs/kit": "3.7.0",
