@@ -46,9 +46,14 @@ Use the structure in the constitution and plan.md:
   3. Build      [DEV] and [DESIGN] tasks ordered by what depends on what, not
                 split into backend and frontend phases. Each owner writes its
                 own failing unit or integration test first.
-  4. Check      [QA] Run all tests and check the story in the browser against
-                the Penpot design. Every bug becomes a failing automated test,
-                then a fix task for the owner.
+  4. Check      [QA] Run all tests except the slow `verify:tooling`, and check
+                the story in the browser against the Penpot design. When the
+                story changes commands, hooks or the workflow, also run the
+                tooling tests of that part. Every bug becomes a failing
+                automated test, then a fix task for the owner.
+
+  The full `vp run verify`, with the slow tests, runs once at the end of the
+  feature. After a fix, run the failed tests again.
 
   DO NOT keep these sample tasks in the generated tasks.md file.
   ============================================================================
@@ -104,7 +109,7 @@ Use the structure in the constitution and plan.md:
 
 ### Check User Story 1
 
-- [ ] T014 [QA] [US1] Run all tests and check the story in the browser against the Penpot design; turn each bug into a failing test
+- [ ] T014 [QA] [US1] Run all tests except the slow `verify:tooling` and check the story in the browser against the Penpot design; turn each bug into a failing test
 
 **Checkpoint**: User Story 1 works and passes its acceptance tests on its own
 
@@ -126,7 +131,7 @@ Use the structure in the constitution and plan.md:
 
 - [ ] TXXX [DEV] [P] Update the README and the commands table in CLAUDE.md
 - [ ] TXXX [DEV] Check the performance limits from plan.md
-- [ ] TXXX [QA] Full test run and browser check of the whole feature
+- [ ] TXXX [QA] Full test run with `vp run verify`, and browser check of the whole feature
 
 ---
 
