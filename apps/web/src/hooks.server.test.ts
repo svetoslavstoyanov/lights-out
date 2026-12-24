@@ -1,10 +1,15 @@
 import type { RequestEvent } from "@sveltejs/kit";
 import type { ResolveOptions } from "@sveltejs/kit/hooks";
+import { getLocale } from "#lib/paraglide/runtime.js";
 import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
 import { handle } from "./hooks.server.ts";
 
+const settings = vi.hoisted(() => ({ ENABLE_TEST_LANGUAGE: false }));
+vi.mock("$app/env/private", () => settings);
+
 let log = vi.spyOn(console, "log");
 beforeEach(() => {
+  settings.ENABLE_TEST_LANGUAGE = false;
   log = vi.spyOn(console, "log").mockImplementation(() => {});
 });
 afterEach(() => vi.restoreAllMocks());
@@ -20,27 +25,59 @@ interface Visit {
 
 function visit({ url = "http://localhost/", init, route = "/" }: Visit = {}) {
   const request = new Request(url, init);
-  return { request, route: { id: route }, locals: {} } as RequestEvent;
+  const cookies = {
+    // No test sends more than one.
+    get: () => request.headers.get("cookie")?.split("=")[1],
+    delete: vi.fn(),
+  };
+  return { request, route: { id: route }, locals: {}, cookies } as unknown as RequestEvent;
 }
 
+/** A page with its language, and the language that its texts use. */
 async function resolve(_event: RequestEvent, options?: ResolveOptions): Promise<Response> {
-  const html = '<html lang="%lang%">';
+  const html = '<html lang="%lang%">' + getLocale();
   return new Response(await options?.transformPageChunk?.({ html, done: true }));
 }
 
-async function pageFor(cookie?: string): Promise<string> {
-  const event = visit({ init: { headers: cookie ? { cookie } : {} } });
-  return (await handle({ event, resolve })).text();
+/** The page for a visitor with this language cookie, and what is done with the cookie. */
+async function pageFor(language?: string) {
+  const headers: HeadersInit =
+    language === undefined ? {} : { cookie: `PARAGLIDE_LOCALE=${language}` };
+  const event = visit({ init: { headers } });
+  const page = await (await handle({ event, resolve })).text();
+  return { page, removed: vi.mocked(event.cookies.delete).mock.calls };
 }
 
+const english = '<html lang="en">en';
+
 it("uses English without a chosen language", async () => {
-  expect(await pageFor()).toBe('<html lang="en">');
+  expect(await pageFor()).toEqual({ page: english, removed: [] });
 });
 
-it("uses the language from the cookie of each request", async () => {
-  const pages = await Promise.all([pageFor("PARAGLIDE_LOCALE=en-XA"), pageFor()]);
-  expect(pages).toEqual(['<html lang="en-XA">', '<html lang="en">']);
+it("keeps the choice of a player language", async () => {
+  expect(await pageFor("en")).toEqual({ page: english, removed: [] });
 });
+
+it("uses the test language where it is allowed, only for the request that asks for it", async () => {
+  settings.ENABLE_TEST_LANGUAGE = true;
+
+  expect(await Promise.all([pageFor("en-XA"), pageFor()])).toEqual([
+    { page: '<html lang="en-XA">en-XA', removed: [] },
+    { page: english, removed: [] },
+  ]);
+});
+
+// The translation library also accepts other capital letters.
+it.each(["en-XA", "EN-xa", "xx", "", "%E0%A4%A", "<script>"])(
+  "answers in English and removes the choice %j when it is not allowed",
+  async (language) => {
+    const { page, removed } = await pageFor(language);
+
+    expect(page).toBe(english);
+    // Not `secure`: a browser ignores that on an address without HTTPS.
+    expect(removed).toEqual([["PARAGLIDE_LOCALE", { path: "/", secure: false }]]);
+  },
+);
 
 it("writes one line for a request, with its route instead of its address", async () => {
   const event = visit({

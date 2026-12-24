@@ -1,12 +1,27 @@
+import { ENABLE_TEST_LANGUAGE } from "$app/env/private";
 import type { Handle } from "@sveltejs/kit/hooks";
+import { testLanguage } from "#lib/languages.ts";
+import { baseLocale, cookieName, toLocale } from "#lib/paraglide/runtime.js";
 import { paraglideMiddleware } from "#lib/paraglide/server.js";
 import { createTrace } from "#lib/server/trace.ts";
 
-/** Answers in the language of the visitor. */
-const answer: Handle = ({ event, resolve }) =>
-  paraglideMiddleware(event.request, ({ locale }) =>
+/** Answers in the language that the visitor has chosen, or in English. */
+const answer: Handle = ({ event, resolve }) => {
+  const choice = event.cookies.get(cookieName);
+  const known = toLocale(choice);
+  const allowed = known === testLanguage && !ENABLE_TEST_LANGUAGE ? undefined : known;
+  if (choice !== undefined && !allowed) {
+    // Otherwise, the page in the browser would still use it. The library writes this cookie without
+    // `secure`, and a browser ignores a secure one on an address without HTTPS.
+    event.cookies.delete(cookieName, { path: "/", secure: false });
+  }
+
+  // The library reads the language from a request, so it gets one with only the allowed language.
+  const headers = { cookie: `${cookieName}=${allowed ?? baseLocale}` };
+  return paraglideMiddleware(new Request(event.request.url, { headers }), ({ locale }) =>
     resolve(event, { transformPageChunk: ({ html }) => html.replace("%lang%", locale) }),
   );
+};
 
 /** Gives each request a trace ID and writes one line about it. */
 export const handle: Handle = async (input) => {
