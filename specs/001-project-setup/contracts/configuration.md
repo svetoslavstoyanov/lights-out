@@ -30,9 +30,9 @@ The project's scripts read the files and pass the values to each program. Setup 
 
 ## Settings for each checkout
 
-| Setting | Main checkout | Worktree |
+| Setting | Main checkout or clone | Worktree, or `INSTANCE_PORT_BASE` is set |
 |---|---|---|
-| `INSTANCE_NAME` | `lights-out` | `lights-out-` and 8 characters made from the path |
+| `INSTANCE_NAME` | `lights-out-` and 8 characters made from the path | The same rule |
 | `WEB_PORT` | 5173 | base + 0 |
 | `API_PORT` | 5080 | base + 1 |
 | `POSTGRES_PORT` | 54320 | base + 2 |
@@ -42,9 +42,11 @@ The project's scripts read the files and pass the values to each program. Setup 
 | `TEST_API_PORT` | 5081 | base + 6 |
 | `TEST_POSTGRES_PORT` | 54321 | base + 7 |
 | `TEST_OFFLINE_WEB_PORT` | 5175 | base + 8 |
-| `POSTGRES_DB` | `lights_out` | `lights_out_` and the same 8 characters |
+| `POSTGRES_DB` | `lights_out_` and the same 8 characters | The same rule |
 
-- `base` is a multiple of 10 from 20000 to 29990.
+- Names always come from the path. Two copies, including two plain clones, therefore never share containers or data, even when one of them is stopped.
+- `base` is a multiple of 10 from 20000 to 29990. `INSTANCE_PORT_BASE` in the real environment chooses it during setup instead, for example for a second clone or a test, and may be from 10000 to 29990.
+- If one of the main checkout's ports is in use during setup, setup chooses a block for it, as for a worktree.
 - Setup skips a block that another worktree has or that is in use.
 - `INSTANCE_NAME` is the Compose project name, so containers, networks and data are separate. Browser tests use the same name with `-test` added.
 - Ports are opened only on `127.0.0.1`.

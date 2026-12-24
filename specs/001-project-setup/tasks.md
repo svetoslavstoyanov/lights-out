@@ -34,9 +34,9 @@ Tests of commands and tooling live in `tests/e2e/tooling/`, tests of pages in `t
 **⚠️ CRITICAL**: No user story work can begin until this phase is complete
 
 - [X] T005 [DEV] Add package scripts `format`, `test:unit`, `test:api`, `test:e2e` and `verify:fast` to `package.json`, with one passing unit test in `apps/web/src/lib/` and one in `apps/api/tests/LightsOut.Api.Tests/`
-- [ ] T006 [QA] Set up Playwright in `tests/e2e/` with the projects `tooling`, `browser` and `outage` (tests that stop services, one at a time and only after `browser` has finished), an axe helper for WCAG 2.0, 2.1 and 2.2 A and AA in `tests/e2e/support/accessibility.ts`, a helper that makes a temporary clone in `tests/e2e/support/clone.ts`, and one passing example
+- [X] T006 [QA] Set up Playwright in `tests/e2e/` with the projects `tooling`, `browser` and `outage` (tests that stop services, one at a time and only after `browser` has finished), an axe helper for WCAG 2.0, 2.1 and 2.2 A and AA in `tests/e2e/support/accessibility.ts`, a helper that makes a temporary clone in `tests/e2e/support/clone.ts`, and one passing example
 - [ ] T007 [DEV] Set up Paraglide in `apps/web/project.inlang/` and `apps/web/messages/en.json`, with a unit-tested generator for `apps/web/messages/en-XA.json` in `scripts/test-language.ts`
-- [ ] T008 [QA] Test US6-AS1 in `tests/e2e/browser/us6-colour.spec.ts`: a changed main colour in a copy of `packages/tokens/tokens.json` changes every component that uses it, and both fonts load from the app itself; it is written before T009 and T010 and passes when User Story 6 is done
+- [ ] T008 [QA] Test US6-AS1 in `tests/e2e/browser/us6-colour.spec.ts`: a changed main colour in a copy of `packages/tokens/tokens.json` changes every component that uses it, and both fonts load from the app itself; it is written before T009 and T010, can run once T026 exists, and passes when User Story 6 is done
 - [ ] T009 [DESIGN] Create `packages/tokens/tokens.json` with colours for light and dark mode, spacing, corners and type sizes, plus a unit-tested script `packages/tokens/build.ts` that makes `packages/tokens/tokens.css`; copy the values to Penpot
 - [ ] T010 [DESIGN] Set up shadcn-svelte and Tailwind 4 in `packages/ui/` on the tokens, add Exo 2 and Sofia Sans from their Fontsource packages with digits of equal width for numbers, and record both licences in `docs/licences.md`
 
@@ -54,17 +54,17 @@ Tests of commands and tooling live in `tests/e2e/tooling/`, tests of pages in `t
 
 > No design task: this story has no new screen. Write these tests before the code and confirm that they fail because the commands are missing.
 
-- [ ] T011 [QA] [US1] Test US1-AS1 (install and start from a temporary clone, start again in under 60 seconds) and US1-AS2 (a changed page and a changed API answer appear without a restart) in `tests/e2e/tooling/us1-start.spec.ts`
+- [ ] T011 [QA] [US1] Give every clone from `tests/e2e/support/clone.ts` its own free `INSTANCE_PORT_BASE` between 10000 and 19990, then test US1-AS1 (install and start from a temporary clone, start again in under 60 seconds) and US1-AS2 (a changed page and a changed API answer appear without a restart) in `tests/e2e/tooling/us1-start.spec.ts`
 - [ ] T012 [QA] [US1] Test US1-AS3 and the port edge case against every row of "When something is wrong" in `contracts/configuration.md`, including that no setting's value is printed, in `tests/e2e/tooling/us1-messages.spec.ts`
 - [ ] T013 [QA] [US1] Test US1-AS4 in `tests/e2e/tooling/us1-database.spec.ts`: a hand-made table survives stop and start, `db:reset --yes` removes it, and a refused question changes nothing
 - [ ] T014 [QA] [US1] Test FR-012 in `tests/e2e/tooling/us1-mail.spec.ts`: a message sent to `SMTP_PORT` with Node built-ins arrives in the Mailpit from `compose.yaml`, which has no onward delivery configured
 - [ ] T015 [QA] [US1] Test FR-007 in `tests/e2e/tooling/us1-product.spec.ts`: a changed `PRODUCT_NAME` appears on the base page, and no source, message or generated file in `apps/` and `packages/` contains the text `Lights Out`, `lights-out.party` or the support address
-- [ ] T016 [QA] [US1] Test US5-AS5 and FR-022 in `tests/e2e/tooling/us5-worktrees.spec.ts`, before the code for separate copies: two worktrees install, start and run a browser test at the same time, and resetting one database leaves the other unchanged
+- [ ] T016 [QA] [US1] Test US5-AS5 and FR-022 in `tests/e2e/tooling/us5-worktrees.spec.ts`, before the code for separate copies: two worktrees install, start and run a browser test at the same time, and resetting one database leaves the other unchanged, also between two plain clones
 
 ### Build for User Story 1
 
 - [ ] T017 [DEV] [US1] Write `.env.example` with every shared setting, and settings loading with the order and checks from `contracts/configuration.md` in `scripts/settings.ts`, with unit tests
-- [ ] T018 [DEV] [US1] Write `scripts/instance.ts`, which chooses this checkout's names and ports and writes `.instance.env`, with unit tests for the main checkout, a worktree, a used block and an existing file
+- [ ] T018 [DEV] [US1] Write `scripts/instance.ts`, which chooses this checkout's names and ports and writes `.instance.env`, with unit tests for the main checkout, a second clone, a worktree, `INSTANCE_PORT_BASE`, a used port or block and an existing file
 - [ ] T019 [DEV] [US1] Add PostgreSQL 18.7 (volume at `/var/lib/postgresql`) and Mailpit 1.35.1 to `compose.yaml`, with health checks, ports on `127.0.0.1` only and names from the settings
 - [ ] T020 [DEV] [US1] Write `scripts/setup.ts` using only Node built-ins: check tools and versions, install pnpm packages with the locked versions, NuGet packages, .NET tools and the Playwright browser, and create missing settings files; a missing `gh` gives only a warning, because only agents and pull requests need it
 - [ ] T021 [DEV] [US1] Fill in "Install everything" in the command table of `CLAUDE.md`, and prove that `node scripts/setup.ts` works in a new git worktree without manual steps; `[P]` tasks may run in parallel from here
@@ -72,7 +72,7 @@ Tests of commands and tooling live in `tests/e2e/tooling/`, tests of pages in `t
 - [ ] T023 [DEV] [US1] Bind and check the API's settings at startup in `apps/api/src/LightsOut.Api/Settings/`, skipping required settings while the OpenAPI file is built, with unit tests for both cases
 - [ ] T024 [DEV] [US1] Declare the web app's settings with Zod rules in `apps/web/src/env.ts`, and show the configured product name on the base page through `apps/web/messages/en.json`
 - [ ] T025 [DEV] [US1] Write `scripts/start.ts` and the `start` and `stop` commands: check tools, settings and ports, start Compose, apply migrations, then run `dotnet watch` and Vite with `/api` forwarded; Ctrl+C stops both apps on every system
-- [ ] T026 [DEV] [US1] Add a `--test` mode to `scripts/start.ts` that runs production builds on the `TEST_*` ports with its own Compose project, plus a second web server on `TEST_OFFLINE_WEB_PORT` whose API address has nothing listening and whose `ENABLE_TEST_LANGUAGE` is false
+- [ ] T026 [DEV] [US1] Add a `--test` mode to `scripts/start.ts` that runs production builds on the `TEST_*` ports with its own Compose project, plus a second web server on `TEST_OFFLINE_WEB_PORT` whose API address has nothing listening and whose `ENABLE_TEST_LANGUAGE` is false; pass the ports from `.instance.env` to Playwright through `test:e2e`
 - [ ] T027 [DEV] [US1] Write the tools, setup and command sections of `README.md`, and fill in the finished commands in `CLAUDE.md`
 
 ### Check User Story 1
