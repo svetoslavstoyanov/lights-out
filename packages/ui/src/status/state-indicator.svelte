@@ -23,7 +23,7 @@
   const { Icon, colour } = $derived(looks[state]);
 </script>
 
-<span class={["flex items-center gap-2 font-medium", colour]}>
+<span class={["flex items-center gap-2 font-semibold", colour]}>
   <Icon class="size-5 shrink-0" />
   {label}
 </span>

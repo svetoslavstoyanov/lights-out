@@ -25,7 +25,7 @@
     {#each parts as { name, state, stateLabel } (name)}
       <!-- A state that does not fit beside the name moves below it. -->
       <div class="flex flex-wrap justify-between gap-x-4 gap-y-1 p-4">
-        <dt class="font-medium">{name}</dt>
+        <dt class="font-semibold">{name}</dt>
         <dd><StateIndicator {state} label={stateLabel} /></dd>
       </div>
     {/each}

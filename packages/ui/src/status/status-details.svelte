@@ -16,12 +16,12 @@
 <dl class="flex flex-col gap-x-8 gap-y-4 sm:flex-row">
   <div>
     <dt class="text-sm text-muted-foreground">{version.label}</dt>
-    <dd class="font-number">{version.value}</dd>
+    <dd class="font-number font-medium">{version.value}</dd>
   </div>
   {#if lastChecked}
     <div>
       <dt class="text-sm text-muted-foreground">{lastChecked.label}</dt>
-      <dd class="font-number">
+      <dd class="font-number font-medium">
         <time datetime={lastChecked.dateTime}>{lastChecked.value}</time>
       </dd>
     </div>
