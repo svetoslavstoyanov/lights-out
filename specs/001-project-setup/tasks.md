@@ -37,8 +37,8 @@ Tests of commands and tooling live in `tests/e2e/tooling/`, tests of pages in `t
 - [X] T006 [QA] Set up Playwright in `tests/e2e/` with the projects `tooling`, `browser` and `outage` (tests that stop services, one at a time and only after `browser` has finished), an axe helper for WCAG 2.0, 2.1 and 2.2 A and AA in `tests/e2e/support/accessibility.ts`, a helper that makes a temporary clone in `tests/e2e/support/clone.ts`, and one passing example
 - [X] T007 [DEV] Set up Paraglide in `apps/web/project.inlang/` and `apps/web/messages/en.json`, with a unit-tested generator for `apps/web/messages/en-XA.json` in `scripts/test-language.ts`
 - [X] T008 [QA] Test US6-AS1 in `tests/e2e/browser/us6-colour.spec.ts`: a changed main colour in a copy of `packages/tokens/tokens.json` changes every component that uses it, and both fonts load from the app itself; it is written before T009 and T010, can run once T026 exists, and passes when User Story 6 is done
-- [ ] T009 [DESIGN] Create `packages/tokens/tokens.json` with colours for light and dark mode, spacing, corners and type sizes, plus a unit-tested script `packages/tokens/build.ts` that makes `packages/tokens/tokens.css`; the main colour is `color.light.primary` and `color.dark.primary` as `#rrggbb`, and no other token repeats its value unless it is derived from it; copy the values to Penpot
-- [ ] T010 [DESIGN] Set up shadcn-svelte and Tailwind 4 in `packages/ui/` on the tokens, add Exo 2 and Sofia Sans from their Fontsource packages with digits of equal width for numbers, and record both licences in `docs/licences.md`
+- [X] T009 [DESIGN] Create `packages/tokens/tokens.json` with colours for light and dark mode, spacing, corners and type sizes, plus a unit-tested script `packages/tokens/build.ts` that makes `packages/tokens/tokens.css`; the main colour is `color.light.primary` and `color.dark.primary` as `#rrggbb`, and no other token repeats its value unless it is derived from it; copy the values to Penpot
+- [X] T010 [DESIGN] Set up shadcn-svelte and Tailwind 4 in `packages/ui/` on the tokens, add Exo 2 and Sofia Sans from their Fontsource packages with digits of equal width for numbers, and record both licences in `docs/licences.md`
 
 **Checkpoint**: Both apps build, and each test runner has a passing example
 
@@ -108,7 +108,7 @@ Tests of commands and tooling live in `tests/e2e/tooling/`, tests of pages in `t
 - [ ] T037 [DEV] [US2] Write JSON logs with method, route, status, duration and trace ID in `apps/api/src/LightsOut.Api/Logging/`, reading `traceparent`, with an integration test that no header, body or query string is logged
 - [ ] T038 [DEV] [US2] Make the API build write `apps/api/openapi/v1.json`, and generate types, Zod rules and functions into `packages/api-client/src/generated/` with Hey API; combine this with the token and test language scripts in `scripts/generate.ts` as `vp run generate`
 - [ ] T039 [DEV] [US2] Write the fetch setup in `packages/api-client/src/index.ts`: a new client for each call to its factory, with base URL, headers and a time limit passed in, with unit tests
-- [ ] T040 [DESIGN] [P] [US2] Build the status components with a test for each state in `packages/ui/src/status/`, taking all data and text through props
+- [ ] T040 [DESIGN] [P] [US2] Build the status components with a test for each state in `packages/ui/src/status/`, taking all data and text through props; numbers use the class `font-number`, control borders use `input`, and the focus ring uses the full `ring` colour
 - [ ] T041 [DEV] [P] [US2] Handle language, a new trace ID and JSON logs for each request in `apps/web/src/hooks.server.ts` and `apps/web/src/lib/server/`, with unit tests; the player language list in `apps/web/src/lib/languages.ts` is made from the locales in `apps/web/project.inlang/settings.json` without `en-XA`, so a new language is listed in one place; a refused `en-XA` also clears the language cookie
 - [ ] T042 [DEV] [US2] Load the report with a 3 second limit in `apps/web/src/routes/status/+page.server.ts`, and turn every failure into the "Service unavailable" state from `data-model.md`, with unit tests
 - [ ] T043 [DESIGN] [US2] Build the page from the Penpot design in `apps/web/src/routes/status/+page.svelte`, with its text in `apps/web/messages/en.json` and changed states announced to screen readers
@@ -223,7 +223,7 @@ Tests of commands and tooling live in `tests/e2e/tooling/`, tests of pages in `t
 ### Build for User Story 6
 
 - [ ] T071 [DESIGN] [US6] Build the button, link, message and card with a test for each state in `packages/ui/src/`, and use them in the status components
-- [ ] T072 [DESIGN] [US6] Build the base layout and error page in `apps/web/src/routes/+layout.svelte` and `apps/web/src/routes/+error.svelte`, following the system's colour mode, with text in `apps/web/messages/en.json`
+- [ ] T072 [DESIGN] [US6] Build the base layout and error page in `apps/web/src/routes/+layout.svelte` and `apps/web/src/routes/+error.svelte`, following the system's colour mode, and add an own browser icon in `apps/web/static/`, with text in `apps/web/messages/en.json`
 - [ ] T073 [DEV] [US6] Provide the product name, support address and version to the layout in `apps/web/src/routes/+layout.server.ts`, with a unit test in the same folder
 - [ ] T074 [DEV] [US6] Add a check to `scripts/verify.ts` that finds colours written directly in `.svelte` files of `packages/ui/` and `apps/web/`, with a unit test
 
@@ -241,7 +241,7 @@ Tests of commands and tooling live in `tests/e2e/tooling/`, tests of pages in `t
 
 - [ ] T076 [DEV] [P] Move the limits and reference laptop from plan.md to `docs/performance.md`
 - [ ] T077 [DEV] [P] Record the decisions on separate checkouts and TypeScript 6 in `docs/decisions/0001-checkout-settings.md` and `docs/decisions/0002-typescript-6.md`
-- [ ] T078 [DEV] [P] Check the licence of every direct dependency and container, and record them in `docs/licences.md`
+- [ ] T078 [DEV] [P] Check the licence of every direct dependency and container, and record them in `docs/licences.md`; serve the licence texts of both fonts from the app, because they must be distributed with the fonts
 - [ ] T079 [DEV] Make `spec.md`, `contracts/openapi.yaml` and the diagrams in `specs/001-project-setup/` match the finished code
 - [ ] T080 [QA] Do a full test run, go through all of `specs/001-project-setup/quickstart.md`, and measure page memory on the reference laptop; list which parts of SC-007 still need a person on Windows and macOS
 
