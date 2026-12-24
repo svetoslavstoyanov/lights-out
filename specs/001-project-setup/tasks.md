@@ -77,7 +77,7 @@ Tests of commands and tooling live in `tests/e2e/tooling/`, tests of pages in `t
 
 ### Check User Story 1
 
-- [ ] T028 [QA] [US1] Run all tests and quickstart.md sections 1, 3 and 4, following only `README.md`; turn each bug into a failing test in `tests/e2e/tooling/`
+- [X] T028 [QA] [US1] Run all tests and quickstart.md sections 1, 3 and 4, following only `README.md`; turn each bug into a failing test in `tests/e2e/tooling/`
 
 ### Fix what T028 found
 
@@ -127,6 +127,12 @@ Tests of commands and tooling live in `tests/e2e/tooling/`, tests of pages in `t
 ### Check User Story 2
 
 - [ ] T044 [QA] [US2] Run all tests and quickstart.md section 2, and compare the page with the Penpot design in the browser; turn each bug into a failing test in `tests/e2e/browser/`
+
+### Fix what T044 found
+
+> T044 is ticked when this is fixed.
+
+- [ ] T087 [DESIGN] [US2] Give the part names, states, version and time in `packages/ui/src/status/` the font weights of the Penpot design, so that `tests/e2e/browser/us2-design.spec.ts` passes
 
 **Checkpoint**: One small report travels from the database to the browser
 

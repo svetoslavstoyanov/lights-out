@@ -58,8 +58,8 @@ Approved on 2026-12-24. They move to `docs/performance.md` when the feature is b
 | JavaScript for a menu or data page, compressed | 150 KB | 001, in CI |
 | Everything downloaded by a menu or data page, compressed | 500 KB | 001, in CI |
 | First download before driving, compressed | 40 MB | 006, in CI |
-| Browser memory on a menu or data page | 100 MB | 001, by QA on the reference laptop |
-| Browser memory while driving | 1 GB | 006, on the reference laptop |
+| Browser memory on a menu or data page, as Chrome's own Task Manager shows it for the tab | 100 MB | 001, by QA on the reference laptop |
+| Browser memory while driving, measured the same way | 1 GB | 006, on the reference laptop |
 
 Shared CI machines have no comparable graphics card, so frame time is measured on the reference laptop.
 
