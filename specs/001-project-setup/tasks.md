@@ -63,11 +63,11 @@ Tests of commands and tooling live in `tests/e2e/tooling/`, tests of pages in `t
 
 ### Build for User Story 1
 
-- [ ] T017 [DEV] [US1] Write `.env.example` with every shared setting, and settings loading with the order and checks from `contracts/configuration.md` in `scripts/settings.ts`, with unit tests
-- [ ] T018 [DEV] [US1] Write `scripts/instance.ts`, which chooses this checkout's names and ports and writes `.instance.env`, with unit tests for the main checkout, a second clone, a worktree, `INSTANCE_PORT_BASE`, a used port or block and an existing file
-- [ ] T019 [DEV] [US1] Add PostgreSQL 18.7 (volume at `/var/lib/postgresql`) and Mailpit 1.35.1 to `compose.yaml`, with health checks, ports on `127.0.0.1` only and names from the settings
-- [ ] T020 [DEV] [US1] Write `scripts/setup.ts` using only Node built-ins: check tools and versions, install pnpm packages with the locked versions, NuGet packages, .NET tools and the Playwright browser, and create missing settings files; a missing `gh` gives only a warning, because only agents and pull requests need it
-- [ ] T021 [DEV] [US1] Fill in "Install everything" in the command table of `CLAUDE.md`, and prove that `node scripts/setup.ts` works in a new git worktree without manual steps; `[P]` tasks may run in parallel from here
+- [X] T017 [DEV] [US1] Write `.env.example` with every shared setting, and settings loading with the order and checks from `contracts/configuration.md` in `scripts/settings.ts`, with unit tests
+- [X] T018 [DEV] [US1] Write `scripts/instance.ts`, which chooses this checkout's names and ports and writes `.instance.env`, with unit tests for the main checkout, a second clone, a worktree, `INSTANCE_PORT_BASE`, a used port or block and an existing file
+- [X] T019 [DEV] [US1] Add PostgreSQL 18.7 (volume at `/var/lib/postgresql`) and Mailpit 1.35.1 to `compose.yaml`, with health checks, ports on `127.0.0.1` only and names from the settings
+- [X] T020 [DEV] [US1] Write `scripts/setup.ts` using only Node built-ins: check tools and versions, install pnpm packages with the locked versions, NuGet packages, .NET tools and the Playwright browser, and create missing settings files; a missing `gh` gives only a warning, because only agents and pull requests need it
+- [X] T021 [DEV] [US1] Fill in "Install everything" in the command table of `CLAUDE.md`, and prove that `node scripts/setup.ts` works in a new git worktree without manual steps; `[P]` tasks may run in parallel from here
 - [ ] T022 [DEV] [US1] Add the `DbContext` and an empty first migration in `apps/api/src/LightsOut.Api/Data/`, and the commands `db:add`, `db:apply` and `db:reset` in `scripts/database.ts`, with an integration test on a real PostgreSQL
 - [ ] T023 [DEV] [US1] Bind and check the API's settings at startup in `apps/api/src/LightsOut.Api/Settings/`, skipping required settings while the OpenAPI file is built, with unit tests for both cases
 - [ ] T024 [DEV] [US1] Declare the web app's settings with Zod rules in `apps/web/src/env.ts`, and show the configured product name on the base page through `apps/web/messages/en.json`

@@ -97,6 +97,7 @@ specs/001-project-setup/
 │   ├── start.ts                 # starts everything
 │   ├── instance.ts              # ports and names for this checkout
 │   ├── settings.ts              # reads and checks settings
+│   ├── tools.ts                 # checks the installed tools
 │   ├── database.ts              # add, apply and reset database changes
 │   ├── generate.ts              # OpenAPI file, client, tokens, test language
 │   ├── test-language.ts         # makes en-XA from English
