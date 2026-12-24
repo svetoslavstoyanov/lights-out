@@ -1,0 +1,93 @@
+/* The look of every page: Tailwind and shadcn-svelte on the values of @lights-out/tokens. */
+@import "tailwindcss";
+@import "shadcn-svelte/tailwind.css";
+@import "@fontsource-variable/exo-2/index.css";
+@import "@fontsource-variable/sofia-sans/index.css";
+@import "./numbers.css";
+@import "@lights-out/tokens/tokens.css";
+
+/* The app finds its own classes. This finds the ones used in this package. */
+@source "./";
+
+/* Tailwind's own colours, corners and text sizes are removed, so only design tokens can be used. */
+@theme inline {
+  --color-*: initial;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --spacing: var(--spacing-unit);
+
+  --radius-*: initial;
+  --radius-sm: var(--corner-sm);
+  --radius-md: var(--corner-md);
+  --radius-lg: var(--radius);
+  --radius-xl: var(--corner-xl);
+
+  --text-*: initial;
+  --text-xs: var(--type-xs);
+  --text-xs--line-height: var(--type-xs-line);
+  --text-sm: var(--type-sm);
+  --text-sm--line-height: var(--type-sm-line);
+  --text-base: var(--type-base);
+  --text-base--line-height: var(--type-base-line);
+  --text-lg: var(--type-lg);
+  --text-lg--line-height: var(--type-lg-line);
+  --text-xl: var(--type-xl);
+  --text-xl--line-height: var(--type-xl-line);
+  --text-2xl: var(--type-2xl);
+  --text-2xl--line-height: var(--type-2xl-line);
+  --text-3xl: var(--type-3xl);
+  --text-3xl--line-height: var(--type-3xl-line);
+  --text-4xl: var(--type-4xl);
+  --text-4xl--line-height: var(--type-4xl-line);
+
+  --font-sans: "Sofia Sans Variable", sans-serif;
+  --font-heading: "Exo 2 Variable", sans-serif;
+}
+
+/* Numbers and lap times: digits of equal width, so a running time does not jump. */
+@utility font-number {
+  font-family: "Exo 2 Four", var(--font-heading);
+  @apply tabular-nums;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    @apply font-heading;
+  }
+
+  table {
+    @apply tabular-nums;
+  }
+}

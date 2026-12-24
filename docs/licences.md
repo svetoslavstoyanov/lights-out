@@ -5,3 +5,5 @@ Every external dataset, asset and copied piece of code is listed here before it 
 | What | Source | Version or commit | Licence | Used for |
 |---|---|---|---|---|
 | Agent skills by Addy Osmani | https://github.com/addyosmani/agent-skills | See `.claude/addy/COMMIT` | See `.claude/addy/LICENSE` | Developer, designer, QA and reviewer workflows in `.claude/skills` |
+| Exo 2 font | https://github.com/googlefonts/Exo-2.0, from the package `@fontsource-variable/exo-2` | 5.3.1 | SIL Open Font License 1.1 | Headings, numbers and lap times |
+| Sofia Sans font | https://github.com/lettersoup/Sofia-Sans, from the package `@fontsource-variable/sofia-sans` | 5.3.1 | SIL Open Font License 1.1 | Body text and tables |

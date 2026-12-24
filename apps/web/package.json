@@ -17,9 +17,11 @@
   "devDependencies": {
     "@inlang/paraglide-js": "catalog:",
     "@inlang/plugin-message-format": "catalog:",
+    "@lights-out/ui": "workspace:*",
     "@sveltejs/adapter-node": "6.0.8",
     "@sveltejs/kit": "3.7.0",
     "@sveltejs/vite-plugin-svelte": "7.4.0",
+    "@tailwindcss/vite": "4.3.5",
     "@types/node": "catalog:",
     "svelte": "catalog:",
     "svelte-check": "4.8.2",
