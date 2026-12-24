@@ -182,3 +182,33 @@ test("without a source, the helper clones this repository", () => {
   expect(existsSync(join(made.path, "tests/e2e/support/clone.ts"))).toBe(true);
   expect(existsSync(join(made.path, "tests/e2e/node_modules"))).toBe(false);
 });
+
+test("every clone has its own free block of ports for tests", () => {
+  const first = clone();
+  const second = clone();
+
+  for (const made of [first, second]) {
+    expect(made.portBase % 10).toBe(0);
+    expect(made.portBase).toBeGreaterThanOrEqual(10000);
+    expect(made.portBase).toBeLessThanOrEqual(19990);
+    expect(made.env.INSTANCE_PORT_BASE).toBe(String(made.portBase));
+  }
+  expect(first.portBase).not.toBe(second.portBase);
+});
+
+test("programs in a clone get none of this checkout's settings", () => {
+  const names = ["WEB_PORT", "TEST_WEB_PORT", "POSTGRES_DB", "PRODUCT_NAME", "INSTANCE_NAME"];
+  const saved = names.map((name) => process.env[name]);
+  for (const name of names) process.env[name] = "of-this-checkout";
+
+  try {
+    const { env } = clone();
+
+    expect(names.filter((name) => name in env)).toEqual([]);
+  } finally {
+    names.forEach((name, index) => {
+      if (saved[index] === undefined) delete process.env[name];
+      else process.env[name] = saved[index];
+    });
+  }
+});

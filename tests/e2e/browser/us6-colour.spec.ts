@@ -1,11 +1,10 @@
-import { execFileSync, spawn } from "node:child_process";
-import { once } from "node:events";
 import { readFileSync, writeFileSync } from "node:fs";
-import { createServer } from "node:net";
 import { join } from "node:path";
-import { setTimeout as sleep } from "node:timers/promises";
 import { expect, test, type CDPSession, type Page } from "@playwright/test";
+import { reserveStacks, startApp, type Stacks } from "../support/app.ts";
 import { makeTemporaryClone } from "../support/clone.ts";
+import { repositoryRoot, run } from "../support/commands.ts";
+import { discard } from "../support/prepared.ts";
 
 // Details that the spec and plan leave open. T009, T010 and T026 must follow them.
 const agreed = {
@@ -19,8 +18,7 @@ const agreed = {
   },
   // shadcn-svelte's theme variable for the main colour.
   mainColourVariable: "--primary",
-  // Started after `vp run generate`, in this way, in the clone's folder.
-  startCommand: ["scripts/start.ts", "--test"],
+  // The app is started after `vp run generate`, with `node scripts/start.ts --test`.
   // The pages of this feature. The last one does not exist and shows the error page.
   pages: ["/", "/status", "/this-page-does-not-exist"],
 };
@@ -28,112 +26,6 @@ const agreed = {
 type Mode = "light" | "dark";
 const modes: Mode[] = ["light", "dark"];
 const newMain: Record<Mode, string> = { light: "#a3007f", dark: "#ff7ad9" };
-const repositoryRoot = join(import.meta.dirname, "../../..");
-
-// ---------------------------------------------------------------------------------------------
-// The clone and its running app
-
-/** The environment without this checkout's settings, which would win over the clone's own. */
-function cloneEnvironment(extra: Record<string, string> = {}): NodeJS.ProcessEnv {
-  const settings =
-    /^(PRODUCT_|SUPPORT_EMAIL$|POSTGRES_|INSTANCE_|ENABLE_TEST_LANGUAGE$|COMPOSE_|API_INTERNAL_URL$|APP_VERSION$)|_PORT$/;
-  const env = Object.fromEntries(
-    Object.entries(process.env).filter(([name]) => !settings.test(name)),
-  );
-  return { ...env, ...extra };
-}
-
-const isFree = (port: number) =>
-  new Promise<boolean>((done) => {
-    const server = createServer()
-      .once("error", () => done(false))
-      .listen(port, "127.0.0.1", () => server.close(() => done(true)));
-  });
-
-/** A free block for INSTANCE_PORT_BASE, so the clone never takes this checkout's ports. */
-async function freePortBase(): Promise<number> {
-  for (let attempt = 0; attempt < 50; attempt++) {
-    const base = 10000 + 10 * Math.floor(Math.random() * 1000);
-    const block = await Promise.all(Array.from({ length: 9 }, (_, i) => isFree(base + i)));
-    if (block.every(Boolean)) return base;
-  }
-  throw new Error("No free block of ports");
-}
-
-function run(cwd: string, command: string, args: string[], env = cloneEnvironment()): void {
-  try {
-    execFileSync(command, args, {
-      cwd,
-      env,
-      stdio: "pipe",
-      timeout: 5 * 60_000,
-      maxBuffer: 64 * 1024 * 1024,
-      // `vp` is a script file on Windows.
-      shell: process.platform === "win32" && command !== "node",
-    });
-  } catch (error) {
-    const { stdout, stderr } = error as { stdout?: Buffer; stderr?: Buffer };
-    const output = `${stdout ?? ""}${stderr ?? ""}`.slice(-3000);
-    throw new Error(`"${command} ${args.join(" ")}" failed in the clone:\n${output}`, {
-      cause: error,
-    });
-  }
-}
-
-function setting(clone: string, name: string): string {
-  const match = readFileSync(join(clone, ".instance.env"), "utf8").match(
-    new RegExp(`^${name}=["']?([^"'\\r\\n]+)`, "m"),
-  );
-  if (!match) throw new Error(`${name} is not in the clone's .instance.env`);
-  return match[1];
-}
-
-/** Starts the clone's production builds and waits until the status page answers. */
-async function startApp(clone: string): Promise<{ url: string; stop(): Promise<void> }> {
-  const windows = process.platform === "win32";
-  const child = spawn("node", agreed.startCommand, {
-    cwd: clone,
-    env: cloneEnvironment(),
-    detached: !windows,
-    stdio: "pipe",
-  });
-  let output = "";
-  for (const stream of [child.stdout, child.stderr]) {
-    stream.on("data", (chunk) => (output = (output + chunk).slice(-3000)));
-  }
-  const exited = once(child, "exit");
-  const running = () => child.exitCode === null && child.signalCode === null;
-
-  // Signals the start command and everything it started.
-  const signal = (name: NodeJS.Signals) => {
-    try {
-      if (windows) execFileSync("taskkill", ["/pid", String(child.pid), "/T", "/F"]);
-      else process.kill(-child.pid!, name);
-    } catch {
-      // Already stopped.
-    }
-  };
-  const stop = async () => {
-    signal("SIGINT");
-    await Promise.race([exited, sleep(15_000, undefined, { ref: false })]);
-    signal("SIGKILL");
-    await exited;
-  };
-
-  try {
-    const url = `http://127.0.0.1:${setting(clone, "TEST_WEB_PORT")}`;
-    const deadline = Date.now() + 4 * 60_000;
-    while (Date.now() < deadline && running()) {
-      const answer = await fetch(`${url}/status`).catch(() => undefined);
-      if (answer?.ok) return { url, stop };
-      await sleep(500);
-    }
-    throw new Error(`The app did not start:\n${output}`);
-  } catch (error) {
-    await stop();
-    throw error;
-  }
-}
 
 // ---------------------------------------------------------------------------------------------
 // What a visitor sees
@@ -290,25 +182,20 @@ async function lookAtEveryPage(page: Page, url: string) {
 test("US6-AS1 a changed main colour changes every element that uses it", async ({ page }) => {
   test.setTimeout(20 * 60_000);
   const clone = makeTemporaryClone();
-  let installed = false;
+  const options = { env: clone.env };
+  let stacks: Stacks | undefined;
 
   try {
     const tokensPath = join(clone.path, agreed.tokensFile);
     const tokens = JSON.parse(readFileSync(tokensPath, "utf8"));
     for (const mode of modes) agreed.setMainColour(tokens, mode, newMain[mode]);
 
-    const portBase = String(await freePortBase());
-    run(
-      clone.path,
-      "node",
-      ["scripts/setup.ts"],
-      cloneEnvironment({ INSTANCE_PORT_BASE: portBase }),
-    );
-    installed = true;
+    await run(clone.path, "node", ["scripts/setup.ts"], { ...options, minutes: 10 });
+    stacks = await reserveStacks();
 
     // First with the clone's own colours, to learn which elements use the main colour.
-    run(clone.path, "vp", ["run", "generate"]);
-    let app = await startApp(clone.path);
+    await run(clone.path, "vp", ["run", "generate"], options);
+    let app = await startApp(stacks, clone.path, "test");
     let before: Awaited<ReturnType<typeof lookAtEveryPage>>;
     try {
       before = await lookAtEveryPage(page, app.url);
@@ -332,8 +219,8 @@ test("US6-AS1 a changed main colour changes every element that uses it", async (
     }
 
     writeFileSync(tokensPath, `${JSON.stringify(tokens, null, 2)}\n`);
-    run(clone.path, "vp", ["run", "generate"]);
-    app = await startApp(clone.path);
+    await run(clone.path, "vp", ["run", "generate"], options);
+    app = await startApp(stacks, clone.path, "test");
     let after: Awaited<ReturnType<typeof lookAtEveryPage>>;
     try {
       after = await lookAtEveryPage(page, app.url);
@@ -364,12 +251,9 @@ test("US6-AS1 a changed main colour changes every element that uses it", async (
       ).toEqual([]);
     }
   } finally {
-    if (installed) {
-      // Only the containers and data of the clone's own browser tests.
-      const project = `${setting(clone.path, "INSTANCE_NAME")}-test`;
-      run(clone.path, "docker", ["compose", "--project-name", project, "down", "--volumes"]);
-    }
-    clone.remove();
+    stacks?.release();
+    // Only the containers and data of the clone itself.
+    discard(clone);
   }
 });
 

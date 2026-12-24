@@ -2,17 +2,24 @@ import { execFileSync } from "node:child_process";
 import { cpSync, lstatSync, mkdirSync, mkdtempSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
+import { cleanEnvironment, repositoryRoot } from "./commands.ts";
+import { reservePortBase } from "./ports.ts";
 
 export interface TemporaryClone {
   /** The repository. */
   path: string;
   /** The folder around it, for anything else a test creates, such as worktrees. */
   directory: string;
+  /** A free block of ten ports, from 10000 to 19990, that no other clone has. */
+  portBase: number;
+  /**
+   * The environment for programs in the clone: none of this checkout's settings, and
+   * INSTANCE_PORT_BASE set to `portBase`.
+   */
+  env: NodeJS.ProcessEnv;
   /** Removes `directory`. Safe to call twice. Stop programs that run inside it first. */
   remove(): void;
 }
-
-const repositoryRoot = resolve(import.meta.dirname, "../../..");
 
 // Git sets these inside hooks. They would send the commands below to the wrong repository.
 const redirects = [
@@ -102,16 +109,27 @@ export function makeTemporaryClone(source: string = repositoryRoot): TemporaryCl
   const path = join(directory, "repo");
   const remove = () => rmSync(directory, { recursive: true, force: true, maxRetries: 5 });
 
+  let ports: ReturnType<typeof reservePortBase>;
   try {
     git(directory, ["clone", "--quiet", "--no-hardlinks", resolve(source), path]);
     git(path, ["remote", "remove", "origin"]);
     git(path, ["config", "user.name", "Lights Out tests"]);
     git(path, ["config", "user.email", "tests@localhost"]);
     copyUncommittedChanges(resolve(source), path);
+    ports = reservePortBase();
   } catch (error) {
     remove();
     throw error;
   }
 
-  return { path, directory, remove };
+  return {
+    path,
+    directory,
+    portBase: ports.base,
+    env: cleanEnvironment({ INSTANCE_PORT_BASE: String(ports.base) }),
+    remove() {
+      remove();
+      ports.release();
+    },
+  };
 }
