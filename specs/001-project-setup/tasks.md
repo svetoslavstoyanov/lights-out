@@ -88,7 +88,7 @@ Tests of commands and tooling live in `tests/e2e/tooling/`, tests of pages in `t
 - [X] T083 [DEV] [US1] Make `db:reset` replace the database storage, and name the settings, the file and both ways out when the database refuses the login, as in `contracts/configuration.md`, so that `tests/e2e/tooling/us1-login.spec.ts` passes; add the way out to `README.md`
 - [X] T084 [DEV] [US1] Stop quietly on Ctrl+C during the start checks in `scripts/start.ts`, so that `tests/e2e/tooling/us1-interrupt.spec.ts` passes
 - [X] T085 [QA] [US1] Give the last test in `tests/e2e/tooling/us1-login.spec.ts` a way to leave the shared clone with its first login, and write failing tests for T086: browser tests after a changed login, and a `$` in `POSTGRES_PASSWORD` that no command prints
-- [ ] T086 [DEV] [US1] Start the test mode with a new, empty database each time in `scripts/start.ts`, and stop Compose from reading `.env` by itself in `scripts/services.ts`, so that the tests from T085 pass
+- [X] T086 [DEV] [US1] Start the test mode with a new, empty database each time in `scripts/start.ts`, and stop Compose from reading `.env` by itself in `scripts/services.ts`, so that the tests from T085 pass
 
 **Checkpoint**: The project starts from a fresh copy, and agents can work in parallel worktrees
 
@@ -115,10 +115,10 @@ Tests of commands and tooling live in `tests/e2e/tooling/`, tests of pages in `t
 
 ### Build for User Story 2
 
-- [ ] T036 [DEV] [US2] Build the status endpoint in `apps/api/src/LightsOut.Api/Status/` with the fields `Status report.api`, `Status report.database`, `Status report.version` and `Status report.checkedAt` as defined in `data-model.md`; integration tests cover a stopped and a slow database
-- [ ] T037 [DEV] [US2] Write JSON logs with method, route, status, duration and trace ID in `apps/api/src/LightsOut.Api/Logging/`, reading `traceparent`, with an integration test that no header, body or query string is logged
-- [ ] T038 [DEV] [US2] Make the API build write `apps/api/openapi/v1.json`, and generate types, Zod rules and functions into `packages/api-client/src/generated/` with Hey API; combine this with the token and test language scripts in `scripts/generate.ts` as `vp run generate`
-- [ ] T039 [DEV] [US2] Write the fetch setup in `packages/api-client/src/index.ts`: a new client for each call to its factory, with base URL, headers and a time limit passed in, with unit tests
+- [X] T036 [DEV] [US2] Build the status endpoint in `apps/api/src/LightsOut.Api/Status/` with the fields `Status report.api`, `Status report.database`, `Status report.version` and `Status report.checkedAt` as defined in `data-model.md`; integration tests cover a stopped and a slow database
+- [X] T037 [DEV] [US2] Write JSON logs with method, route, status, duration and trace ID in `apps/api/src/LightsOut.Api/Logging/`, reading `traceparent`, with an integration test that no header, body or query string is logged
+- [X] T038 [DEV] [US2] Make the API build write `apps/api/openapi/v1.json`, and generate types, Zod rules and functions into `packages/api-client/src/generated/` with Hey API; combine this with the token and test language scripts in `scripts/generate.ts` as `vp run generate`
+- [X] T039 [DEV] [US2] Write the fetch setup in `packages/api-client/src/index.ts`: a new client for each call to its factory, with base URL, headers and a time limit passed in, with unit tests
 - [ ] T040 [DESIGN] [P] [US2] Build the status components with a test for each state in `packages/ui/src/status/`, taking all data and text through props; numbers use the class `font-number`, control borders use `input`, and the focus ring uses the full `ring` colour
 - [ ] T041 [DEV] [P] [US2] Handle language, a new trace ID and JSON logs for each request in `apps/web/src/hooks.server.ts` and `apps/web/src/lib/server/`, with unit tests; the player language list in `apps/web/src/lib/languages.ts` is made from the locales in `apps/web/project.inlang/settings.json` without `en-XA`, so a new language is listed in one place; a refused `en-XA` also clears the language cookie
 - [ ] T042 [DEV] [US2] Load the report with a 3 second limit in `apps/web/src/routes/status/+page.server.ts`, and turn every failure into the "Service unavailable" state from `data-model.md`, with unit tests
@@ -178,7 +178,7 @@ Tests of commands and tooling live in `tests/e2e/tooling/`, tests of pages in `t
 
 - [ ] T057 [DEV] [US4] Build the shared error format in `apps/api/src/LightsOut.Api/Errors/` with the fields `API error.status`, `API error.code`, `API error.traceId` and `API error.errors` as defined in `data-model.md`; integration tests prove that no `title`, `detail` or exception text is sent in any environment
 - [ ] T058 [DEV] [US4] Declare the error answer on the status endpoint in `apps/api/src/LightsOut.Api/Status/`, and add a test in `apps/api/tests/LightsOut.Api.Tests/` that every endpoint declares its error answers; run `vp run generate`
-- [ ] T059 [DEV] [P] [US4] Turn every failure into the one error type from `contracts/errors.md` in `packages/api-client/src/errors.ts`, with unit tests for each row of its last table
+- [ ] T059 [DEV] [P] [US4] Turn every failure into the one error type from `contracts/errors.md` in `packages/api-client/src/errors.ts`, with unit tests for each row of its last table; a success answer without content, which the generated client passes on unchecked, is a failure too
 - [ ] T060 [DEV] [P] [US4] Fail `verify:generated` on any difference and name the command to run, in `scripts/verify.ts`
 - [ ] T061 [DEV] [US4] Add a translated message for every error code and a general one in `apps/web/src/lib/errors.ts` and `apps/web/messages/en.json`; a unit test fails when a code has no message
 
