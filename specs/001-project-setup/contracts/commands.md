@@ -1,0 +1,33 @@
+# Contract: Commands
+
+All commands run from the repository root and are the same on Windows, macOS and Linux. They end with an exit code other than 0 when something fails. The final list goes into `README.md` and `CLAUDE.md`.
+
+| Task | Command |
+|---|---|
+| Install everything | `node scripts/setup.ts` |
+| Start everything | `vp run start` |
+| Stop the local services, keep the data | `vp run stop` |
+| Run all checks | `vp run verify` |
+| Fast checks | `vp run verify:fast` |
+| One group of checks, as in one pull request job | `vp run verify:web`, `verify:api`, `verify:browser`, `verify:generated` or `verify:secrets` |
+| Fix formatting | `vp run format` |
+| Unit tests | `vp run test:unit` |
+| One unit test file | `vp run test:unit <file>` |
+| API tests | `vp run test:api` |
+| One API test | `vp run test:api --test <name>` |
+| Browser tests | `vp run test:e2e` |
+| One browser test file | `vp run test:e2e <file>` |
+| Generate the API client | `vp run generate` |
+| Database: add a change | `vp run db:add <Name>` |
+| Database: apply changes | `vp run db:apply` |
+| Database: reset | `vp run db:reset` |
+
+## Behaviour
+
+- **Install** needs only git, Node, pnpm, Vite+, the .NET 10 SDK and Docker. It installs packages, .NET tools and the test browser, and creates missing settings files. Running it again is safe.
+- **Start** applies database changes, prints the addresses and keeps running. Ctrl+C stops the web app and API. The containers and their data stay.
+- **All checks** runs every check from the pull request except `platforms` and `release-source`, which exist only there. Independent parts run at the same time. It shows every failure, not only the first.
+- **Fast checks** covers formatting, linting, types and unit tests. It needs no Docker. The `Stop` hook uses it.
+- **Generate** updates the OpenAPI file, API client, design token CSS and test language. The same input always gives the same files.
+- **Reset** deletes only this checkout's development database. It names the database and asks first. `--yes` skips the question.
+- No command stops or changes another checkout.

@@ -1,0 +1,82 @@
+# The agreed design for acceptance tests. Once the API exists, the generated
+# apps/api/openapi/v1.json is the source of truth and must match this meaning.
+openapi: 3.1.1
+info:
+  title: Lights Out API
+  version: v1
+paths:
+  /api/v1/status:
+    get:
+      operationId: getStatus
+      summary: Report whether the API and database work
+      tags: [Status]
+      responses:
+        '200':
+          description: The API works. The database may still be unavailable.
+          headers:
+            Cache-Control:
+              description: Always no-store
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StatusReport'
+              examples:
+                working:
+                  value:
+                    api: ok
+                    database: ok
+                    version: 0.1.0
+                    checkedAt: '2026-12-24T10:15:30Z'
+                databaseDown:
+                  value:
+                    api: ok
+                    database: unavailable
+                    version: 0.1.0
+                    checkedAt: '2026-12-24T10:15:32Z'
+        '500':
+          description: Unexpected failure
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+components:
+  schemas:
+    ComponentState:
+      type: string
+      enum: [ok, unavailable]
+    StatusReport:
+      type: object
+      required: [api, database, version, checkedAt]
+      properties:
+        api:
+          $ref: '#/components/schemas/ComponentState'
+        database:
+          $ref: '#/components/schemas/ComponentState'
+        version:
+          type: string
+          minLength: 1
+        checkedAt:
+          type: string
+          format: date-time
+    ApiError:
+      type: object
+      required: [status, code, traceId]
+      properties:
+        status:
+          type: integer
+          format: int32
+        code:
+          type: string
+          description: Stable code, listed in errors.md
+        traceId:
+          type: string
+          pattern: '^[0-9a-f]{32}$'
+        errors:
+          type: object
+          description: Codes for each invalid field
+          additionalProperties:
+            type: array
+            items:
+              type: string

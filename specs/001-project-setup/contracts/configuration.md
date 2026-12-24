@@ -1,0 +1,66 @@
+# Contract: Configuration
+
+## Files
+
+| File | In git | Copied to worktrees | Holds |
+|---|---|---|---|
+| `.env.example` | Yes | Through git | Every shared setting with a safe local value |
+| `.env` | No | Yes | Local settings; setup creates it from the example if missing |
+| `.env.local` | No | Yes | Personal secrets, optional |
+| `.instance.env` | No | **No** | Ports and names of this checkout, written by setup |
+
+Values are used in this order, first match wins:
+
+1. Real environment variables, such as those set by CI
+2. `.instance.env`
+3. `.env.local`
+4. `.env`
+
+The project's scripts read the files and pass the values to each program. Setup never overwrites an existing file.
+
+## Shared settings
+
+| Setting | Used by | Meaning |
+|---|---|---|
+| `PRODUCT_NAME` | web, API | Product name |
+| `PRODUCT_DOMAIN` | web, API | Domain; `localhost` in the example, because the real one is not confirmed |
+| `SUPPORT_EMAIL` | web, API | Support address |
+| `POSTGRES_USER`, `POSTGRES_PASSWORD` | API, Compose | Local database login, not a real secret |
+| `ENABLE_TEST_LANGUAGE` | web | Allows `en-XA`; false in the example, true in browser tests |
+
+## Settings for each checkout
+
+| Setting | Main checkout | Worktree |
+|---|---|---|
+| `INSTANCE_NAME` | `lights-out` | `lights-out-` and 8 characters made from the path |
+| `WEB_PORT` | 5173 | base + 0 |
+| `API_PORT` | 5080 | base + 1 |
+| `POSTGRES_PORT` | 54320 | base + 2 |
+| `SMTP_PORT` | 10250 | base + 3 |
+| `MAIL_WEB_PORT` | 8025 | base + 4 |
+| `TEST_WEB_PORT` | 5174 | base + 5 |
+| `TEST_API_PORT` | 5081 | base + 6 |
+| `TEST_POSTGRES_PORT` | 54321 | base + 7 |
+| `TEST_OFFLINE_WEB_PORT` | 5175 | base + 8 |
+| `POSTGRES_DB` | `lights_out` | `lights_out_` and the same 8 characters |
+
+- `base` is a multiple of 10 from 20000 to 29990.
+- Setup skips a block that another worktree has or that is in use.
+- `INSTANCE_NAME` is the Compose project name, so containers, networks and data are separate. Browser tests use the same name with `-test` added.
+- Ports are opened only on `127.0.0.1`.
+
+## Values made from the settings
+
+The start script creates `API_INTERNAL_URL`, the database connection string, the SMTP address and `APP_VERSION`. The version comes from the root `package.json`.
+
+## When something is wrong
+
+Nothing starts, the exit code is not 0, and the message says what to do:
+
+| Problem | The message contains |
+|---|---|
+| Missing tool, or wrong version | Its name and the version needed |
+| Docker is not running | That Docker must be started |
+| Missing or invalid setting | Its name and the file to change, never its value |
+| Port in use | The port, the setting's name and `.instance.env` |
+| Setup has not been run | The setup command |
