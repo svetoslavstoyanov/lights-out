@@ -122,7 +122,7 @@ Tests of commands and tooling live in `tests/e2e/tooling/`, tests of pages in `t
 - [X] T040 [DESIGN] [P] [US2] Build the status components with a test for each state in `packages/ui/src/status/`, taking all data and text through props; numbers use the class `font-number`, control borders use `input`, and the focus ring uses the full `ring` colour
 - [X] T041 [DEV] [P] [US2] Handle language, a new trace ID and JSON logs for each request in `apps/web/src/hooks.server.ts` and `apps/web/src/lib/server/`, with unit tests; the player language list in `apps/web/src/lib/languages.ts` is made from the locales in `apps/web/project.inlang/settings.json` without `en-XA`, so a new language is listed in one place; a refused `en-XA` also clears the language cookie
 - [X] T042 [DEV] [US2] Load the report with a 3 second limit in `apps/web/src/routes/status/+page.server.ts`, and turn every failure into the "Service unavailable" state from `data-model.md`, with unit tests; during development, also print an unexpected error in full from `apps/web/src/hooks.server.ts`
-- [ ] T043 [DESIGN] [US2] Build the page from the Penpot design in `apps/web/src/routes/status/+page.svelte`, with its text in `apps/web/messages/en.json` and changed states announced to screen readers
+- [X] T043 [DESIGN] [US2] Build the page from the Penpot design in `apps/web/src/routes/status/+page.svelte`, with its text in `apps/web/messages/en.json` and changed states announced to screen readers
 
 ### Check User Story 2
 
