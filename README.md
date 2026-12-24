@@ -154,7 +154,8 @@ All commands run from the repository root and are the same on Windows, macOS and
 | Fix formatting | `vp run format` |
 | Unit tests, or one file | `vp run test:unit`, `vp run test:unit <file>` |
 | API tests, or one test | `vp run test:api`, `vp run test:api --test <name>` |
-| Browser tests, or one file | `vp run test:e2e`, `vp run test:e2e <file>` |
+| Tests of the app's pages, about one minute | `vp run test:e2e browser outage` |
+| All browser tests with the slow ones of the commands, or one file | `vp run test:e2e`, `vp run test:e2e <file>` |
 | Generate the API client, token CSS and test language | `vp run generate` |
 | Database: add a change | `vp run db:add <Name>` |
 | Database: apply changes | `vp run db:apply` |

@@ -73,7 +73,7 @@ Opening an unknown address under `/api/v1/` returns the format in [contracts/err
 1. Leave the first copy running.
 2. Run `git worktree add ../lights-out-second -b try/second`, then setup and start in that folder.
 3. Both status pages work at different addresses.
-4. Run `vp run test:e2e` in both at the same time. Both pass.
+4. Run `vp run test:e2e browser outage` in both at the same time. Both pass. These are the tests of the app's pages. The tests of the commands take the whole computer and have time limits, so run them in one copy at a time.
 5. Reset the second copy's database. The first one is unchanged.
 
 ## 8. Claude Code (US5)
@@ -86,7 +86,7 @@ In a new session, ask how to run the tests and which rules apply to the API clie
 - Headings use Exo 2 and body text uses Sofia Sans, and the browser loads both from the app, not from Google.
 - The page is readable in light and dark mode, and can be used with only a keyboard.
 - With `ENABLE_TEST_LANGUAGE=true` and the test language chosen, every text has accents. With `false`, the page stays in English.
-- `vp run test:e2e` reports no WCAG 2.2 AA problems.
+- `vp run test:e2e browser outage` reports no WCAG 2.2 AA problems.
 
 ## 10. Other systems (SC-007)
 

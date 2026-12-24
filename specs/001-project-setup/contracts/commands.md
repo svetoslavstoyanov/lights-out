@@ -15,7 +15,8 @@ All commands run from the repository root and are the same on Windows, macOS and
 | One unit test file | `vp run test:unit <file>` |
 | API tests | `vp run test:api` |
 | One API test | `vp run test:api --test <name>` |
-| Browser tests | `vp run test:e2e` |
+| All browser tests, with the slow ones of the commands | `vp run test:e2e` |
+| Tests of the app's pages only, about one minute | `vp run test:e2e browser outage` |
 | One browser test file | `vp run test:e2e <file>` |
 | Generate the API client | `vp run generate` |
 | Database: add a change | `vp run db:add <Name>` |

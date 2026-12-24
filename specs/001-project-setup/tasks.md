@@ -224,7 +224,7 @@ Tests of commands and tooling live in `tests/e2e/tooling/`, tests of pages in `t
 
 ### Check User Story 5
 
-- [ ] T068 [QA] [US5] Run all tests and quickstart.md sections 7 and 8, including the questions in a new Claude Code session; turn each bug into a failing test in `tests/e2e/tooling/`
+- [X] T068 [QA] [US5] Run all tests and quickstart.md sections 7 and 8, including the questions in a new Claude Code session; turn each bug into a failing test in `tests/e2e/tooling/`
 
 **Checkpoint**: Several agents can work at once without disturbing each other
 
@@ -246,8 +246,8 @@ Tests of commands and tooling live in `tests/e2e/tooling/`, tests of pages in `t
 
 ### Build for User Story 6
 
-- [ ] T071 [DESIGN] [US6] Build the button, link, message and card with a test for each state in `packages/ui/src/`, and use them in the status components
-- [ ] T073 [DEV] [US6] Provide the product name, support address and version to the layout as public settings in `apps/web/src/routes/+layout.ts`, and give the error page the trace ID and the code of a lost connection in `apps/web/src/hooks.server.ts` and `apps/web/src/hooks.client.ts`, with unit tests in the same folders; try first that a lost connection then reaches the app's own error page
+- [ ] T071 [DESIGN] [P] [US6] Build the button, link, message and card with a test for each state in `packages/ui/src/`, and use them in the status components
+- [ ] T073 [DEV] [P] [US6] Provide the product name, support address and version to the layout as public settings in `apps/web/src/routes/+layout.ts`, and give the error page the trace ID and the code of a lost connection in `apps/web/src/hooks.server.ts` and `apps/web/src/hooks.client.ts`, with unit tests in the same folders; try first that a lost connection then reaches the app's own error page
 - [ ] T072 [DESIGN] [US6] Build the base layout and error page in `apps/web/src/routes/+layout.svelte` and `apps/web/src/routes/+error.svelte`, following the system's colour mode, and add an own browser icon in `apps/web/static/`, with text in `apps/web/messages/en.json`
 - [ ] T074 [DEV] [US6] Add a check to `scripts/verify.ts` that finds colours written directly in `.svelte` files of `packages/ui/` and `apps/web/`, with a unit test
 
@@ -310,7 +310,7 @@ flowchart LR
 | US3 | T049 and T050 |
 | US4 | T059 and T060 |
 | US5 | T063 and T064 |
-| US6 | None, because each task builds on the one before |
+| US6 | T071 and T073 |
 | Polish | T076, T077 and T078 |
 
 Example for US2, each agent in its own worktree:
