@@ -41,7 +41,8 @@ export async function andRestore(clone: TemporaryClone, use: () => Promise<void>
   } finally {
     await git(clone, clone.path, "reset", "--quiet", "--hard");
     await git(clone, clone.path, "clean", "--quiet", "--force", "-d");
-    await git(clone, clone.path, "checkout", "--quiet", branch);
+    // Without a branch, as in the pull request jobs of GitHub, back to the commit itself.
+    await git(clone, clone.path, "checkout", "--quiet", branch || start);
     await git(clone, clone.path, "reset", "--quiet", "--hard", start);
   }
   expect(await head(), "the commit of the clone afterwards").toBe(start);
