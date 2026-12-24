@@ -35,7 +35,7 @@ The commands must also work in a fresh worktree, because parallel agents use the
 
 | Task | Command |
 |---|---|
-| Install everything | |
+| Install everything | `node scripts/setup.ts` |
 | Start everything | |
 | Run all checks | |
 | Unit tests | |
