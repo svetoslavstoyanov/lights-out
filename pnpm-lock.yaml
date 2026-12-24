@@ -189,12 +189,18 @@ catalogs:
     '@inlang/plugin-message-format':
       specifier: 4.6.4
       version: 4.6.4
+    '@sveltejs/vite-plugin-svelte':
+      specifier: 7.4.0
+      version: 7.4.0
     '@types/node':
       specifier: 26.6.12
       version: 26.6.12
     svelte:
       specifier: 5.63.0
       version: 5.63.0
+    svelte-check:
+      specifier: 4.8.2
+      version: 4.8.2
     typescript:
       specifier: 6.0.3
       version: 6.0.3
@@ -255,7 +261,7 @@ importers:
         specifier: 3.7.0
         version: 3.7.0(@sveltejs/vite-plugin-svelte@7.4.0(@voidzero-dev/vite-plus-core@8.4.4001(@types/node@26.6.12)(jiti@2.7.0)(typescript@6.0.3))(svelte@5.63.0(@typescript-eslint/types@8.77.0)))(@voidzero-dev/vite-plus-core@8.4.4001(@types/node@26.6.12)(jiti@2.7.0)(typescript@6.0.3))(svelte@5.63.0(@typescript-eslint/types@8.77.0))(typescript@6.0.3)
       '@sveltejs/vite-plugin-svelte':
-        specifier: 7.4.0
+        specifier: 'catalog:'
         version: 7.4.0(@voidzero-dev/vite-plus-core@8.4.4001(@types/node@26.6.12)(jiti@2.7.0)(typescript@6.0.3))(svelte@5.63.0(@typescript-eslint/types@8.77.0))
       '@tailwindcss/vite':
         specifier: 4.3.5
@@ -267,7 +273,7 @@ importers:
         specifier: 'catalog:'
         version: 5.63.0(@typescript-eslint/types@8.77.0)
       svelte-check:
-        specifier: 4.8.2
+        specifier: 'catalog:'
         version: 4.8.2(picomatch@4.0.7)(svelte@5.63.0(@typescript-eslint/types@8.77.0))(typescript@6.0.3)
       typescript:
         specifier: 'catalog:'
@@ -324,6 +330,9 @@ importers:
       '@lights-out/tokens':
         specifier: workspace:*
         version: link:../tokens
+      '@lucide/svelte':
+        specifier: 1.96.0
+        version: 1.96.0(svelte@5.63.0(@typescript-eslint/types@8.77.0))
       shadcn-svelte:
         specifier: 1.8.2
         version: 1.8.2(svelte@5.63.0(@typescript-eslint/types@8.77.0))
@@ -331,9 +340,18 @@ importers:
         specifier: 4.3.5
         version: 4.3.5
     devDependencies:
+      '@sveltejs/vite-plugin-svelte':
+        specifier: 'catalog:'
+        version: 7.4.0(@voidzero-dev/vite-plus-core@8.4.4001(@types/node@26.6.12)(jiti@2.7.0)(typescript@6.0.3))(svelte@5.63.0(@typescript-eslint/types@8.77.0))
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
+      svelte:
+        specifier: 'catalog:'
+        version: 5.63.0(@typescript-eslint/types@8.77.0)
+      svelte-check:
+        specifier: 'catalog:'
+        version: 4.8.2(picomatch@4.0.7)(svelte@5.63.0(@typescript-eslint/types@8.77.0))(typescript@6.0.3)
       typescript:
         specifier: 'catalog:'
         version: 6.0.3
@@ -592,6 +610,11 @@ packages:
 
   '@lix-js/sdk@0.20.1':
     resolution: {integrity: sha512-oscOFP8Cr1My6Wh2KVYC9+aJ1mHs+d7vnD+7PPJaA4L+Y1FR37Sm99SrFGfvUizaj/XtRi2GlDF2IOFt9iXMNQ==}
+
+  '@lucide/svelte@1.96.0':
+    resolution: {integrity: sha512-09vECdzXYnTJjpWJ4UXd0o8ASHncTxHi8nF9RyIx/E0s8JK51PQIbr2+Unbu8PpnDDR7PJmDEb9CktdepF/ulA==}
+    peerDependencies:
+      svelte: ^5
 
   '@lukeed/ms@2.0.2':
     resolution: {integrity: sha512-9I2Zn6+NJLfaGoz9jN3lpwDgAYvfGeNYdbAIjJOqzs4Tpc+VU3Jqq4IofSUBKajiDS8k9fZIg18/z13mpk1bsA==}
@@ -2756,6 +2779,10 @@ snapshots:
       '@bytecodealliance/jco-transpile': 0.13.0
       binaryen: 130.0.0
       fflate: 0.8.4
+
+  '@lucide/svelte@1.96.0(svelte@5.63.0(@typescript-eslint/types@8.77.0))':
+    dependencies:
+      svelte: 5.63.0(@typescript-eslint/types@8.77.0)
 
   '@lukeed/ms@2.0.2': {}
 
