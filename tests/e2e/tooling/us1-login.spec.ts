@@ -3,7 +3,7 @@ import { expect } from "@playwright/test";
 import { reserveStacks, startApp, stopServices, type Stacks } from "../support/app.ts";
 import { execute, start } from "../support/commands.ts";
 import { hasTable, makeTable } from "../support/database.ts";
-import { changeSetting } from "../support/instance.ts";
+import { changeSetting, removeProject } from "../support/instance.ts";
 import { test } from "../support/prepared.ts";
 
 // The login in .env is changed after the database was made with the old one.
@@ -72,22 +72,28 @@ test("US1-AS4 db:reset after a changed password works, or deletes nothing", asyn
   test.setTimeout(15 * 60_000);
   let code: number | null = null;
   let output = "";
-  await withChangedLogin(
-    prepared.path,
-    "POSTGRES_PASSWORD",
-    "another-local-password",
-    async () => {
-      ({ code, output } = await execute(prepared.path, "vp", ["run", "db:reset", "--yes"], {
-        env: prepared.env,
-        minutes: 3,
-      }));
-      // A reset that succeeds has removed the table. One that fails must not have removed it.
-      if (code !== 0) {
-        const kept = () => hasTable(prepared.path, "qa_login");
-        expect(kept, `the database is gone, although it failed:\n${output}`).not.toThrow();
-        expect(kept(), output).toBe(true);
-      }
-    },
-    () => makeTable(prepared.path, "qa_login"),
-  );
+  try {
+    await withChangedLogin(
+      prepared.path,
+      "POSTGRES_PASSWORD",
+      "another-local-password",
+      async () => {
+        ({ code, output } = await execute(prepared.path, "vp", ["run", "db:reset", "--yes"], {
+          env: prepared.env,
+          minutes: 3,
+        }));
+        // A reset that succeeds has removed the table. One that fails must not have removed it.
+        if (code !== 0) {
+          const kept = () => hasTable(prepared.path, "qa_login");
+          expect(kept, `the database is gone, although it failed:\n${output}`).not.toThrow();
+          expect(kept(), output).toBe(true);
+        }
+      },
+      () => makeTable(prepared.path, "qa_login"),
+    );
+  } finally {
+    // The reset made a database with the changed password, and .env has the first one again.
+    // The next test gets a new database, also when this one failed midway.
+    removeProject(prepared.path, "development");
+  }
 });

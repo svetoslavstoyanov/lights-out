@@ -83,22 +83,30 @@ export function container(project: string, image: string): string {
 }
 
 /**
+ * Removes the containers, networks and data of one Compose project of a clone: the development
+ * one, or with `test` the one of the browser tests. The next start makes a new, empty database.
+ */
+export function removeProject(clone: string, kind: "development" | "test"): void {
+  const name = instanceName(clone);
+  const project = kind === "test" ? `${name}-test` : name;
+  // Run outside the clone, so that only the project name chooses what is removed.
+  execFileSync("docker", ["compose", "--project-name", project, "down", "--remove-orphans"], {
+    cwd: dirname(clone),
+    env: cleanEnvironment(),
+    stdio: "pipe",
+    timeout: 2 * 60_000,
+  });
+  const volumes = words(docker("volume", "ls", "--quiet", "--filter", label(project)));
+  if (volumes.length > 0) docker("volume", "rm", ...volumes);
+}
+
+/**
  * Removes the containers, networks and data of one clone (or worktree): the development project
  * and the browser test project that have its own name. Nothing else is touched.
  */
 export function removeServices(clone: string): void {
   // Setup never ran here, so nothing can have been started.
   if (!existsSync(join(clone, ".instance.env"))) return;
-  const name = instanceName(clone);
-  for (const project of [name, `${name}-test`]) {
-    // Run outside the clone, so that only the project name chooses what is removed.
-    execFileSync("docker", ["compose", "--project-name", project, "down", "--remove-orphans"], {
-      cwd: dirname(clone),
-      env: cleanEnvironment(),
-      stdio: "pipe",
-      timeout: 2 * 60_000,
-    });
-    const volumes = words(docker("volume", "ls", "--quiet", "--filter", label(project)));
-    if (volumes.length > 0) docker("volume", "rm", ...volumes);
-  }
+  removeProject(clone, "development");
+  removeProject(clone, "test");
 }
