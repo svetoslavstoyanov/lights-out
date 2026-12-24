@@ -4,7 +4,7 @@ A browser racing game about open-wheel racing: practice, qualifying, races, car 
 
 It is also a public example of spec-driven development with AI agents: every feature is specified, planned and split into tasks with [Spec Kit](https://github.com/github/spec-kit), then built by [Claude Code](https://code.claude.com) agents with set roles.
 
-> **Status:** project setup. No game code exists yet. Feature 001 adds the app, the API and the commands to run them.
+> **Status:** project setup. The web app, the API and the database start with one command, but no game code exists yet.
 
 ## Built with
 
@@ -58,15 +58,64 @@ The agents use selected skills from [Addy Osmani's agent-skills](https://github.
 
 ## Getting started
 
-Required tools: git, Docker, the .NET 10 SDK, Node LTS with pnpm, Vite+ (`vp`), Spec Kit (`specify`), Claude Code and the GitHub CLI (`gh`).
+Install these tools first:
 
-Check that everything is in place:
+| Tool | Version |
+|---|---|
+| git | Any |
+| [Node.js](https://nodejs.org) | 26 |
+| [pnpm](https://pnpm.io/installation) | 12 |
+| [Vite+](https://viteplus.dev/guide/) (`vp`) | Any |
+| [.NET SDK](https://dotnet.microsoft.com/download/dotnet/10.0) | 10 |
+| [Docker](https://docs.docker.com/get-started/get-docker/) with Compose | Any, and it must be running |
+
+Then install everything, and start it:
+
+```bash
+git clone https://github.com/svetoslavstoyanov/lights-out.git
+cd lights-out
+node scripts/setup.ts
+vp run start
+```
+
+The start command prints the addresses of the web app, the API and the local mail server, which catches every email. Changes to the web app and the API appear without a restart. Ctrl+C stops both. The database and the mail server keep running until `vp run stop`, which keeps the data.
+
+Working with the agents also needs Spec Kit (`specify`), Claude Code and the GitHub CLI (`gh`). This checks that they are in place:
 
 ```bash
 bash scripts/verify-setup.sh
 ```
 
-The commands to install, start and test the project come with Feature 001, in this README and in [CLAUDE.md](CLAUDE.md#commands).
+### Settings
+
+Setup creates two files that git ignores. It never changes them again.
+
+| File | Holds |
+|---|---|
+| `.env` | Shared settings, such as the product name, with safe local values from `.env.example` |
+| `.instance.env` | The ports and names of this copy. Each copy has its own, so several can run at once. |
+
+Personal secrets go in `.env.local`. When a setting is wrong or a port is in use, the start command names it and the file to change.
+
+## Commands
+
+All commands run from the repository root and are the same on Windows, macOS and Linux.
+
+| Task | Command |
+|---|---|
+| Install everything | `node scripts/setup.ts` |
+| Start everything | `vp run start` |
+| Stop the local services, keep the data | `vp run stop` |
+| Fast checks: format, lint, types and unit tests | `vp run verify:fast` |
+| Fix formatting | `vp run format` |
+| Unit tests, or one file | `vp run test:unit`, `vp run test:unit <file>` |
+| API tests, or one test | `vp run test:api`, `vp run test:api --test <name>` |
+| Browser tests, or one file | `vp run test:e2e`, `vp run test:e2e <file>` |
+| Database: add a change | `vp run db:add <Name>` |
+| Database: apply changes | `vp run db:apply` |
+| Database: delete everything and start again | `vp run db:reset` |
+
+The API tests and the browser tests need Docker. The browser tests use their own copy of the app and its database, so they can run while you work.
 
 ## Licence
 

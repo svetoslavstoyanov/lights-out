@@ -36,16 +36,19 @@ The commands must also work in a fresh worktree, because parallel agents use the
 | Task | Command |
 |---|---|
 | Install everything | `node scripts/setup.ts` |
-| Start everything | |
+| Start everything | `vp run start` |
+| Stop the local services, keep the data | `vp run stop` |
 | Run all checks | |
-| Unit tests | |
-| One unit test file | |
-| API tests | |
-| One API test | |
-| Browser tests | |
-| One browser test file | |
+| Fast checks, without Docker | `vp run verify:fast` |
+| Fix formatting | `vp run format` |
+| Unit tests | `vp run test:unit` |
+| One unit test file | `vp run test:unit <file>` |
+| API tests | `vp run test:api` |
+| One API test | `vp run test:api --test <name>` |
+| Browser tests | `vp run test:e2e` |
+| One browser test file | `vp run test:e2e <file>` |
 | Generate the API client | |
-| Database: add, apply, reset changes | |
+| Database: add, apply, reset changes | `vp run db:add <Name>`, `vp run db:apply`, `vp run db:reset` |
 | Update Addy's skills | `bash scripts/install-addy-skills.sh <commit>` |
 
 ## How a feature is built
