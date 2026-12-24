@@ -8,6 +8,8 @@ import { defineConfig, lazyPlugins } from "vite-plus";
 export default defineConfig({
   // Unit tests load this file from the repository root.
   root: import.meta.dirname,
+  // In development, the browser reaches the API through the web app's own address.
+  server: { proxy: { "/api": process.env.API_INTERNAL_URL ?? "" } },
   build: {
     // A font inside the CSS would be downloaded even when a page has no text that needs it.
     assetsInlineLimit: (file) => (file.endsWith(".woff2") ? false : undefined),

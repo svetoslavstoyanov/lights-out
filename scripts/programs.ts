@@ -12,9 +12,12 @@ export interface ProgramOptions {
 
 export interface Program {
   process: ChildProcess;
-  /** Settles when the program has ended or could not start: whether it succeeded. */
-  ended: Promise<boolean>;
-  /** Ends it and everything it started. After `grace` milliseconds, by force. */
+  /** Settles when the program has ended, with its exit code. Nothing when it could not start. */
+  ended: Promise<number | null>;
+  /**
+   * Ends it and everything it started, after `grace` milliseconds by force. `dotnet watch` always
+   * needs that: without a terminal of its own, it only passes Ctrl+C on to the API.
+   */
   stop(grace?: number): Promise<void>;
 }
 
@@ -58,7 +61,7 @@ async function stopProgram({ process: child, ended }: Program, grace: number): P
     // Looked up first, because a program that ends leaves what it started without a parent.
     const all = [id, ...findDescendants(id)];
     // The terminal sends Ctrl+C to every program itself. A second one would cut the cleanup short.
-    if (!interrupted) signal(id, "SIGINT");
+    if (!interrupted) for (const one of all) signal(one, "SIGINT");
     await wait();
     for (const one of all) signal(one, "SIGKILL");
   }
@@ -76,9 +79,9 @@ export function startProgram(command: string, args: string[], options: ProgramOp
   const program: Program = {
     process: child,
     ended: new Promise((done) => {
-      child.once("error", () => done(false)).once("exit", (code) => done(code === 0));
+      child.once("error", () => done(null)).once("exit", done);
     }),
-    stop: (grace = 10_000) => stopProgram(program, grace),
+    stop: (grace = 3000) => stopProgram(program, grace),
   };
   running.add(program);
   void program.ended.then(() => running.delete(program));
@@ -87,7 +90,7 @@ export function startProgram(command: string, args: string[], options: ProgramOp
 
 /** Runs a program to its end. The error names only the program: arguments may hold settings. */
 export async function run(command: string, args: string[], options: ProgramOptions): Promise<void> {
-  if (!(await startProgram(command, args, options).ended)) {
+  if ((await startProgram(command, args, options).ended) !== 0) {
     throw new Error(`This failed: ${command}`);
   }
 }

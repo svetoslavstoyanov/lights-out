@@ -5,6 +5,8 @@
   "license": "MIT",
   "type": "module",
   "scripts": {
+    "start": "node scripts/start.ts",
+    "stop": "node scripts/services.ts",
     "format": "vp fmt && cd apps/api && dotnet format",
     "test:unit": "vp test run",
     "test:api": "node scripts/test-api.ts",
