@@ -4,7 +4,15 @@ export default defineConfig({
   fmt: {
     svelte: true,
     // Documents and agent files are written by hand, lock files by NuGet.
-    ignorePatterns: ["**/*.md", "**/packages.lock.json", ".claude/**", ".specify/**", "specs/**"],
+    // The test language is written by scripts/test-language.ts.
+    ignorePatterns: [
+      "**/*.md",
+      "**/packages.lock.json",
+      "apps/web/messages/en-XA.json",
+      ".claude/**",
+      ".specify/**",
+      "specs/**",
+    ],
   },
   lint: {
     ignorePatterns: [".claude/**", ".specify/**"],
