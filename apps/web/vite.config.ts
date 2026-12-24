@@ -23,6 +23,8 @@ export default defineConfig({
           filename.split(/[/\\]/).includes("node_modules") ? undefined : true,
       },
       adapter: adapter(),
+      // Tests write generated files without settings. A running dev server would load those.
+      outDir: process.env.VITEST ? ".svelte-kit/test" : ".svelte-kit",
     }),
     paraglideVitePlugin({ project: join(import.meta.dirname, "project.inlang") }),
   ]),
