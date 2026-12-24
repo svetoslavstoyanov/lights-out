@@ -223,6 +223,86 @@ The design is on the page **Status page** in the Penpot file `lights-out`. It sh
 - The button uses `primary`, at 85% on hover, and `secondary` while busy. The focus ring is 2 px of `ring` with a 2 px gap.
 - Icons are from [Lucide](https://lucide.dev) 1.96.0, under the ISC licence, with some from Feather under MIT: `circle-check`, `circle-x`, `circle-question-mark`, `triangle-alert`, `refresh-cw` and `loader-circle`. T040 adds `@lucide/svelte`, the icon set of shadcn-svelte, so that nobody draws or maintains icons by hand, and records it in `docs/licences.md`.
 
+### Base page
+
+The design is on the page **Base page** in the Penpot file `lights-out`. It shows the base page with the status page in it, the skip link, and the error pages at 1280 and 320 px in light and dark mode. It also shows the button, link, message and card with their states, and the browser icon. Three samples have text that is about 40% longer, and one has text at 200%. Light boards use the design tokens, and dark boards hold a copy of the dark colours.
+
+| Message key | English text | Where |
+|---|---|---|
+| `layout_skip` | Skip to content | Skip link |
+| `layout_support` | Questions or problems? | Footer, before the support address |
+| `layout_version` | Version {version} | Footer |
+| `error_page_title` | {title} - {productName} | Browser title of an error page |
+| `error_page_not_found_title` | Page not found | `h1`, unknown page |
+| `error_not_found` (exists) | We could not find what you are looking for. | Text, unknown page |
+| `error_page_unexpected_title` | This page cannot be shown | `h1`, unexpected error |
+| `error_internal_error` (exists) | Something went wrong on our side. Please try again in a moment. | Text, unexpected error |
+| `error_page_reference` | If you write to us, please add this reference: | Before the trace ID |
+| `error_page_connection_title` | No connection | `h1`, lost connection |
+| `error_page_connection_text` | We cannot be reached right now. Please check your internet connection and try again. | Text, lost connection |
+| `error_page_home` | Go to the start page | Link that looks like a button |
+| `error_page_retry` | Try again | Button |
+| `error_page_retrying` | Trying again… | Busy button, and announced |
+
+The product name and support address are settings, not messages. The address is a `mailto:` link.
+
+**Structure**
+
+- The order is: skip link, `header`, `main`, `footer`. The layout owns the only `main`. Each page has one `h1`, and its sections use `h2`.
+- The header holds one link to `/` with the mark, which is hidden from screen readers, and the product name. The product name is not a heading.
+- The skip link is the first thing that Tab reaches and is visible only with focus. It lies over the header, 8 px from the top, and looks like the main button. It leads to `main`, which has an `id` and `tabindex="-1"`.
+- One visually hidden element with `role="status"` belongs to the layout and is always there, empty at first. Pages write their announcements into it, so there is never a second one.
+- These parts move out of the status page: `main` with its outer spacing, the hidden status element, and the product name in its data. Its `h1`, introduction, message, parts, details with version, and button stay.
+
+**Sizes**
+
+- The page is at least as high as the window, and the footer stays at the bottom. The header does not stay on screen while scrolling.
+- The header is 64 px high with a 1 px `border` line below it. The footer has the same line above it, with 20 px of space above and below its text, or 16 px on small screens.
+- Side spacing is 16 px, and 32 px from `sm`. `main` has 32 px above and below, and 64 px from `sm`.
+- Status and error pages use one centred column of at most 640 px. A later page may be wider. Gaps between blocks are 24 px, and 32 px from `sm`.
+- Below `sm`, the footer stacks and buttons fill the width.
+- Text sizes, spacing and the least height of controls are in `rem`, with no fixed heights. Headings, the support address and the trace ID may break inside a word, and button text may wrap. At 320 px with 200% text, nothing scrolls sideways.
+
+**Error pages**
+
+| Kind | When | Next step |
+|---|---|---|
+| Unknown page | Status 404 | "Go to the start page" as the main button |
+| Lost connection | The browser cannot reach the web app | "Try again" as the main button |
+| Unexpected error | Everything else | "Try again" as the main button, "Go to the start page" as the second |
+
+- The trace ID is small text in `font-number`, shown only when there is one. A lost connection never has one.
+- "Try again" loads the data of the same address again. While busy it works like the refresh button: it keeps its focus and width, and ignores more presses.
+- When the connection is lost during a refresh, the refresh button disappears. Focus then moves to "Try again", and the title and text are announced.
+- Trying again announces "Trying again…". If it fails, focus stays and the title and text are announced again. If it works, focus moves to the `h1` of the page, which has `tabindex="-1"`.
+- Focus is not moved when an error page is the first page that loads.
+
+**Shared parts**
+
+| Part | Look and states |
+|---|---|
+| Button, main | `primary`, 85% on hover, 75% while pressed. At least 44 px high. |
+| Button, second | `card` with an `input` border, `muted` on hover, `secondary` while pressed |
+| Button, disabled | `muted` with `muted-foreground` text and a dashed `input` border; uses `disabled` |
+| Button, busy | `secondary`, turning `loader-circle` and its own text; `aria-disabled="true"`, not `disabled`. The width is always that of the longer text. |
+| Link | `primary` and always underlined; the line is 2 px on hover; `foreground` and 2 px while pressed. At least 24 px high. The product name is underlined only on hover and while pressed. |
+| Message | `card` with a border and icon in the colour of its kind, a bold paragraph as optional title, and text. Information: `info`, `primary`. Success: `circle-check`, `success`. Warning: `flag`, `warning`. Error: `triangle-alert`, `destructive`. |
+| Card | `card` with a `border` line, 6 px corners and 16 px of space inside. It is not a control and has no hover, focus or pressed state. |
+
+- Everything that takes focus has a ring of 2 px in `ring` with a 2 px gap.
+- An action is a `button`. Something that leads to another page is a link, even when it looks like a button.
+- A message has no role of its own. The layout's status element announces it when needed.
+
+**How it gets its data**
+
+- The product name, support address and version are public settings, and the layout reads them in a universal `+layout.ts`. With a server `load` there, SvelteKit would ask the unreachable server again for the error page and end at the browser's own offline page.
+- `handleError` gives the error page what it needs through `App.Error`: the server adds the trace ID, and `hooks.client.ts` the code `service_unavailable` when the web app cannot be reached. Neither passes on a message text.
+- When not even the layout can be rendered, SvelteKit's own plain `error.html` stays as it is.
+
+**Browser icon**
+
+- `apps/web/static/favicon.svg` shows four start lights: three lit ones form an L, and the one that is out forms an O. Blue stands out on light tabs, and the lighter edge on dark tabs.
+
 ### Separate copies
 
 `setup.ts` writes `.instance.env` once for each checkout. It is ignored by git and does not match `.worktreeinclude`, so a new worktree never copies another checkout's ports. The rules are in [contracts/configuration.md](./contracts/configuration.md).
