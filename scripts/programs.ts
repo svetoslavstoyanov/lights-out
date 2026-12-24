@@ -8,6 +8,8 @@ export interface ProgramOptions {
   cwd: string;
   env: NodeJS.ProcessEnv;
   stdio?: StdioOptions;
+  /** How long it may take to end by itself when it is stopped, in milliseconds. */
+  grace?: number;
 }
 
 export interface Program {
@@ -15,7 +17,7 @@ export interface Program {
   /** Settles when the program has ended, with its exit code. Nothing when it could not start. */
   ended: Promise<number | null>;
   /**
-   * Ends it and everything it started, after `grace` milliseconds by force. `dotnet watch` always
+   * Ends it and everything it started, after `grace` milliseconds by force, by default its own. `dotnet watch` always
    * needs that: without a terminal of its own, it only passes Ctrl+C on to the API.
    */
   stop(grace?: number): Promise<void>;
@@ -26,6 +28,9 @@ const noBuildServers = { MSBUILDDISABLENODEREUSE: "1", UseSharedCompilation: "fa
 
 const running = new Set<Program>();
 let interrupted = false;
+
+/** Whether this command is ending, because of Ctrl+C or another signal. */
+export const isStopping = () => interrupted;
 
 /** The ids of everything a program started, directly or not. Not on Windows. */
 function findDescendants(id: number): number[] {
@@ -81,7 +86,7 @@ export function startProgram(command: string, args: string[], options: ProgramOp
     ended: new Promise((done) => {
       child.once("error", () => done(null)).once("exit", done);
     }),
-    stop: (grace = 3000) => stopProgram(program, grace),
+    stop: (grace = options.grace ?? 3000) => stopProgram(program, grace),
   };
   running.add(program);
   void program.ended.then(() => running.delete(program));

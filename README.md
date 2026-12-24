@@ -111,6 +111,8 @@ All commands run from the repository root and are the same on Windows, macOS and
 | Install everything | `node scripts/setup.ts` |
 | Start everything | `vp run start` |
 | Stop the local services, keep the data | `vp run stop` |
+| All checks, as on a pull request | `vp run verify` |
+| One group of checks | `vp run verify:web`, `verify:api`, `verify:browser`, `verify:tooling`, `verify:generated` or `verify:secrets` |
 | Fast checks: format, lint, types and unit tests | `vp run verify:fast` |
 | Fix formatting | `vp run format` |
 | Unit tests, or one file | `vp run test:unit`, `vp run test:unit <file>` |
@@ -123,7 +125,7 @@ All commands run from the repository root and are the same on Windows, macOS and
 
 Run `vp run generate` after a change to an endpoint or model of the API, `packages/tokens/tokens.json` or `apps/web/messages/en.json`, and commit what it changes. Never edit the generated files by hand: `apps/api/openapi/v1.json`, `packages/api-client/src/generated/`, `packages/tokens/tokens.css` and `apps/web/messages/en-XA.json`.
 
-The API tests and the browser tests need Docker. The browser tests use their own copy of the app and its database, so they can run while you work.
+All checks, the API tests and the browser tests need Docker. The browser tests use their own copy of the app and its database, so they can run while you work.
 
 ## Licence
 

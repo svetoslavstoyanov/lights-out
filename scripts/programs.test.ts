@@ -49,6 +49,31 @@ it("stops a program that ignores Ctrl+C, and what it started", async () => {
   await expect.poll(() => isRunning(child)).toBe(false);
 });
 
+// Windows has no polite way to end another program.
+const onUnix = it.skipIf(process.platform === "win32");
+
+onUnix("gives a program the time to end that its options name", async () => {
+  const slow =
+    'process.on("SIGINT", () => setTimeout(() => process.exit(7), 300)); process.send(1);';
+  const start = async (grace: number) => {
+    const program = startProgram(node, ["-e", `${slow} setInterval(() => {}, 1000);`], {
+      ...options,
+      stdio: ["ignore", "ignore", "ignore", "ipc"],
+      grace,
+    });
+    await new Promise((done) => program.process.once("message", done));
+    return program;
+  };
+  const patient = await start(5000);
+  const impatient = await start(50);
+
+  await Promise.all([patient.stop(), impatient.stop()]);
+
+  expect(await patient.ended).toBe(7);
+  // Ended by force, so it has no exit code.
+  expect(await impatient.ended).toBeNull();
+});
+
 it("ends a command that fails with its message and exit code 1", () => {
   const module = JSON.stringify(new URL("./programs.ts", import.meta.url).href);
   const { status, stderr } = spawnSync(
@@ -65,27 +90,23 @@ it("ends a command that fails with its message and exit code 1", () => {
   expect(stderr).toBe("What to do\n");
 });
 
-// Windows cannot send Ctrl+C to another program.
-it.skipIf(process.platform === "win32")(
-  "reports no problem when Ctrl+C also ended a check that it waits for",
-  async () => {
-    const module = JSON.stringify(new URL("./programs.ts", import.meta.url).href);
-    const check = 'console.log("checking"); setInterval(() => {}, 1000);';
-    const command = `import { spawnSync } from "node:child_process";
+onUnix("reports no problem when Ctrl+C also ended a check that it waits for", async () => {
+  const module = JSON.stringify(new URL("./programs.ts", import.meta.url).href);
+  const check = 'console.log("checking"); setInterval(() => {}, 1000);';
+  const command = `import { spawnSync } from "node:child_process";
       import { runCommand } from ${module};
       await runCommand(async () => {
         const { status } = spawnSync(process.execPath, ["-e", ${JSON.stringify(check)}], { stdio: "inherit" });
         if (status !== 0) throw new Error("A tool was not found.");
       });`;
-    const program = spawn(node, ["--input-type=module", "-e", command], { detached: true });
-    const errors = text(program.stderr);
-    const ended = new Promise((done) => program.once("exit", done));
-    await new Promise((done) => program.stdout.once("data", done));
+  const program = spawn(node, ["--input-type=module", "-e", command], { detached: true });
+  const errors = text(program.stderr);
+  const ended = new Promise((done) => program.once("exit", done));
+  await new Promise((done) => program.stdout.once("data", done));
 
-    // To the whole group, as a terminal does.
-    process.kill(-program.pid!, "SIGINT");
+  // To the whole group, as a terminal does.
+  process.kill(-program.pid!, "SIGINT");
 
-    expect(await ended).toBe(130);
-    expect(await errors).toBe("");
-  },
-);
+  expect(await ended).toBe(130);
+  expect(await errors).toBe("");
+});

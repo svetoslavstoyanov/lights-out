@@ -38,7 +38,8 @@ The commands must also work in a fresh worktree, because parallel agents use the
 | Install everything | `node scripts/setup.ts` |
 | Start everything | `vp run start` |
 | Stop the local services, keep the data | `vp run stop` |
-| Run all checks | |
+| Run all checks | `vp run verify` |
+| One group of checks, as in one pull request job | `vp run verify:web`, `verify:api`, `verify:browser`, `verify:tooling`, `verify:generated` or `verify:secrets` |
 | Fast checks, without Docker | `vp run verify:fast` |
 | Fix formatting | `vp run format` |
 | Unit tests | `vp run test:unit` |

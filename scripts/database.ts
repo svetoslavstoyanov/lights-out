@@ -32,7 +32,7 @@ Put the old login back in .env, or make a new database with this command, which 
  * Runs EF Core's tool on the API. It uses the release build, because Windows does not let it
  * replace the files of the development build while the API runs from them.
  */
-function runEf(settings: NodeJS.ProcessEnv, ...args: string[]): Promise<void> {
+export function runEf(settings: NodeJS.ProcessEnv, ...args: string[]): Promise<void> {
   return run(
     "dotnet",
     ["ef", ...args, "--project", "src/LightsOut.Api", "--configuration", "Release"],
