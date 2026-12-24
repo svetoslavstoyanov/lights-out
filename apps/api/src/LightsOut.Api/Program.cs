@@ -1,4 +1,5 @@
 using LightsOut.Api.Data;
+using LightsOut.Api.Errors;
 using LightsOut.Api.Logging;
 using LightsOut.Api.OpenApi;
 using LightsOut.Api.Settings;
@@ -10,6 +11,7 @@ using Microsoft.Extensions.Options;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.AddLogs();
+builder.Services.AddApiErrors();
 builder.Services.AddApiSettings(ApiSettingsExtensions.IsDocumentBuild);
 builder.Services.AddApiDocument();
 builder.Services.AddDbContextFactory<AppDbContext>((services, options) =>
@@ -22,6 +24,7 @@ builder.Services.AddSingleton<DatabaseCheck>();
 var app = builder.Build();
 
 app.UseRequestLog();
+app.UseApiErrors();
 app.MapStatus();
 
 app.Run();

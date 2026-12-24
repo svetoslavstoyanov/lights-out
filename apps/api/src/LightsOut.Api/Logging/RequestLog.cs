@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using Microsoft.AspNetCore.Diagnostics;
 
 namespace LightsOut.Api.Logging;
 
@@ -19,38 +20,76 @@ public static partial class RequestLog
         });
         // Its own lines about each request contain the query string.
         builder.Logging.AddFilter("Microsoft.AspNetCore", LogLevel.Warning);
+        // Its lines about a failure contain the message. UseRequestLog writes one without it.
+        builder.Logging.AddFilter("Microsoft.AspNetCore.Diagnostics.ExceptionHandlerMiddleware", LogLevel.None);
         // In development, a value that cannot be read would become an exception that is logged.
         builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = false);
     }
 
-    /// <summary>Writes the line of each request. It must come before everything that answers.</summary>
+    /// <summary>
+    /// Writes the line of each request, and one more about an unexpected failure. It must come before
+    /// everything that answers.
+    /// </summary>
     public static void UseRequestLog(this WebApplication app) =>
         app.Use(async (context, next) =>
         {
             var start = Stopwatch.GetTimestamp();
             // Stays when an exception passes, because the server then answers 500 later.
             var status = StatusCodes.Status500InternalServerError;
+            // ASP.NET Core takes it from `traceparent`, or makes a new one.
+            var traceId = Activity.Current?.TraceId.ToString();
             try
             {
                 await next(context);
                 status = context.Response.StatusCode;
+                if (context.Features.Get<IExceptionHandlerFeature>() is { } failure)
+                {
+                    LogFailure(app.Logger, Describe(failure.Error), traceId);
+                }
+            }
+            catch (Exception exception) when (context.Response.HasStarted)
+            {
+                // Too late for an error answer, so the caller sees a broken connection. The web
+                // server would do the same, but log the message.
+                status = context.Response.StatusCode;
+                LogFailure(app.Logger, Describe(exception), traceId);
+                context.Abort();
             }
             finally
             {
+                // The answer to an exception has no endpoint any more, so it is kept separately.
+                var endpoint = context.GetEndpoint() ?? context.Features.Get<IExceptionHandlerFeature>()?.Endpoint;
                 LogRequest(
                     app.Logger,
                     context.Request.Method,
                     // The pattern, without its values. An unknown address has none.
-                    (context.GetEndpoint() as RouteEndpoint)?.RoutePattern.RawText,
+                    (endpoint as RouteEndpoint)?.RoutePattern.RawText,
                     status,
                     Stopwatch.GetElapsedTime(start).TotalMilliseconds,
-                    // ASP.NET Core takes it from `traceparent`, or makes a new one.
-                    Activity.Current?.TraceId.ToString());
+                    traceId);
             }
         });
+
+    /// <summary>
+    /// The name and places in the code of an exception and its causes. Their messages stay out,
+    /// because they may repeat an address, a password or a token.
+    /// </summary>
+    private static string Describe(Exception exception)
+    {
+        var errors = new List<string>();
+        for (var current = exception; current is not null; current = current.InnerException)
+        {
+            errors.Add($"{current.GetType().FullName}\n{current.StackTrace}");
+        }
+
+        return string.Join('\n', errors);
+    }
 
     // The names are agreed in specs/001-project-setup/plan.md. The web server uses the same.
     [LoggerMessage(LogLevel.Information, "{method} {route} {status} {durationMs} ms, trace ID {traceId}")]
     private static partial void LogRequest(
         ILogger logger, string method, string? route, int status, double durationMs, string? traceId);
+
+    [LoggerMessage(LogLevel.Error, "Unexpected failure, trace ID {traceId}: {errors}")]
+    private static partial void LogFailure(ILogger logger, string errors, string? traceId);
 }
