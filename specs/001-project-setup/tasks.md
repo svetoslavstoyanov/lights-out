@@ -121,7 +121,7 @@ Tests of commands and tooling live in `tests/e2e/tooling/`, tests of pages in `t
 - [X] T039 [DEV] [US2] Write the fetch setup in `packages/api-client/src/index.ts`: a new client for each call to its factory, with base URL, headers and a time limit passed in, with unit tests
 - [X] T040 [DESIGN] [P] [US2] Build the status components with a test for each state in `packages/ui/src/status/`, taking all data and text through props; numbers use the class `font-number`, control borders use `input`, and the focus ring uses the full `ring` colour
 - [X] T041 [DEV] [P] [US2] Handle language, a new trace ID and JSON logs for each request in `apps/web/src/hooks.server.ts` and `apps/web/src/lib/server/`, with unit tests; the player language list in `apps/web/src/lib/languages.ts` is made from the locales in `apps/web/project.inlang/settings.json` without `en-XA`, so a new language is listed in one place; a refused `en-XA` also clears the language cookie
-- [ ] T042 [DEV] [US2] Load the report with a 3 second limit in `apps/web/src/routes/status/+page.server.ts`, and turn every failure into the "Service unavailable" state from `data-model.md`, with unit tests; during development, also print an unexpected error in full from `apps/web/src/hooks.server.ts`
+- [X] T042 [DEV] [US2] Load the report with a 3 second limit in `apps/web/src/routes/status/+page.server.ts`, and turn every failure into the "Service unavailable" state from `data-model.md`, with unit tests; during development, also print an unexpected error in full from `apps/web/src/hooks.server.ts`
 - [ ] T043 [DESIGN] [US2] Build the page from the Penpot design in `apps/web/src/routes/status/+page.svelte`, with its text in `apps/web/messages/en.json` and changed states announced to screen readers
 
 ### Check User Story 2
@@ -225,11 +225,11 @@ Tests of commands and tooling live in `tests/e2e/tooling/`, tests of pages in `t
 
 ### Design for User Story 6
 
-- [ ] T069 [DESIGN] [US6] Design the base page in Penpot with header, content, footer and error page, plus the button, link, message and card with all their states, in light and dark mode; record the page name in `specs/001-project-setup/plan.md`
+- [ ] T069 [DESIGN] [US6] Design the base page in Penpot with header, content, footer and error page (unknown page, unexpected error, and a lost connection to the web app, with a way to try again), plus the button, link, message and card with all their states, in light and dark mode; record the page name in `specs/001-project-setup/plan.md`
 
 ### Acceptance tests for User Story 6 (REQUIRED)
 
-- [ ] T070 [QA] [US6] Test US6-AS2 in `tests/e2e/browser/us6-base-page.spec.ts`: no accessibility errors in light and dark mode, keyboard use with visible focus, a small screen without sideways scrolling, and the configured support address shown
+- [ ] T070 [QA] [US6] Test US6-AS2 in `tests/e2e/browser/us6-base-page.spec.ts`: no accessibility errors in light and dark mode, keyboard use with visible focus, a small screen without sideways scrolling, the configured support address shown, and the translated error page when a refresh of the status page cannot reach the web app
 
 ### Build for User Story 6
 

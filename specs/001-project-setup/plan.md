@@ -165,7 +165,7 @@ sequenceDiagram
 - In development, Vite forwards the browser's `/api` requests to the API, so the browser sees one origin.
 - The web server starts a new W3C trace ID for each request, sends it to the API and writes it in its own log lines. An API error returns the same ID.
 - Logs go to standard output as JSON, one line for each request, with the fields `method`, `route`, `status`, `durationMs` and `traceId`. The API may keep them inside the `State` object of .NET's own JSON format. The route is the pattern, such as `/status`, never the address with its values. Headers, bodies and query strings are never logged.
-- An unexpected error in the web app adds one line with its trace ID, its name and the places in the code. Its message stays out, because it may repeat an address or a token.
+- An unexpected error in the web app adds one line with its trace ID, its name and the places in the code. Its message stays out, because it may repeat an address or a token. When the status page gets no usable report, the same kind of line gives the reason, with the API's status as `apiStatus` if it answered.
 - During development, SvelteKit prints each address and the full error in the terminal as well. That helps debugging, stays on the developer's own computer, and never happens in a production build.
 - A chosen language is kept in Paraglide's cookie `PARAGLIDE_LOCALE`. A language that is not allowed is ignored, and the server removes the cookie.
 
