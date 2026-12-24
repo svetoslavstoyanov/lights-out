@@ -30,4 +30,5 @@ All commands run from the repository root and are the same on Windows, macOS and
 - **Fast checks** covers formatting, linting, types and unit tests. It needs no Docker. The `Stop` hook uses it.
 - **Generate** updates the OpenAPI file, API client, design token CSS and test language. The same input always gives the same files.
 - **Reset** deletes only this checkout's development database. It names the database and asks first. Only `y` or `yes` confirms, and the answer may be piped. `--yes` skips the question. It also works while the project runs.
+- **Browser tests** start with a new, empty database each time, in storage of their own.
 - No command stops or changes another checkout.

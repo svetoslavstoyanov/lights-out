@@ -64,8 +64,9 @@ Setup checks tools and versions. Start also checks that Docker runs, the setting
 - `ENABLE_TEST_LANGUAGE` is `true` or `false`, `SUPPORT_EMAIL` is an email address, and ports are whole numbers.
 - A port held by this checkout's own services does not count as in use.
 - A port is in use when another program has it on `127.0.0.1` or on `::1`, because a browser may look up `localhost` as either. A computer without IPv6 checks only `127.0.0.1`.
-- PostgreSQL keeps the login it was first started with. `db:reset` therefore replaces the whole database storage of this checkout, so it also works after the login in `.env` has changed.
-- Ctrl+C at any moment, also during these checks, stops without reporting a problem.
+- PostgreSQL keeps the login it was first started with. `db:reset` therefore replaces the whole storage of this checkout's development database, so it also works after the login in `.env` has changed.
+- Ctrl+C at any moment, also during these checks, stops without reporting a problem. Another program that is running, such as the .NET build, may still print its own last lines.
+- No setting's value is printed, also when it contains characters that Compose treats specially, such as `$`.
 
 If something is wrong, nothing starts, the exit code is not 0, and the message says what to do:
 
