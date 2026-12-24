@@ -15,6 +15,23 @@ public class StatusTests
     private static async Task<JsonElement> GetReportAsync(HttpClient client) =>
         await client.GetFromJsonAsync<JsonElement>(new Uri("/api/v1/status", UriKind.Relative), Cancel);
 
+    /// <summary>The one line about the database, after a check that no line has details of the connection.</summary>
+    private static string ReasonIn(RecordedLogs logs)
+    {
+        Assert.All(
+            logs.Lines.Where(line => !line.Contains("Microsoft.Hosting.Lifetime", StringComparison.Ordinal)),
+            line =>
+            {
+                Assert.DoesNotContain("127.0.0.1", line, StringComparison.Ordinal);
+                Assert.DoesNotContain(TestApi.DatabaseUser, line, StringComparison.Ordinal);
+                Assert.DoesNotContain(TestApi.DatabasePassword, line, StringComparison.Ordinal);
+            });
+        var reason = Assert.Single(logs.Lines, line => !line.StartsWith("Information", StringComparison.Ordinal));
+        Assert.StartsWith("Warning", reason, StringComparison.Ordinal);
+        Assert.Matches(@"\[traceId, [0-9a-f]{32}\]", reason);
+        return reason;
+    }
+
     [Fact]
     public async Task AStoppedDatabaseIsUnavailableAndOnlyTheLogSaysWhy()
     {
@@ -26,11 +43,9 @@ public class StatusTests
         Assert.Equal("ok", report.GetProperty("api").GetString());
         Assert.Equal("unavailable", report.GetProperty("database").GetString());
         Assert.Equal("1.2.3", report.GetProperty("version").GetString());
-        var reason = Assert.Single(api.Logs.Lines, line => line.StartsWith("Warning", StringComparison.Ordinal));
-        Assert.Contains("127.0.0.1:1", reason, StringComparison.Ordinal);
-        Assert.All(
-            api.Logs.Lines,
-            line => Assert.DoesNotContain(TestApi.DatabasePassword, line, StringComparison.Ordinal));
+        var reason = ReasonIn(api.Logs);
+        Assert.Contains("System.Net.Sockets.SocketException", reason, StringComparison.Ordinal);
+        Assert.Contains("DatabaseCheck.cs:line", reason, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -47,6 +62,7 @@ public class StatusTests
         watch.Stop();
 
         Assert.Equal("unavailable", report.GetProperty("database").GetString());
+        Assert.Matches("System.TimeoutException|CanceledException", ReasonIn(api.Logs));
         // Far below the 15 seconds that Npgsql waits, with room for a busy computer.
         Assert.InRange(watch.Elapsed, TimeSpan.FromSeconds(1.9), TimeSpan.FromSeconds(10));
         Assert.InRange(
@@ -57,10 +73,27 @@ public class StatusTests
 
     [Fact]
     [Trait("Needs", "Docker")]
+    public async Task AWrongPasswordIsLoggedWithTheErrorCodeOfPostgreSql()
+    {
+        await using var postgres = new PostgreSqlBuilder("postgres:18.7")
+            .WithDatabase("test").WithUsername(TestApi.DatabaseUser).WithPassword("another-password").Build();
+        await postgres.StartAsync(Cancel);
+        var port = new NpgsqlConnectionStringBuilder(postgres.GetConnectionString()).Port;
+        await using var api = new TestApi(port);
+        using var client = api.CreateClient();
+
+        var report = await GetReportAsync(client);
+
+        Assert.Equal("unavailable", report.GetProperty("database").GetString());
+        Assert.Contains("Npgsql.PostgresException 28P01", ReasonIn(api.Logs), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    [Trait("Needs", "Docker")]
     public async Task AWorkingDatabaseAddsNothingToTheLogButTheRequest()
     {
         await using var postgres = new PostgreSqlBuilder("postgres:18.7")
-            .WithDatabase("test").WithUsername("test").WithPassword(TestApi.DatabasePassword).Build();
+            .WithDatabase("test").WithUsername(TestApi.DatabaseUser).WithPassword(TestApi.DatabasePassword).Build();
         await postgres.StartAsync(Cancel);
         var port = new NpgsqlConnectionStringBuilder(postgres.GetConnectionString()).Port;
         await using var api = new TestApi(port);

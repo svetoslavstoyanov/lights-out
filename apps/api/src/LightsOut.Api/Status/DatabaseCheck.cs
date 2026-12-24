@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using LightsOut.Api.Data;
+using LightsOut.Api.Logging;
 using Microsoft.EntityFrameworkCore;
 
 namespace LightsOut.Api.Status;
@@ -24,7 +25,7 @@ public sealed partial class DatabaseCheck(
         catch (Exception reason)
         {
             // Whatever it is, the database cannot be used. Only the log says why.
-            LogUnavailable(reason, Activity.Current?.TraceId.ToString());
+            LogUnavailable(RequestLog.Describe(reason), Activity.Current?.TraceId.ToString());
             return ComponentState.Unavailable;
         }
     }
@@ -36,6 +37,6 @@ public sealed partial class DatabaseCheck(
         await database.Database.ExecuteSqlRawAsync("SELECT 1", cancel);
     }
 
-    [LoggerMessage(LogLevel.Warning, "The database is unavailable, trace ID {traceId}")]
-    private partial void LogUnavailable(Exception reason, string? traceId);
+    [LoggerMessage(LogLevel.Warning, "The database is unavailable, trace ID {traceId}: {errors}")]
+    private partial void LogUnavailable(string errors, string? traceId);
 }

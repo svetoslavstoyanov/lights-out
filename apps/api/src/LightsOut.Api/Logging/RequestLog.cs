@@ -1,3 +1,4 @@
+using System.Data.Common;
 using System.Diagnostics;
 using Microsoft.AspNetCore.Diagnostics;
 
@@ -22,6 +23,8 @@ public static partial class RequestLog
         builder.Logging.AddFilter("Microsoft.AspNetCore", LogLevel.Warning);
         // Its lines about a failure contain the message. UseRequestLog writes one without it.
         builder.Logging.AddFilter("Microsoft.AspNetCore.Diagnostics.ExceptionHandlerMiddleware", LogLevel.None);
+        // Its line about a failed connection contains the server. The code that needs the database writes one.
+        builder.Logging.AddFilter("Microsoft.EntityFrameworkCore.Database.Connection", LogLevel.None);
         // In development, a value that cannot be read would become an exception that is logged.
         builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = false);
     }
@@ -72,14 +75,16 @@ public static partial class RequestLog
 
     /// <summary>
     /// The name and places in the code of an exception and its causes. Their messages stay out,
-    /// because they may repeat an address, a password or a token.
+    /// because they may repeat an address, a password or a token. An error that PostgreSQL sent also
+    /// has its code, such as 28P01 for a wrong password.
     /// </summary>
-    private static string Describe(Exception exception)
+    internal static string Describe(Exception exception)
     {
         var errors = new List<string>();
         for (var current = exception; current is not null; current = current.InnerException)
         {
-            errors.Add($"{current.GetType().FullName}\n{current.StackTrace}");
+            var code = current is DbException { SqlState: { } state } ? $" {state}" : "";
+            errors.Add($"{current.GetType().FullName}{code}\n{current.StackTrace}");
         }
 
         return string.Join('\n', errors);

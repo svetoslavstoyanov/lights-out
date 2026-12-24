@@ -7,6 +7,7 @@ namespace LightsOut.Api.Tests;
 /// <summary>The real API with settings for tests. By default, no database answers at its connection.</summary>
 public sealed class TestApi(int databasePort = 1) : WebApplicationFactory<Program>
 {
+    public const string DatabaseUser = "hidden-user-7f3a";
     public const string DatabasePassword = "hidden-password-5e1c";
 
     public RecordedLogs Logs { get; } = new();
@@ -19,7 +20,7 @@ public sealed class TestApi(int databasePort = 1) : WebApplicationFactory<Progra
         builder.UseSetting("APP_VERSION", "1.2.3");
         builder.UseSetting(
             "ConnectionStrings:Database",
-            $"Host=127.0.0.1;Port={databasePort};Database=test;Username=test;Password={DatabasePassword}");
+            $"Host=127.0.0.1;Port={databasePort};Database=test;Username={DatabaseUser};Password={DatabasePassword}");
         builder.ConfigureLogging(logging => logging.AddProvider(Logs));
     }
 }
