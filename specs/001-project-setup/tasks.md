@@ -189,10 +189,10 @@ Tests of commands and tooling live in `tests/e2e/tooling/`, tests of pages in `t
 
 - [X] T057 [DEV] [US4] Build the shared error format in `apps/api/src/LightsOut.Api/Errors/` with the fields `API error.status`, `API error.code`, `API error.traceId` and `API error.errors` as defined in `data-model.md`; integration tests prove that no `title`, `detail` or exception text is sent in any environment
 - [X] T058 [DEV] [US4] Declare the error answer on the status endpoint in `apps/api/src/LightsOut.Api/Status/`, and add a test in `apps/api/tests/LightsOut.Api.Tests/` that every endpoint declares its error answers; run `vp run generate`
-- [ ] T094 [DEV] [US4] Log an unavailable database without the exception's message, as plan.md says, in `apps/api/src/LightsOut.Api/Status/DatabaseCheck.cs`
-- [ ] T059 [DEV] [P] [US4] Turn every failure into the one error type from `contracts/errors.md` in `packages/api-client/src/errors.ts`, with unit tests for each row of its last table; a success answer without content, which the generated client passes on unchecked, is a failure too
-- [ ] T060 [DEV] [P] [US4] Fail `verify:generated` on any difference, including a generated file that was never committed, and name the command to run, in `scripts/verify.ts`; it then writes into folders that `web` reads, so `verify` may no longer run these two at the same time
-- [ ] T061 [DEV] [US4] Add a translated message for every error code and a general one in `apps/web/src/lib/errors.ts` and `apps/web/messages/en.json`; a unit test fails when a code has no message
+- [X] T094 [DEV] [US4] Log an unavailable database without the exception's message, as plan.md says, in `apps/api/src/LightsOut.Api/Status/DatabaseCheck.cs`
+- [X] T059 [DEV] [P] [US4] Turn every failure into the one error type from `contracts/errors.md` in `packages/api-client/src/errors.ts`, with unit tests for each row of its last table; a success answer without content, which the generated client passes on unchecked, is a failure too
+- [X] T060 [DEV] [P] [US4] Fail `verify:generated` on any difference, including a generated file that was never committed, and name the command to run, in `scripts/verify.ts`; it then writes into folders that `web` reads, so `verify` may no longer run these two at the same time
+- [X] T061 [DEV] [US4] Add a translated message for every error code and a general one in `apps/web/src/lib/errors.ts` and `apps/web/messages/en.json`; a unit test fails when a code has no message
 
 ### Check User Story 4
 
