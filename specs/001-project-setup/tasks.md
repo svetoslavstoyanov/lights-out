@@ -214,7 +214,7 @@ Tests of commands and tooling live in `tests/e2e/tooling/`, tests of pages in `t
 > No design task: this story has no screen.
 
 - [X] T063 [QA] [P] [US5] Test US5-AS1 to AS4 in `tests/e2e/tooling/us5-agents.spec.ts`: `CLAUDE.md` links to the constitution and roadmap, every command in its table exists, the reviewer has no editing tool, the browser and Penpot tools in `.mcp.json` are configured without secrets and GitHub is reached through `gh`, every task in `specs/*/tasks.md` has an owner and story tests come before build tasks, and the skills' commit and licence are recorded
-- [ ] T064 [QA] [P] [US5] Test the hooks in `tests/e2e/tooling/us5-hooks.spec.ts` by sending them sample input: an edited file is formatted, and failing fast checks stop a session from finishing without causing an endless loop
+- [X] T064 [QA] [P] [US5] Test the hooks in `tests/e2e/tooling/us5-hooks.spec.ts` by sending them sample input: an edited file is formatted, and failing fast checks stop a session from finishing without causing an endless loop
 
 ### Build for User Story 5
 
