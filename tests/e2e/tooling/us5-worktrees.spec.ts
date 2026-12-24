@@ -82,11 +82,20 @@ test("US5-AS5 FR-022 two worktrees install, run the app and run a browser test a
   let stacks: Stacks | undefined;
 
   try {
+    // As in the README's and the quickstart's second copy: the checkout that runs these tests may
+    // be on `try/second` itself, and then so is its clone.
+    execFileSync("git", ["switch", "--quiet", "--force-create", "try/second"], {
+      cwd: clone.path,
+      env,
+      stdio: "pipe",
+    });
     const included = readFileSync(join(repositoryRoot, ".worktreeinclude"), "utf8").split(/\r?\n/);
     expect(included).toContain(".env");
     expect(included.filter((line) => /instance/.test(line) && !line.startsWith("#"))).toEqual([]);
     for (const copy of copies) {
-      execFileSync("git", ["worktree", "add", "--quiet", "-b", `try/${basename(copy)}`, copy], {
+      // A name that no developer has, as the clone has the branch of the checkout it came from.
+      const branch = `qa/${basename(clone.directory)}-${basename(copy)}`;
+      execFileSync("git", ["worktree", "add", "--quiet", "-b", branch, copy], {
         cwd: clone.path,
         env,
         stdio: "pipe",

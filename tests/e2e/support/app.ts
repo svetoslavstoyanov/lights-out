@@ -2,7 +2,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { test } from "@playwright/test";
 import { cleanEnvironment, execute, start, type Program } from "./commands.ts";
 import { instanceName, port, portSettings } from "./instance.ts";
-import { tryLock } from "./lock.ts";
+import { describeLock, tryLock } from "./lock.ts";
 import { isListening } from "./ports.ts";
 
 // At most this many app stacks run at the same time, over all test processes on this computer.
@@ -16,23 +16,48 @@ export interface Stacks {
 
 /**
  * Waits until this test may run `count` app stacks, and takes all of them at once, so that two
- * tests never wait for each other. The waiting time is added to the test's time limit.
+ * tests never wait for each other. The waiting does not count against the test's time limit. After
+ * `maximumWait` milliseconds it fails and says who has the stacks.
  */
-export async function reserveStacks(count = 1): Promise<Stacks> {
+export async function reserveStacks(
+  count = 1,
+  // Only the tests of this function change these.
+  { name = "stack", maximumWait = 30 * 60_000 } = {},
+): Promise<Stacks> {
   if (count > limit) throw new Error(`At most ${limit} stacks can run`);
+  const info = test.info();
+  // 0 means that the test has no time limit.
+  const own = info.timeout;
+  const allow = (milliseconds: number) => {
+    if (own > 0) info.setTimeout(own + milliseconds);
+  };
+  const locks = Array.from({ length: limit }, (_, slot) => `${name}-${slot}`);
   const asked = Date.now();
+  let told = false;
   for (;;) {
     const taken: (() => void)[] = [];
-    for (let slot = 0; slot < limit && taken.length < count; slot++) {
-      const release = tryLock(`stack-${slot}`);
+    for (const lock of locks) {
+      const release = taken.length < count ? tryLock(lock) : undefined;
       if (release) taken.push(release);
     }
+    const waited = Date.now() - asked;
     if (taken.length === count) {
-      const info = test.info();
-      info.setTimeout(info.timeout + (Date.now() - asked));
+      allow(waited);
       return { count, running: 0, release: () => taken.forEach((release) => release()) };
     }
     taken.forEach((release) => release());
+
+    const holders = locks.map((lock) => `  ${describeLock(lock)}`).join("\n");
+    const what = `${count} of the ${limit} app stacks that tests on this computer may run`;
+    if (waited > maximumWait) {
+      throw new Error(
+        `Waited ${Math.round(waited / 1000)} s for ${what}. Another test run may hold them:\n${holders}`,
+      );
+    }
+    if (!told) console.log(`${info.title}: waiting for ${what}:\n${holders}`);
+    told = true;
+    // Room for the next look.
+    allow(waited + 60_000);
     await sleep(2000);
   }
 }

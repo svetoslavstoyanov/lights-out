@@ -35,3 +35,13 @@ export function tryLock(name: string): (() => void) | undefined {
   writeFileSync(join(lock, "owner"), String(process.pid));
   return release;
 }
+
+/** Where the lock is and which process has it, for a message. */
+export function describeLock(name: string): string {
+  const lock = join(root, name);
+  try {
+    return `${lock}: process ${readFileSync(join(lock, "owner"), "utf8")}`;
+  } catch {
+    return `${lock}: free, or just being taken`;
+  }
+}
