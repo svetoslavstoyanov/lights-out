@@ -11,6 +11,7 @@ import {
   openStatus,
   productName,
   refreshButton,
+  supportEmail,
 } from "../support/status.ts";
 
 // The keys and English texts of "Status page" in plan.md.
@@ -93,12 +94,16 @@ test("US2 FR-011 every text of the status page changes in the test language", as
   const inTest = await texts(page);
 
   expect(inTest.length, "as many texts as in English").toBe(inEnglish.length);
+  // The product name and the support address are settings, not messages, so they stay as they are.
+  const settings = [productName(), supportEmail()];
   expect(
-    inTest.filter((text) => inEnglish.includes(text)),
+    inTest.filter((text) => inEnglish.includes(text) && !settings.includes(text)),
     "texts that did not change",
   ).toEqual([]);
   expect(
-    inTest.filter((text) => !accented.test(text.replaceAll(productName(), ""))),
+    inTest.filter(
+      (text) => !settings.includes(text) && !accented.test(text.replaceAll(productName(), "")),
+    ),
     "texts without accents",
   ).toEqual([]);
   // The names of the part that screen readers use come from the same files.

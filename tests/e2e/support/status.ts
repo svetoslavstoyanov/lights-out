@@ -14,6 +14,14 @@ export function productName(): string {
   return name;
 }
 
+/** The support address of this checkout. Also a setting. */
+export function supportEmail(): string {
+  const address =
+    process.env.SUPPORT_EMAIL ?? readSetting(join(repositoryRoot, ".env"), "SUPPORT_EMAIL");
+  if (!address) throw new Error("SUPPORT_EMAIL is not set");
+  return address;
+}
+
 export const appVersion = (): string =>
   JSON.parse(readFileSync(join(repositoryRoot, "package.json"), "utf8")).version;
 

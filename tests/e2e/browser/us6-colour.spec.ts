@@ -293,7 +293,8 @@ test("US6 Exo 2 and Sofia Sans are loaded from the app itself", async ({ page, b
 
         const role = element.closest("h1, h2, h3, h4, h5, h6")
           ? "heading"
-          : own.includes(appVersion)
+          : // The value on its own. The footer's "Version 0.1.0" is a sentence in the body font.
+            own === appVersion
             ? "number"
             : element.closest("p") && !/\d/.test(own)
               ? "body"
