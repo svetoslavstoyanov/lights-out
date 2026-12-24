@@ -5,6 +5,14 @@ import { join } from "node:path";
 import { run, runCommand } from "./programs.ts";
 import { root } from "./settings.ts";
 
+/** Every file and folder that this command writes, for the check that finds outdated ones. */
+export const generatedPaths = [
+  "apps/api/openapi",
+  "packages/api-client/src/generated",
+  "packages/tokens/tokens.css",
+  "apps/web/messages/en-XA.json",
+];
+
 /** Hey API ends some lines as the system does, which is different on Windows. */
 export function useUnixLineEndings(folder: string): void {
   for (const entry of readdirSync(folder, { recursive: true, withFileTypes: true })) {

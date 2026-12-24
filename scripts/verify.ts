@@ -6,6 +6,8 @@ import { closeSync, mkdtempSync, openSync, readFileSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { runEf } from "./database.ts";
+import { generatedPaths } from "./generate.ts";
+import { checkGenerated } from "./outdated.ts";
 import { isStopping, run, runCommand, startProgram } from "./programs.ts";
 import { loadAppSettings, root } from "./settings.ts";
 import { testGrace } from "./test-e2e.ts";
@@ -104,6 +106,11 @@ const parts: Record<string, (args: string[]) => Step[]> = {
     },
   ],
   generated: () => [
+    // First, because building the API for the migrations may update its outdated description.
+    {
+      name: "generated files",
+      run: () => checkGenerated(root, generatedPaths, node("scripts/generate.ts")),
+    },
     {
       name: "migrations",
       run: async () => runEf(loadAppSettings(), "migrations", "has-pending-model-changes"),
@@ -182,11 +189,17 @@ async function runEverything(): Promise<void> {
     results.push({ name, passed: code === 0, seconds: (performance.now() - start) / 1000 });
   };
 
+  // `generated` runs before every part that uses its files. It writes them again and puts them back,
+  // while `web` reads them. Each build of the API may update its description, so after `api` an
+  // outdated one would not be found.
   // No two parts at the same time use the same build folder: `web` builds the web app, `api` and
   // `generated` build the API, and `browser` builds both and runs from those folders.
   // `browser` and `tooling` keep the whole computer busy, and their tests have time limits, so each
   // runs alone.
-  await Promise.all([part("web"), part("api").then(() => part("generated")), part("secrets")]);
+  await Promise.all([
+    part("generated").then(() => Promise.all([part("web"), part("api")])),
+    part("secrets"),
+  ]);
   await part("browser");
   await part("tooling");
 
