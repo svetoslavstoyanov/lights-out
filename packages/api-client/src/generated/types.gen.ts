@@ -4,6 +4,21 @@ export type ClientOptions = {
     baseUrl: `${string}://${string}` | (string & {});
 };
 
+export type ApiError = {
+    status: number;
+    /**
+     * Stable code, listed in errors.md
+     */
+    code: string;
+    traceId: string;
+    /**
+     * Codes for each invalid field
+     */
+    errors?: {
+        [key: string]: Array<string>;
+    };
+};
+
 export type ComponentState = 'ok' | 'unavailable';
 
 export type StatusReport = {
@@ -19,6 +34,15 @@ export type GetStatusData = {
     query?: never;
     url: '/api/v1/status';
 };
+
+export type GetStatusErrors = {
+    /**
+     * Unexpected failure
+     */
+    500: ApiError;
+};
+
+export type GetStatusError = GetStatusErrors[keyof GetStatusErrors];
 
 export type GetStatusResponses = {
     /**

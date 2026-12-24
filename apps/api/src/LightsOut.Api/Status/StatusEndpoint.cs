@@ -1,3 +1,5 @@
+using System.Net.Mime;
+using LightsOut.Api.Errors;
 using LightsOut.Api.Settings;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.Extensions.Options;
@@ -12,6 +14,7 @@ public static class StatusEndpoint
             .WithName("getStatus")
             .WithSummary("Report whether the API and database work")
             .WithTags("Status")
+            .Produces<ApiError>(StatusCodes.Status500InternalServerError, MediaTypeNames.Application.ProblemJson)
             .AddOpenApiOperationTransformer((operation, _, _) =>
             {
                 var ok = (OpenApiResponse)operation.Responses!["200"];
@@ -24,6 +27,7 @@ public static class StatusEndpoint
                         Schema = new OpenApiSchema { Type = JsonSchemaType.String },
                     },
                 };
+                operation.Responses["500"].Description = "Unexpected failure";
                 return Task.CompletedTask;
             });
 

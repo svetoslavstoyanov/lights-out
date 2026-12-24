@@ -36,6 +36,55 @@ public class OpenApiTests
                 .GetProperty("$ref").GetString());
     }
 
+    // Only declared answers reach the generated client.
+    [Fact]
+    public void EveryOperationDeclaresItsErrorAnswers()
+    {
+        var operations = ReadDocument().GetProperty("paths").EnumerateObject()
+            .SelectMany(path => path.Value.EnumerateObject()
+                .Select(operation => (Name: $"{operation.Name} {path.Name}", operation.Value)))
+            .ToArray();
+
+        Assert.NotEmpty(operations);
+        Assert.All(operations, operation =>
+        {
+            var answers = operation.Value.GetProperty("responses");
+            // Everything can fail unexpectedly, and a request with a body or values can be wrong.
+            Assert.True(answers.TryGetProperty("500", out _), $"{operation.Name} does not declare 500");
+            if (operation.Value.TryGetProperty("requestBody", out _) || operation.Value.TryGetProperty("parameters", out _))
+            {
+                Assert.True(answers.TryGetProperty("400", out _), $"{operation.Name} does not declare 400");
+            }
+
+            Assert.All(answers.EnumerateObject().Where(answer => answer.Name[0] is '4' or '5'), answer =>
+            {
+                var content = Assert.Single(answer.Value.GetProperty("content").EnumerateObject());
+                Assert.Equal("application/problem+json", content.Name);
+                Assert.Equal(
+                    "#/components/schemas/ApiError",
+                    content.Value.GetProperty("schema").GetProperty("$ref").GetString());
+            });
+        });
+    }
+
+    // As agreed in contracts/openapi.yaml.
+    [Fact]
+    public void AnErrorHasTheAgreedFields()
+    {
+        var error = ReadDocument().GetProperty("components").GetProperty("schemas").GetProperty("ApiError");
+
+        Assert.Equal(
+            ["status", "code", "traceId"],
+            error.GetProperty("required").EnumerateArray().Select(one => one.GetString()));
+        var fields = error.GetProperty("properties");
+        Assert.Equal("integer", fields.GetProperty("status").GetProperty("type").GetString());
+        Assert.Equal("^[0-9a-f]{32}$", fields.GetProperty("traceId").GetProperty("pattern").GetString());
+        var errors = fields.GetProperty("errors");
+        // Left out when there are none, never null.
+        Assert.Equal("object", errors.GetProperty("type").ToString());
+        Assert.Equal("array", errors.GetProperty("additionalProperties").GetProperty("type").GetString());
+    }
+
     [Fact]
     public void AComponentStateIsOneOfTwoTexts()
     {

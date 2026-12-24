@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Microsoft.OpenApi;
 
 namespace LightsOut.Api.OpenApi;
@@ -22,6 +23,14 @@ public static class ApiDocument
                 if (context.JsonTypeInfo.Type.IsEnum)
                 {
                     schema.Type = JsonSchemaType.String;
+                }
+
+                // A field that is left out when it is null is never sent as null.
+                var ignore = context.JsonPropertyInfo?.AttributeProvider?
+                    .GetCustomAttributes(typeof(JsonIgnoreAttribute), inherit: false);
+                if (ignore is [JsonIgnoreAttribute { Condition: JsonIgnoreCondition.WhenWritingNull }])
+                {
+                    schema.Type &= ~JsonSchemaType.Null;
                 }
 
                 return Task.CompletedTask;

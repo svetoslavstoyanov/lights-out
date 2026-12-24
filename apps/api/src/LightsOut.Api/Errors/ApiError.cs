@@ -1,3 +1,5 @@
+using System.ComponentModel;
+using System.ComponentModel.DataAnnotations;
 using System.Text.Json.Serialization;
 
 namespace LightsOut.Api.Errors;
@@ -10,7 +12,8 @@ namespace LightsOut.Api.Errors;
 /// <param name="Errors">The codes of each invalid field. Only for <c>validation_failed</c>.</param>
 public sealed record ApiError(
     int Status,
-    string Code,
-    string TraceId,
+    [property: Description("Stable code, listed in errors.md")] string Code,
+    [property: RegularExpression("^[0-9a-f]{32}$")] string TraceId,
+    [property: Description("Codes for each invalid field")]
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     IDictionary<string, string[]>? Errors = null);
