@@ -4,6 +4,9 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseEnv } from "node:util";
 
+/** The folder of this checkout. */
+export const root = join(import.meta.dirname, "..");
+
 interface Setting {
   name: string;
   /** Where to set it when it is missing. */
@@ -54,15 +57,15 @@ const required: Setting[] = [
  * The environment for the project's programs: `env` with the settings from the files added.
  * Throws one message with every missing or wrong setting. It never contains a value.
  */
-export function loadSettings(root: string, env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
-  if (!existsSync(join(root, ".env")) || !existsSync(join(root, ".instance.env"))) {
+export function loadSettings(checkout: string, env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+  if (!existsSync(join(checkout, ".env")) || !existsSync(join(checkout, ".instance.env"))) {
     throw new Error("This checkout is not set up yet. Run: node scripts/setup.ts");
   }
 
   // The first place that has a setting wins.
   const files = [".instance.env", ".env.local", ".env"]
-    .filter((file) => existsSync(join(root, file)))
-    .map((file) => ({ place: file, values: parseEnv(readFileSync(join(root, file), "utf8")) }));
+    .filter((file) => existsSync(join(checkout, file)))
+    .map((file) => ({ place: file, values: parseEnv(readFileSync(join(checkout, file), "utf8")) }));
   const places = [{ place: "the environment", values: env }, ...files];
 
   const problems = required.flatMap(({ name, file, rule }) => {
@@ -77,4 +80,31 @@ export function loadSettings(root: string, env: NodeJS.ProcessEnv): NodeJS.Proce
   if (problems.length > 0) throw new Error(problems.join("\n"));
 
   return Object.assign({}, ...places.toReversed().map(({ values }) => values));
+}
+
+/** A value for a .NET connection string. */
+const quote = (value: string | undefined) => `"${value?.replaceAll('"', '""')}"`;
+
+/** `settings` with the ones that the apps need and that are made from others. */
+export function deriveSettings(settings: NodeJS.ProcessEnv, version: string): NodeJS.ProcessEnv {
+  const database = [
+    "Host=127.0.0.1",
+    `Port=${settings.POSTGRES_PORT}`,
+    `Database=${quote(settings.POSTGRES_DB)}`,
+    `Username=${quote(settings.POSTGRES_USER)}`,
+    `Password=${quote(settings.POSTGRES_PASSWORD)}`,
+  ];
+  return {
+    ...settings,
+    API_INTERNAL_URL: `http://127.0.0.1:${settings.API_PORT}`,
+    SMTP_URL: `smtp://127.0.0.1:${settings.SMTP_PORT}`,
+    APP_VERSION: version,
+    ConnectionStrings__Database: database.join(";"),
+  };
+}
+
+/** Everything the apps need in this checkout, from its files and the environment. */
+export function loadAppSettings(): NodeJS.ProcessEnv {
+  const { version } = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
+  return deriveSettings(loadSettings(root, process.env), version);
 }

@@ -2,7 +2,7 @@ import { copyFileSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, it } from "vite-plus/test";
-import { loadSettings } from "./settings.ts";
+import { deriveSettings, loadSettings } from "./settings.ts";
 
 const instance = `INSTANCE_NAME=lights-out-abcd1234
 WEB_PORT=5173
@@ -99,4 +99,23 @@ it("names the place that a wrong value really comes from", () => {
     "WEB_PORT must be a port, a whole number from 1 to 65535. Change it in the environment.",
   );
   expect(problems()).toContain("SUPPORT_EMAIL must be an email address. Change it in .env.local.");
+});
+
+it("makes the settings of the apps from the others", () => {
+  const settings = deriveSettings({ ...loadSettings(root, {}), API_INTERNAL_URL: "old" }, "1.2.3");
+
+  expect(settings).toMatchObject({
+    PRODUCT_NAME: "Lights Out",
+    API_INTERNAL_URL: "http://127.0.0.1:5080",
+    SMTP_URL: "smtp://127.0.0.1:10250",
+    APP_VERSION: "1.2.3",
+    ConnectionStrings__Database:
+      'Host=127.0.0.1;Port=54320;Database="lights_out_abcd1234";Username="lights_out";Password="local-only"',
+  });
+});
+
+it("quotes a password with special characters in the connection string", () => {
+  const settings = deriveSettings(loadSettings(root, { POSTGRES_PASSWORD: 'a;b"c' }), "1.2.3");
+
+  expect(settings.ConnectionStrings__Database).toContain('Password="a;b""c"');
 });
