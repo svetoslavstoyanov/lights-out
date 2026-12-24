@@ -153,10 +153,12 @@ Tests of commands and tooling live in `tests/e2e/tooling/`, tests of pages in `t
 
 ### Build for User Story 3
 
-- [ ] T048 [DEV] [US3] Write `scripts/verify.ts` with the commands `verify`, `verify:web`, `verify:api`, `verify:browser`, `verify:tooling`, `verify:generated` and `verify:secrets`; run independent parts at the same time, show every failure, include `has-pending-model-changes`, and run Gitleaks 8.30.1 from its container
+- [X] T048 [DEV] [US3] Write `scripts/verify.ts` with the commands `verify`, `verify:web`, `verify:api`, `verify:browser`, `verify:tooling`, `verify:generated` and `verify:secrets`; run independent parts at the same time, show every failure, include `has-pending-model-changes`, and run Gitleaks 8.30.1 from its container
 - [X] T049 [DEV] [P] [US3] Check the page download limits from plan.md on the production build in `scripts/page-size.ts`, with unit tests, as part of `verify:web`
 - [X] T050 [DEV] [P] [US3] Add lint rules in `vite.config.ts` that allow imports between packages only through their public exports, and a unit test in `scripts/boundaries.test.ts` that proves a wrong import is caught
-- [ ] T051 [DEV] [US3] Write `.github/workflows/checks.yml` with the eight jobs from plan.md, including the branch check in `scripts/release-source.ts`, actions pinned to a commit, read-only permissions, caches and uploaded reports for failed tests; the job `tooling` runs in three parts, and `browser` is followed by `outage`
+- [X] T051 [DEV] [US3] Write `.github/workflows/checks.yml` with the eight jobs from plan.md, including the branch check in `scripts/release-source.ts`, actions pinned to a commit, read-only permissions, caches and uploaded reports for failed tests; the job `tooling` runs in three parts, and `browser` is followed by `outage`
+- [ ] T089 [QA] [US3] Make `andRestore` in `tests/e2e/support/verify.ts` work when no branch is checked out, as in GitHub's pull request jobs, and prove it with the tooling tests in such a checkout
+- [ ] T090 [QA] [US3] Remove the temporary clones and stop their containers when the browser or tooling tests are ended with Ctrl+C, in `tests/e2e/support/`
 - [ ] T052 [DEV] [US3] Once a person agrees to push, open the feature's draft pull request into `develop` and fix `.github/workflows/checks.yml` until every job passes and the run takes under 10 minutes
 - [ ] T053 [DEV] [US3] After every job has passed once, add the jobs as required checks and require up-to-date branches in the GitHub ruleset "protect main and develop"; a person confirms the change first, and the final rules are recorded in `docs/decisions/0003-merge-rules.md`
 
@@ -186,7 +188,7 @@ Tests of commands and tooling live in `tests/e2e/tooling/`, tests of pages in `t
 - [ ] T057 [DEV] [US4] Build the shared error format in `apps/api/src/LightsOut.Api/Errors/` with the fields `API error.status`, `API error.code`, `API error.traceId` and `API error.errors` as defined in `data-model.md`; integration tests prove that no `title`, `detail` or exception text is sent in any environment
 - [ ] T058 [DEV] [US4] Declare the error answer on the status endpoint in `apps/api/src/LightsOut.Api/Status/`, and add a test in `apps/api/tests/LightsOut.Api.Tests/` that every endpoint declares its error answers; run `vp run generate`
 - [ ] T059 [DEV] [P] [US4] Turn every failure into the one error type from `contracts/errors.md` in `packages/api-client/src/errors.ts`, with unit tests for each row of its last table; a success answer without content, which the generated client passes on unchecked, is a failure too
-- [ ] T060 [DEV] [P] [US4] Fail `verify:generated` on any difference and name the command to run, in `scripts/verify.ts`
+- [ ] T060 [DEV] [P] [US4] Fail `verify:generated` on any difference and name the command to run, in `scripts/verify.ts`; it then writes into folders that `web` reads, so `verify` may no longer run these two at the same time
 - [ ] T061 [DEV] [US4] Add a translated message for every error code and a general one in `apps/web/src/lib/errors.ts` and `apps/web/messages/en.json`; a unit test fails when a code has no message
 
 ### Check User Story 4
