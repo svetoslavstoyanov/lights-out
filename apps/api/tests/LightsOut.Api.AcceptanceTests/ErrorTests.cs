@@ -73,6 +73,8 @@ public class ErrorTests
         using var response = await client.PostAsync(Relative("/api/v1/status"), content: null, Cancel);
 
         await AssertErrorAsync(response, 405, "method_not_allowed");
+        // As HTTP requires.
+        Assert.Equal(["GET"], response.Content.Headers.Allow);
     }
 
     [Theory]
@@ -115,11 +117,58 @@ public class ErrorTests
         using var response = await PostAsync(client, """{"displayName":"A","team":"Far too long"}""");
 
         var error = await AssertErrorAsync(response, 400, "validation_failed", withFieldErrors: true);
-        var fields = error.GetProperty("errors").EnumerateObject()
-            .OrderBy(field => field.Name, StringComparer.Ordinal)
-            .Select(field =>
-                $"{field.Name}: {string.Join(", ", field.Value.EnumerateArray().Select(code => code.GetString()))}");
-        Assert.Equal(["displayName: too_short", "team: too_long"], fields);
+        Assert.Equal(["displayName: too_short", "team: too_long"], FieldsOf(error));
+    }
+
+    // .NET's own text would name the property and repeat the limits.
+    [Theory]
+    [InlineData(Development)]
+    [InlineData(Production)]
+    public async Task US4AS3RuleWithoutACodeSendsInvalid(string environment)
+    {
+        await using var api = new Api(environment);
+        using var client = api.CreateClient();
+
+        using var response = await PostAsync(client, """{"displayName":"Ada","team":"Comet","size":11}""");
+
+        var error = await AssertErrorAsync(response, 400, "validation_failed", withFieldErrors: true);
+        Assert.Equal(["size: invalid"], FieldsOf(error));
+    }
+
+    [Theory]
+    [InlineData(Development)]
+    [InlineData(Production)]
+    public async Task US4AS3FieldsInsideOthersAndInListsHaveTheNamesOfTheRequest(string environment)
+    {
+        await using var api = new Api(environment);
+        using var client = api.CreateClient();
+
+        using var response = await PostAsync(
+            client,
+            """
+            {"displayName":"Ada","team":"Comet",
+             "base":{"city":"Far too long"},
+             "drivers":[{"nick":"Ada"},{"nick":"A"}]}
+            """);
+
+        var error = await AssertErrorAsync(response, 400, "validation_failed", withFieldErrors: true);
+        Assert.Equal(["base.city: too_long", "drivers[1].nick: too_short"], FieldsOf(error));
+    }
+
+    // Also a number written as text, which ASP.NET Core would read by default.
+    [Theory]
+    [InlineData(Development, """{"displayName":7}""")]
+    [InlineData(Production, """{"displayName":7}""")]
+    [InlineData(Development, """{"size":"7"}""")]
+    [InlineData(Production, """{"size":"7"}""")]
+    public async Task US4AS3ValueOfTheWrongJsonTypeIsABadRequest(string environment, string body)
+    {
+        await using var api = new Api(environment);
+        using var client = api.CreateClient();
+
+        using var response = await PostAsync(client, body);
+
+        await AssertErrorAsync(response, 400, "bad_request");
     }
 
     [Theory]
@@ -198,6 +247,13 @@ public class ErrorTests
         return await client.PostAsync(Relative(Profiles), content, Cancel);
     }
 
+    /// <summary>Each invalid field with its codes, in the order of the names.</summary>
+    private static IEnumerable<string> FieldsOf(JsonElement error) =>
+        error.GetProperty("errors").EnumerateObject()
+            .OrderBy(field => field.Name, StringComparer.Ordinal)
+            .Select(field =>
+                $"{field.Name}: {string.Join(", ", field.Value.EnumerateArray().Select(code => code.GetString()))}");
+
     private static async Task<JsonElement> ReadJsonAsync(HttpResponseMessage response)
     {
         var body = await response.Content.ReadAsStringAsync(Cancel);
@@ -234,7 +290,7 @@ public class ErrorTests
         return error;
     }
 
-    /// <summary>The request of the test endpoint. Each rule names the code of its field.</summary>
+    /// <summary>The request of the test endpoint. Each rule but one names the code of its field.</summary>
     public sealed class Profile
     {
         [MinLength(3, ErrorMessage = "too_short")]
@@ -243,6 +299,29 @@ public class ErrorTests
         [JsonPropertyName("team")]
         [MaxLength(5, ErrorMessage = "too_long")]
         public string TeamName { get; init; } = "";
+
+        // Without a code.
+        [Range(1, 10)]
+        public int Size { get; init; } = 1;
+
+        [JsonPropertyName("base")]
+        public Place HomeBase { get; init; } = new();
+
+        public List<Driver> Drivers { get; init; } = [];
+    }
+
+    public sealed class Place
+    {
+        [JsonPropertyName("city")]
+        [MaxLength(5, ErrorMessage = "too_long")]
+        public string CityName { get; init; } = "";
+    }
+
+    public sealed class Driver
+    {
+        [JsonPropertyName("nick")]
+        [MinLength(3, ErrorMessage = "too_short")]
+        public string ShortName { get; init; } = "";
     }
 
     private static void MapTestEndpoints(IEndpointRouteBuilder app)
