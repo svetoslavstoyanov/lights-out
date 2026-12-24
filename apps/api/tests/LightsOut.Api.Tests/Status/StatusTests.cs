@@ -64,11 +64,14 @@ public class StatusTests
         var port = new NpgsqlConnectionStringBuilder(postgres.GetConnectionString()).Port;
         await using var api = new TestApi(port);
         using var client = api.CreateClient();
-        api.Logs.Lines.Clear();
 
         var report = await GetReportAsync(client);
 
         Assert.Equal("ok", report.GetProperty("database").GetString());
-        Assert.Contains("/api/v1/status", Assert.Single(api.Logs.Lines), StringComparison.Ordinal);
+        // The lines about the start are left out here. On a busy computer, some come after the request.
+        var line = Assert.Single(
+            api.Logs.Lines,
+            line => !line.Contains("Microsoft.Hosting.Lifetime", StringComparison.Ordinal));
+        Assert.Contains("/api/v1/status", line, StringComparison.Ordinal);
     }
 }
