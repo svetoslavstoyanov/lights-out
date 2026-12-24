@@ -8,6 +8,7 @@ import { join } from "node:path";
 import { runEf } from "./database.ts";
 import { isStopping, run, runCommand, startProgram } from "./programs.ts";
 import { loadAppSettings, root } from "./settings.ts";
+import { testGrace } from "./test-e2e.ts";
 
 export interface Step {
   name: string;
@@ -29,9 +30,9 @@ const api = join(root, "apps/api");
 const gitleaks =
   "ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f";
 
-// After Ctrl+C, the tests stop their containers and remove their copies of the project. Whatever
-// waits for them needs a little longer.
-const grace = 30_000;
+// After Ctrl+C, the browser and tooling tests may clean up for `testGrace`. Then their command stops
+// the services it started, for which Docker allows 10 seconds. Whatever waits for it needs longer.
+const grace = testGrace + 15_000;
 
 /** Runs one of the installed tools or our scripts with Node, because `vp` is no program on Windows. */
 const node =

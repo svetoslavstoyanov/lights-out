@@ -9,6 +9,12 @@ import { startTestMode } from "./start.ts";
 const playwright = ["node_modules/@playwright/test/cli.js", "test"];
 const cwd = join(root, "tests/e2e");
 
+/**
+ * How long the tests may take after Ctrl+C to stop their containers and remove their copies of the
+ * project, in milliseconds.
+ */
+export const testGrace = 30_000;
+
 /** Whether the tests that Playwright lists need the app. Those of the tooling start their own. */
 export const needsApp = (list: string) => /^\s*\[(browser|outage)\]/m.test(list);
 
@@ -31,6 +37,7 @@ if (import.meta.main) {
       cwd,
       env,
       stdio: "inherit",
+      grace: testGrace,
     });
     process.exitCode = (await Promise.race([tests.ended, ...(app ? [app.ended] : [])])) ?? 1;
   });
