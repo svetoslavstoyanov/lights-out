@@ -133,8 +133,9 @@ const status = async (clone: TemporaryClone) =>
 
 // Ways to spoil the format of a committed file that its formatter undoes completely.
 const messyTypeScript = (text: string) => text.replace(/ = /g, "    =    ").replace(/;$/gm, "");
+// Not the indentation of wrapped lines, which `dotnet format` leaves as it finds it.
 const messyCSharp = (text: string) =>
-  text.replace(/^ {4}/gm, " ").replace(/\bpublic /g, "public     ");
+  text.replace(/\bpublic /g, "public     ").replace(/^\{$/gm, "      {");
 const messySvelte = (text: string) =>
   text.replace(/^import (.*);$/gm, "import     $1").replace(/^(\s*(?:let|const) .*?) = /gm, "$1=");
 
