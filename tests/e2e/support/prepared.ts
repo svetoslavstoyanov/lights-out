@@ -1,6 +1,6 @@
 import { test as base } from "@playwright/test";
 import { makeTemporaryClone, type TemporaryClone } from "./clone.ts";
-import { run } from "./commands.ts";
+import { endPrograms, run } from "./commands.ts";
 import { removeServices } from "./instance.ts";
 
 /** Runs the install command in a clone or worktree. */
@@ -11,6 +11,8 @@ export async function install(path: string, env: NodeJS.ProcessEnv): Promise<voi
 /** Removes the clone, with the containers and data of it and of the worktrees named. */
 export function discard(clone: TemporaryClone, worktrees: string[] = []): void {
   try {
+    // A test that was interrupted may still have programs there, which could start services again.
+    endPrograms(clone.directory);
     for (const path of [clone.path, ...worktrees]) removeServices(path);
   } finally {
     clone.remove();

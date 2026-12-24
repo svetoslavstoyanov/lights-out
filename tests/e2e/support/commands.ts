@@ -1,4 +1,4 @@
-import { execFileSync, spawn } from "node:child_process";
+import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { delimiter, resolve, sep } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { stripVTControlCharacters } from "node:util";
@@ -48,17 +48,65 @@ export interface Program {
   stop(): Promise<void>;
 }
 
-/** The ids of everything a process started, directly or not. */
-function descendants(pid: number): number[] {
-  const parents = execFileSync("ps", ["-A", "-o", "pid=,ppid="], { encoding: "utf8" })
+function processes() {
+  return execFileSync("ps", ["-A", "-o", "pid=,ppid=,pgid=,stat="], { encoding: "utf8" })
     .trim()
     .split("\n")
-    .map((line) => line.trim().split(/\s+/).map(Number));
+    .map((line) => {
+      const [pid, parent, group, state] = line.trim().split(/\s+/);
+      // "Z" has ended and only waits for its parent to notice.
+      const ended = state.startsWith("Z");
+      return { pid: Number(pid), parent: Number(parent), group: Number(group), ended };
+    });
+}
+
+function send(id: number, name: NodeJS.Signals): void {
+  try {
+    process.kill(id, name);
+  } catch {
+    // Already ended.
+  }
+}
+
+/** The ids of everything a process started, directly or not. */
+function descendants(pid: number): number[] {
+  const all = processes();
   const found = [pid];
   for (const parent of found) {
-    for (const [child, of] of parents) if (of === parent) found.push(child);
+    for (const one of all) if (one.parent === parent) found.push(one.pid);
   }
   return found.slice(1);
+}
+
+// The programs that have not ended yet, each with the folder it was started in.
+const unended = new Map<number, string>();
+
+/**
+ * Ends the programs that were started in `folder` or below it (by default all), first with
+ * Ctrl+C, so that they can clean up, and after 10 seconds by force. It returns only then, so it
+ * also works when the test process is about to end.
+ */
+export function endPrograms(folder?: string): void {
+  const chosen = [...unended]
+    .filter(([, cwd]) => !folder || cwd === folder || cwd.startsWith(`${folder}${sep}`))
+    .map(([pid]) => pid);
+  if (chosen.length === 0) return;
+  if (windows) {
+    for (const pid of chosen) spawnSync("taskkill", ["/pid", String(pid), "/T", "/F"]);
+    return;
+  }
+  // Looked up first: a program's children lose their parent when it ends.
+  const ids = chosen.flatMap((pid) => [pid, ...descendants(pid)]);
+  for (const id of [...chosen.map((pid) => -pid), ...ids]) send(id, "SIGINT");
+  const running = () =>
+    processes().some(
+      ({ pid, group, ended }) => !ended && (ids.includes(pid) || chosen.includes(group)),
+    );
+  const pause = new Int32Array(new SharedArrayBuffer(4));
+  for (const end = Date.now() + 10_000; Date.now() < end && running();) {
+    Atomics.wait(pause, 0, 0, 200);
+  }
+  for (const id of [...chosen.map((pid) => -pid), ...ids]) send(id, "SIGKILL");
 }
 
 export function start(
@@ -84,6 +132,7 @@ export function start(
   child.stdin.on("error", () => {});
   child.stdin.end(input ?? "");
 
+  if (child.pid) unended.set(child.pid, cwd);
   let over = false;
   const ended = new Promise<number | null>((done) => {
     child.once("error", (error) => {
@@ -92,6 +141,7 @@ export function start(
       done(null);
     });
     child.once("exit", (code) => {
+      unended.delete(child.pid!);
       over = true;
       done(code);
     });
@@ -106,13 +156,7 @@ export function start(
       }
       return;
     }
-    for (const id of [-child.pid!, ...ids]) {
-      try {
-        process.kill(id, name);
-      } catch {
-        // Already stopped.
-      }
-    }
+    for (const id of [-child.pid!, ...ids]) send(id, name);
   };
 
   const interrupt = async (milliseconds: number) => {

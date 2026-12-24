@@ -1,8 +1,17 @@
 import { execFileSync } from "node:child_process";
-import { cpSync, lstatSync, mkdirSync, mkdtempSync, realpathSync, rmSync } from "node:fs";
+import {
+  cpSync,
+  lstatSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  realpathSync,
+  rmSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
-import { cleanEnvironment, repositoryRoot } from "./commands.ts";
+import { cleanEnvironment, endPrograms, repositoryRoot } from "./commands.ts";
+import { removeServices } from "./instance.ts";
 import { reservePortBase } from "./ports.ts";
 
 export interface TemporaryClone {
@@ -20,6 +29,25 @@ export interface TemporaryClone {
   /** Removes `directory`. Safe to call twice. Stop programs that run inside it first. */
   remove(): void;
 }
+
+// Ctrl+C makes Playwright abandon the running test, or the fixture that is still setting up, so
+// their `finally` may never run. What they leave is removed when their worker process ends.
+const unremoved = new Set<TemporaryClone>();
+
+process.on("exit", () => {
+  endPrograms();
+  for (const clone of unremoved) {
+    try {
+      // The repository and any worktrees beside it.
+      for (const name of readdirSync(clone.directory)) {
+        removeServices(join(clone.directory, name));
+      }
+    } catch (error) {
+      console.error(`Containers of ${clone.directory} may remain: ${(error as Error).message}`);
+    }
+    clone.remove();
+  }
+});
 
 // Git sets these inside hooks. They would send the commands below to the wrong repository.
 const redirects = [
@@ -122,7 +150,7 @@ export function makeTemporaryClone(source: string = repositoryRoot): TemporaryCl
     throw error;
   }
 
-  return {
+  const clone: TemporaryClone = {
     path,
     directory,
     portBase: ports.base,
@@ -130,6 +158,9 @@ export function makeTemporaryClone(source: string = repositoryRoot): TemporaryCl
     remove() {
       remove();
       ports.release();
+      unremoved.delete(clone);
     },
   };
+  unremoved.add(clone);
+  return clone;
 }
