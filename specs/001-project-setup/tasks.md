@@ -102,7 +102,7 @@ Tests of commands and tooling live in `tests/e2e/tooling/`, tests of pages in `t
 
 ### Design for User Story 2
 
-- [ ] T029 [DESIGN] [US2] Design the status page in Penpot with the three states from `data-model.md`, loading, the refresh control, light and dark mode, small and large screens, and all visible text; record the page name in `specs/001-project-setup/plan.md`
+- [X] T029 [DESIGN] [US2] Design the status page in Penpot with the three states from `data-model.md`, loading, the refresh control, light and dark mode, small and large screens, and all visible text; record the page name in `specs/001-project-setup/plan.md`
 
 ### Acceptance tests for User Story 2 (REQUIRED)
 

@@ -273,6 +273,7 @@ Exact versions are locked in `pnpm-lock.yaml`, `Directory.Packages.props` and Nu
 | `eslint` 10, `eslint-plugin-svelte`, `typescript-eslint` | Svelte rules that Oxlint does not have |
 | `tailwindcss` and `@tailwindcss/vite` 4.3.5, `shadcn-svelte` 1.8.2 | Component base from the constitution; the Vite plugin turns the classes into CSS during the build |
 | `tailwind-variants`, `clsx`, `tailwind-merge` | Variants and class names in shadcn-svelte components; added with the first component that uses them |
+| `@lucide/svelte` 1.96.0 | Icons of the status page and later screens, the set that shadcn-svelte uses; ISC, some icons MIT; added with T040 |
 | `@fontsource-variable/exo-2`, `@fontsource-variable/sofia-sans` 5.3.1 | Free fonts from Google Fonts, served by our own app. Their licence (OFL 1.1) is recorded in `docs/licences.md` before use. |
 | `@inlang/paraglide-js` 3.5.1, `@inlang/plugin-message-format` 4.6.4 | Translations. The plugin reads the message files; without it, Paraglide downloads the same plugin from a CDN during each build. |
 | `@hey-api/openapi-ts` 0.99.0, `zod` 4 | Generated client and validation rules |
