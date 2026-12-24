@@ -20,9 +20,16 @@ const projectArguments = (settings: NodeJS.ProcessEnv) => [
   "compose.yaml",
 ];
 
+// Compose would also read .env by itself. It treats a `$` there as the start of a variable, and
+// prints what follows it in a warning. The settings already have every value.
+const programOptions = (settings: NodeJS.ProcessEnv) => ({
+  cwd: root,
+  env: { ...settings, COMPOSE_DISABLE_ENV_FILE: "true" },
+});
+
 /** Runs Docker Compose on the services of this checkout. */
 export const compose = (settings: NodeJS.ProcessEnv, ...args: string[]) =>
-  run("docker", [...projectArguments(settings), ...args], { cwd: root, env: settings });
+  run("docker", [...projectArguments(settings), ...args], programOptions(settings));
 
 /** What a Compose command prints as errors. Nothing of it is shown, as it may hold settings. */
 export async function readComposeErrors(
@@ -30,8 +37,7 @@ export async function readComposeErrors(
   ...args: string[]
 ): Promise<string> {
   const program = startProgram("docker", [...projectArguments(settings), ...args], {
-    cwd: root,
-    env: settings,
+    ...programOptions(settings),
     stdio: ["ignore", "ignore", "pipe"],
   });
   return text(program.process.stderr!);
@@ -48,7 +54,7 @@ export const removeVolume = (settings: NodeJS.ProcessEnv, volume: string) =>
 /** Stops the services and keeps their data. It also works while the command itself is ending. */
 export function stopServices(settings: NodeJS.ProcessEnv): void {
   const args = [...projectArguments(settings), "stop"];
-  spawnSync("docker", args, { cwd: root, env: settings, stdio: "inherit" });
+  spawnSync("docker", args, { ...programOptions(settings), stdio: "inherit" });
 }
 
 /** The ports in what `docker compose ps --format json` prints, one service on each line. */
@@ -66,7 +72,7 @@ export function parsePublishedPorts(output: string): Set<number> {
 /** The ports that running services of this checkout have. */
 export function readPublishedPorts(settings: NodeJS.ProcessEnv): Set<number> {
   const args = [...projectArguments(settings), "ps", "--format", "json"];
-  const { stdout } = spawnSync("docker", args, { cwd: root, env: settings, encoding: "utf8" });
+  const { stdout } = spawnSync("docker", args, { ...programOptions(settings), encoding: "utf8" });
   return parsePublishedPorts(stdout);
 }
 

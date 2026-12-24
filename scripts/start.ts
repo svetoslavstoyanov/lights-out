@@ -3,7 +3,7 @@
 // For the browser tests, with production builds: node scripts/start.ts --test
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
-import { applyChanges } from "./database.ts";
+import { applyChanges, removeDatabase } from "./database.ts";
 import { isPortFree } from "./instance.ts";
 import { atEnd, run, runCommand, startProgram, type Program } from "./programs.ts";
 import { compose, readPublishedPorts, requireDocker, stopServices } from "./services.ts";
@@ -128,8 +128,9 @@ Everything is running. Ctrl+C stops the web app and the API.
 const nowhere = "http://127.0.0.1:2";
 
 /**
- * Starts production builds on the TEST_* ports with their own Compose project, and a second web
- * server without an API. Resolves when they can be used. `ended` fails when one of them ends.
+ * Starts production builds on the TEST_* ports with their own Compose project and a new, empty
+ * database, and a second web server without an API. Resolves when they can be used. `ended` fails
+ * when one of them ends.
  */
 export async function startTestMode(): Promise<{ ended: Promise<never> }> {
   const settings = await check(
@@ -137,6 +138,8 @@ export async function startTestMode(): Promise<{ ended: Promise<never> }> {
     toTestSettings,
   );
   atEnd(() => stopServices(settings));
+  // These settings name the project of the test mode, never the one with the developer's data.
+  await removeDatabase(settings);
   await Promise.all([
     compose(settings, "up", "--detach", "--wait", "postgres"),
     run("dotnet", ["publish", "src/LightsOut.Api", "--configuration", "Release"], {

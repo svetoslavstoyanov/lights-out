@@ -66,15 +66,22 @@ async function confirm(question: string): Promise<boolean> {
   }
 }
 
+/**
+ * Deletes the database of the Compose project that `settings` name. It removes the whole storage,
+ * because PostgreSQL keeps its login there too.
+ */
+export async function removeDatabase(settings: NodeJS.ProcessEnv): Promise<void> {
+  await compose(settings, "rm", "--stop", "--force", "postgres");
+  await removeVolume(settings, "postgres-data");
+}
+
 async function reset(settings: NodeJS.ProcessEnv, sure: boolean): Promise<void> {
   const name = settings.POSTGRES_DB!;
   if (!sure && !(await confirm(`Delete everything in the database ${name}? (y/N) `))) {
     throw new Error("Nothing was changed.");
   }
   requireDocker();
-  // The whole storage, because PostgreSQL keeps its login there too.
-  await compose(settings, "rm", "--stop", "--force", "postgres");
-  await removeVolume(settings, "postgres-data");
+  await removeDatabase(settings);
   await startDatabase(settings);
   await applyChanges(settings);
 }
