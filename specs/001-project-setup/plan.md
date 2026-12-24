@@ -249,9 +249,10 @@ The product name and support address are settings, not messages. The address is 
 **Structure**
 
 - The order is: skip link, `header`, `main`, `footer`. The layout owns the only `main`. Each page has one `h1`, and its sections use `h2`.
+- The browser title of `/` is the product name.
 - The header holds one link to `/` with the mark, which is hidden from screen readers, and the product name. The product name is not a heading.
 - The skip link is the first thing that Tab reaches and is visible only with focus. It lies over the header, 8 px from the top, and looks like the main button. It leads to `main`, which has an `id` and `tabindex="-1"`.
-- One visually hidden element with `role="status"` belongs to the layout and is always there, empty at first. Pages write their announcements into it, so there is never a second one.
+- One visually hidden element with `role="status"` belongs to the layout and is always there, empty at first. It stands outside `main`. Pages write their announcements into it, so there is never a second one.
 - These parts move out of the status page: `main` with its outer spacing, the hidden status element, and the product name in its data. Its `h1`, introduction, message, parts, details with version, and button stay.
 
 **Sizes**
@@ -271,9 +272,9 @@ The product name and support address are settings, not messages. The address is 
 | Lost connection | The browser cannot reach the web app | "Try again" as the main button |
 | Unexpected error | Everything else | "Try again" as the main button, "Go to the start page" as the second |
 
-- The trace ID is small text in `font-number`, shown only when there is one. A lost connection never has one.
+- The server adds the trace ID to every error, also to one that it does not log, such as a wrong method. The page shows it as small text in `font-number`, except on the unknown page. A lost connection never has one.
 - "Try again" loads the data of the same address again. While busy it works like the refresh button: it keeps its focus and width, and ignores more presses.
-- When the connection is lost during a refresh, the refresh button disappears. Focus then moves to "Try again", and the title and text are announced.
+- When a refresh ends in an error page, because the connection is lost or the server fails, the refresh button disappears. Focus then moves to "Try again", and the title and text are announced.
 - Trying again announces "Trying again…". If it fails, focus stays and the title and text are announced again. If it works, focus moves to the `h1` of the page, which has `tabindex="-1"`.
 - Focus is not moved when an error page is the first page that loads.
 

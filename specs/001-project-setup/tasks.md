@@ -242,7 +242,7 @@ Tests of commands and tooling live in `tests/e2e/tooling/`, tests of pages in `t
 
 ### Acceptance tests for User Story 6 (REQUIRED)
 
-- [ ] T070 [QA] [US6] Test US6-AS2 in `tests/e2e/browser/us6-base-page.spec.ts`: no accessibility errors in light and dark mode, keyboard use with visible focus, a small screen without sideways scrolling, the configured support address shown, and the translated error page when a refresh of the status page cannot reach the web app
+- [X] T070 [QA] [US6] Test US6-AS2 in `tests/e2e/browser/us6-base-page.spec.ts`: no accessibility errors in light and dark mode, keyboard use with visible focus, a small screen without sideways scrolling, the configured support address shown, and the translated error page when a refresh of the status page cannot reach the web app
 
 ### Build for User Story 6
 
