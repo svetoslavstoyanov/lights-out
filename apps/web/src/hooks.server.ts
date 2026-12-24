@@ -1,3 +1,4 @@
+import { dev } from "$app/env";
 import { ENABLE_TEST_LANGUAGE } from "$app/env/private";
 import type { Handle, HandleServerError } from "@sveltejs/kit/hooks";
 import { testLanguage } from "#lib/languages.ts";
@@ -58,4 +59,6 @@ export const handle: Handle = async (input) => {
 export const handleError: HandleServerError = ({ kind, error, event }) => {
   if (kind !== "unknown") return;
   console.log(JSON.stringify({ traceId: event.locals.traceId, errors: describeError(error) }));
+  // The developer needs the message too. Here it stays on their own computer.
+  if (dev) console.error(error);
 };

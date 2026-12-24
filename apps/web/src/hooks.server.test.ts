@@ -6,10 +6,13 @@ import { handle, handleError } from "./hooks.server.ts";
 
 const settings = vi.hoisted(() => ({ ENABLE_TEST_LANGUAGE: false }));
 vi.mock("$app/env/private", () => settings);
+const mode = vi.hoisted(() => ({ dev: false }));
+vi.mock("$app/env", () => mode);
 
 let log = vi.spyOn(console, "log");
 beforeEach(() => {
   settings.ENABLE_TEST_LANGUAGE = false;
+  mode.dev = false;
   log = vi.spyOn(console, "log").mockImplementation(() => {});
 });
 afterEach(() => vi.restoreAllMocks());
@@ -131,7 +134,7 @@ it("gives each request its own trace ID before the page loads, never the visitor
 });
 
 it("writes an unexpected error with the trace ID of its request, without its message", () => {
-  const printed = vi.spyOn(console, "error");
+  const printed = vi.spyOn(console, "error").mockImplementation(() => {});
   const event = visit({ url: "http://localhost/?token=hidden7f3a" });
   event.locals.traceId = "4bf92f3577b34da6a3ce929d0e0e4736";
   handleError({ kind: "unknown", error: new TypeError("hidden7f3a"), event });
@@ -141,6 +144,16 @@ it("writes an unexpected error with the trace ID of its request, without its mes
   ]);
   expect(JSON.stringify(lines())).not.toContain("hidden7f3a");
   expect(printed).not.toHaveBeenCalled();
+});
+
+it("also prints an unexpected error in full during development", () => {
+  mode.dev = true;
+  const printed = vi.spyOn(console, "error").mockImplementation(() => {});
+  const error = new TypeError("failed");
+  handleError({ kind: "unknown", error, event: visit() });
+
+  expect(printed.mock.calls).toEqual([[error]]);
+  expect(lines()).toHaveLength(1);
 });
 
 it("writes nothing more about a page that does not exist", () => {
