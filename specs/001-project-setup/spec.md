@@ -6,7 +6,7 @@
 
 **Created**: 2026-12-20
 
-**Status**: Draft
+**Status**: Approved
 
 **Input**: User description: "Set up the project first: the monorepo, backend, frontend, shared packages, database, tests, automatic checks and AI tooling, so that features can be built on top of it."
 
