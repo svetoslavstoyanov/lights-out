@@ -36,7 +36,9 @@ If a scenario is unclear or cannot be tested, stop and report it before writing 
 
 ## After the code exists: checking
 
-1. Run every check and every test.
+1. Run the checks and tests that your task names.
+   - After a user story: everything except the slow `vp run verify:tooling`. If the story changed commands, hooks or the workflow, also run the tooling tests of that part.
+   - At the end of a feature: everything, once, with `vp run verify`. After a fix, run the failed tests again.
 2. Use the app in the browser like a player: normal use, wrong input, slow network, keyboard only.
 3. For each problem, write a bug report:
    - Steps to reproduce
