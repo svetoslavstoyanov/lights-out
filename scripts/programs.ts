@@ -97,6 +97,11 @@ export async function run(command: string, args: string[], options: ProgramOptio
 
 const stopAll = () => Promise.all([...running].map((program) => program.stop()));
 
+const cleanups: (() => void)[] = [];
+
+/** Adds what the command does last, after an error and after Ctrl+C too. */
+export const atEnd = (cleanup: () => void) => cleanups.push(cleanup);
+
 /**
  * Runs one of the project's commands. An error becomes its message and exit code 1. At the end,
  * after an error and after Ctrl+C, everything it started is stopped.
@@ -122,4 +127,5 @@ export async function runCommand(task: () => Promise<void>): Promise<void> {
     process.exitCode = interrupted ? 130 : 1;
   }
   await stopAll();
+  for (const cleanup of cleanups) cleanup();
 }

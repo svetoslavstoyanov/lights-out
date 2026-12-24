@@ -23,6 +23,12 @@ const projectArguments = (settings: NodeJS.ProcessEnv) => [
 export const compose = (settings: NodeJS.ProcessEnv, ...args: string[]) =>
   run("docker", [...projectArguments(settings), ...args], { cwd: root, env: settings });
 
+/** Stops the services and keeps their data. It also works while the command itself is ending. */
+export function stopServices(settings: NodeJS.ProcessEnv): void {
+  const args = [...projectArguments(settings), "stop"];
+  spawnSync("docker", args, { cwd: root, env: settings, stdio: "inherit" });
+}
+
 /** The ports in what `docker compose ps --format json` prints, one service on each line. */
 export function parsePublishedPorts(output: string): Set<number> {
   const services = output.split("\n").filter(Boolean);

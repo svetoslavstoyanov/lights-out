@@ -1,5 +1,5 @@
 import { expect, it } from "vite-plus/test";
-import { findPortProblems } from "./start.ts";
+import { findPortProblems, toTestSettings } from "./start.ts";
 
 const settings = { WEB_PORT: "5173", API_PORT: "5080", POSTGRES_PORT: "54320" };
 const free = async () => true;
@@ -21,4 +21,23 @@ it("does not count a port that this checkout's own services have", async () => {
   const own = new Set([54320]);
 
   expect(await findPortProblems(["POSTGRES_PORT"], settings, own, async () => false)).toEqual([]);
+});
+
+it("gives the test mode its own names and ports", () => {
+  expect(
+    toTestSettings({
+      ...settings,
+      INSTANCE_NAME: "lights-out-abcd1234",
+      TEST_WEB_PORT: "5174",
+      TEST_API_PORT: "5081",
+      TEST_POSTGRES_PORT: "54321",
+      ENABLE_TEST_LANGUAGE: "false",
+    }),
+  ).toMatchObject({
+    INSTANCE_NAME: "lights-out-abcd1234-test",
+    WEB_PORT: "5174",
+    API_PORT: "5081",
+    POSTGRES_PORT: "54321",
+    ENABLE_TEST_LANGUAGE: "true",
+  });
 });

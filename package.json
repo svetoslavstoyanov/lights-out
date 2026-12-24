@@ -10,7 +10,7 @@
     "format": "vp fmt && cd apps/api && dotnet format",
     "test:unit": "vp test run",
     "test:api": "node scripts/test-api.ts",
-    "test:e2e": "vp -C tests/e2e exec playwright test",
+    "test:e2e": "node scripts/test-e2e.ts",
     "db:add": "node scripts/database.ts add",
     "db:apply": "node scripts/database.ts apply",
     "db:reset": "node scripts/database.ts reset",
