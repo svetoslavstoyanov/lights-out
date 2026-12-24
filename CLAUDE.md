@@ -47,7 +47,7 @@ The commands must also work in a fresh worktree, because parallel agents use the
 | One API test | `vp run test:api --test <name>` |
 | Browser tests | `vp run test:e2e` |
 | One browser test file | `vp run test:e2e <file>` |
-| Generate the API client | |
+| Generate the API client | `vp run generate` |
 | Database: add, apply, reset changes | `vp run db:add <Name>`, `vp run db:apply`, `vp run db:reset` |
 | Update Addy's skills | `bash scripts/install-addy-skills.sh <commit>` |
 
