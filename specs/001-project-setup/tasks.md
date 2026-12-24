@@ -79,6 +79,15 @@ Tests of commands and tooling live in `tests/e2e/tooling/`, tests of pages in `t
 
 - [ ] T028 [QA] [US1] Run all tests and quickstart.md sections 1, 3 and 4, following only `README.md`; turn each bug into a failing test in `tests/e2e/tooling/`
 
+### Fix what T028 found
+
+> T028 is ticked when these are fixed and a full test run shows it. New tasks take the next free number, so the numbers of planned tasks never change.
+
+- [ ] T081 [DEV] [US1] Keep the running web app working while the unit tests or `verify:fast` run (US1-AS2), so that `tests/e2e/tooling/us1-while-running.spec.ts` passes
+- [ ] T082 [DEV] [US1] Treat a port that is taken on `::1` as in use during setup and start, in `scripts/instance.ts` with unit tests, so that `tests/e2e/tooling/us1-ports.spec.ts` passes
+- [ ] T083 [DEV] [US1] Make `db:reset` replace the database storage, and name the settings, the file and both ways out when the database refuses the login, as in `contracts/configuration.md`, so that `tests/e2e/tooling/us1-login.spec.ts` passes; add the way out to `README.md`
+- [ ] T084 [DEV] [US1] Stop quietly on Ctrl+C during the start checks in `scripts/start.ts`, so that `tests/e2e/tooling/us1-interrupt.spec.ts` passes
+
 **Checkpoint**: The project starts from a fresh copy, and agents can work in parallel worktrees
 
 ---
