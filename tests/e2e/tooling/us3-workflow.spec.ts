@@ -306,7 +306,7 @@ test("US3-AS3 the three parts of verify:tooling together run every tooling test 
   test.setTimeout(20 * 60_000);
 
   await andRestore(prepared, async () => {
-    // Inside the clone there are only the few helper tests, so a part may have none of them.
+    // Inside the clone there are only the few helper tests.
     const list = await run(
       join(prepared.path, "tests/e2e"),
       "node",
@@ -314,13 +314,17 @@ test("US3-AS3 the three parts of verify:tooling together run every tooling test 
       { env: checkEnv(prepared) },
     );
     const all = testsOf(list).map(({ name }) => name);
-    expect(all.length, "tooling tests in the clone").toBeGreaterThan(0);
+    // With fewer, a part has no test, and with one, a part is the whole project.
+    expect(all.length, "tooling tests in the clone").toBeGreaterThanOrEqual(parts);
 
     const ran: string[] = [];
     for (let part = 1; part <= parts; part++) {
       removeReports(prepared);
       const shard = `--shard=${part}/${parts}`;
-      const { code, output } = await check(prepared, "verify:tooling", prepared.path, [shard]);
+      // Test by test, not file by file: otherwise one part can get both of the files with helper
+      // tests, depending on how many tests each of them has.
+      const options = [shard, "--fully-parallel"];
+      const { code, output } = await check(prepared, "verify:tooling", prepared.path, options);
       expect(code, `verify:tooling ${shard}:\n${output.slice(-4000)}`).toBe(0);
 
       const tests = testsThatRan(prepared);
