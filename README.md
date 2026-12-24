@@ -19,6 +19,7 @@ SvelteKit and Three.js in the browser, a .NET 10 API and PostgreSQL. The full li
 | [`specs/`](specs/) | One folder per feature: its spec, plan and tasks |
 | [CLAUDE.md](CLAUDE.md) | Working instructions for Claude Code |
 | [Performance](docs/performance.md) | The limits for downloads, memory and frame time, and how they are measured |
+| [Decisions](docs/decisions/) | Important technical decisions, with their reasons |
 | [Licences](docs/licences.md) | Every external dataset, asset and copied code, with its licence |
 
 ## How a feature is built
