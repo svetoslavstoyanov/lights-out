@@ -20,10 +20,10 @@ Tests of commands and tooling live in `tests/e2e/tooling/`, tests of pages in `t
 
 **Purpose**: An empty but working workspace with locked versions
 
-- [ ] T001 [DEV] Create the workspace in `package.json` (version `0.1.0`), `pnpm-workspace.yaml`, `.node-version` and `vite.config.ts` with exact versions from plan.md, commit `pnpm-lock.yaml`, and add build output, `.instance.env` and test reports to `.gitignore`
-- [ ] T002 [DEV] Create the SvelteKit app in `apps/web/` with `vp create svelte`, using `adapter-node` and TypeScript 6.0.3 (research.md 2 and 3); remove the template's demo pages
-- [ ] T003 [DEV] Try `vp check` on one badly formatted and one faulty `.svelte` file, then set format and lint rules in `vite.config.ts` and `eslint.config.js`; add Prettier for `.svelte` files only if formatting is missing, and write the result in `specs/001-project-setup/research.md` section 2
-- [ ] T004 [DEV] Create the API solution in `apps/api/` with `LightsOut.slnx`, `global.json`, `Directory.Build.props` (warnings as errors, NuGet lock files), `Directory.Packages.props`, `.config/dotnet-tools.json`, `src/LightsOut.Api/` and the empty test projects `tests/LightsOut.Api.Tests/` and `tests/LightsOut.Api.AcceptanceTests/`
+- [X] T001 [DEV] Create the workspace in `package.json` (version `0.1.0`), `pnpm-workspace.yaml`, `.node-version` and `vite.config.ts` with exact versions from plan.md, commit `pnpm-lock.yaml`, and add build output, `.instance.env` and test reports to `.gitignore`
+- [X] T002 [DEV] Create the SvelteKit app in `apps/web/` with `vp create svelte`, using `adapter-node` and TypeScript 6.0.3 (research.md 2 and 3); remove the template's demo pages
+- [X] T003 [DEV] Try `vp check` on one badly formatted and one faulty `.svelte` file, then set format and lint rules in `vite.config.ts` and `eslint.config.js`; add Prettier for `.svelte` files only if formatting is missing, and write the result in `specs/001-project-setup/research.md` section 2
+- [X] T004 [DEV] Create the API solution in `apps/api/` with `LightsOut.slnx`, `global.json`, `Directory.Build.props` (warnings as errors, NuGet lock files), `Directory.Packages.props`, `.config/dotnet-tools.json`, `src/LightsOut.Api/` and the empty test projects `tests/LightsOut.Api.Tests/` and `tests/LightsOut.Api.AcceptanceTests/`
 
 ---
 
@@ -33,7 +33,7 @@ Tests of commands and tooling live in `tests/e2e/tooling/`, tests of pages in `t
 
 **⚠️ CRITICAL**: No user story work can begin until this phase is complete
 
-- [ ] T005 [DEV] Add package scripts `format`, `test:unit`, `test:api`, `test:e2e` and `verify:fast` to `package.json`, with one passing unit test in `apps/web/src/lib/` and one in `apps/api/tests/LightsOut.Api.Tests/`
+- [X] T005 [DEV] Add package scripts `format`, `test:unit`, `test:api`, `test:e2e` and `verify:fast` to `package.json`, with one passing unit test in `apps/web/src/lib/` and one in `apps/api/tests/LightsOut.Api.Tests/`
 - [ ] T006 [QA] Set up Playwright in `tests/e2e/` with the projects `tooling`, `browser` and `outage` (tests that stop services, one at a time and only after `browser` has finished), an axe helper for WCAG 2.0, 2.1 and 2.2 A and AA in `tests/e2e/support/accessibility.ts`, a helper that makes a temporary clone in `tests/e2e/support/clone.ts`, and one passing example
 - [ ] T007 [DEV] Set up Paraglide in `apps/web/project.inlang/` and `apps/web/messages/en.json`, with a unit-tested generator for `apps/web/messages/en-XA.json` in `scripts/test-language.ts`
 - [ ] T008 [QA] Test US6-AS1 in `tests/e2e/browser/us6-colour.spec.ts`: a changed main colour in a copy of `packages/tokens/tokens.json` changes every component that uses it, and both fonts load from the app itself; it is written before T009 and T010 and passes when User Story 6 is done

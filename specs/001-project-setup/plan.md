@@ -211,6 +211,7 @@ Exact versions are locked in `pnpm-lock.yaml`, `Directory.Packages.props` and Nu
 |---|---|
 | `vite-plus` 1.11.1 | The constitution's frontend toolchain: Vite, Vitest, Oxlint, Oxfmt and tasks |
 | `svelte`, `@sveltejs/kit` 3.7.0, `@sveltejs/adapter-node` 6.0.8 | Web app |
+| `@sveltejs/vite-plugin-svelte` 7.4.0, `@types/node` 26.6.12 | Required by SvelteKit, and Node types for the scripts; both come with the SvelteKit template |
 | `typescript` 6.0.3, `svelte-check` 4.8.2 | Type checks, including `.svelte` files |
 | `eslint` 10, `eslint-plugin-svelte`, `typescript-eslint` | Svelte rules that Oxlint does not have |
 | `tailwindcss` 4, `shadcn-svelte` | Component base from the constitution. The packages its components import are added only with a component that uses them. |
