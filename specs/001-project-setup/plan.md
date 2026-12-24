@@ -98,7 +98,10 @@ specs/001-project-setup/
 │   ├── instance.ts              # ports and names for this checkout
 │   ├── settings.ts              # reads and checks settings
 │   ├── tools.ts                 # checks the installed tools
+│   ├── programs.ts              # runs and stops other programs
+│   ├── services.ts              # Docker Compose
 │   ├── database.ts              # add, apply and reset database changes
+│   ├── test-e2e.ts              # browser tests with their own app
 │   ├── generate.ts              # OpenAPI file, client, tokens, test language
 │   ├── test-language.ts         # makes en-XA from English
 │   ├── verify.ts                # all checks, or one group
@@ -222,7 +225,7 @@ Exact versions are locked in `pnpm-lock.yaml`, `Directory.Packages.props` and Nu
 | `@hey-api/openapi-ts` 0.99.0, `zod` 4 | Generated client and validation rules |
 | `@playwright/test`, `@axe-core/playwright` | Browser and accessibility tests |
 | `Microsoft.AspNetCore.OpenApi`, `Microsoft.Extensions.ApiDescription.Server` | OpenAPI file written by the build |
-| `Npgsql.EntityFrameworkCore.PostgreSQL` 10.0.4, `dotnet-ef` and `Microsoft.EntityFrameworkCore.Design` 10.0.16 | Database access and migrations. The tool needs the Design package, which is used only during development and is not part of the published API. |
+| `Npgsql.EntityFrameworkCore.PostgreSQL` 10.0.4, `dotnet-ef` and `Microsoft.EntityFrameworkCore.Design` 10.0.16 | Database access and migrations. The tool needs the Design package, which is used only during development and is not part of the published API. `Microsoft.EntityFrameworkCore.Relational` is pinned to the same version, because Npgsql asks for an older one. |
 | `xunit.v3`, `Testcontainers.PostgreSql`, `Microsoft.AspNetCore.Mvc.Testing` | API tests with a real database |
 | PostgreSQL 18.7, Mailpit 1.35.1, Gitleaks 8.30.1 (containers) | Database, local mail, secret check |
 
@@ -235,6 +238,7 @@ Not added yet: TanStack (002, with the first form), an email library (002, with 
 | The Vite+ check guide does not mention `.svelte` files | The first task tries `vp check` on one badly formatted and one faulty component. If formatting is missing, Prettier with its Svelte plugin formats only those files. |
 | Hey API is below 1.0 and may change between minor versions | The exact version is locked and its output is committed, so an update shows as a diff. |
 | Building the OpenAPI file runs the API's startup code | Checks of required settings are skipped in that mode. The build must work without a database. |
+| The browser tests' database keeps its data between runs | Harmless now, because nothing writes data. The plan of 002 must decide how each run starts clean. |
 | Hosted Windows and macOS runners cannot run this Linux container stack | CI proves setup, unit tests and builds there. Someone must run the quickstart once on each system before SC-007 is fully proven. |
 
 ## Complexity Tracking
