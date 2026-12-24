@@ -253,7 +253,7 @@ Tests of commands and tooling live in `tests/e2e/tooling/`, tests of pages in `t
 
 ### Check User Story 6
 
-- [ ] T075 [QA] [US6] Run all tests and quickstart.md section 9, and compare the pages with the Penpot design; turn each bug into a failing test in `tests/e2e/browser/`
+- [ ] T075 [QA] [US6] Run all tests except the slow `verify:tooling`, which runs in full once in Phase 9, and quickstart.md section 9, and compare the pages with the Penpot design; turn each bug into a failing test in `tests/e2e/browser/`
 
 **Checkpoint**: Feature 002 can build its pages from finished parts
 
