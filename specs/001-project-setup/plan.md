@@ -297,6 +297,7 @@ Not added yet: TanStack (002, with the first form), an email library (002, with 
 | The Vite+ check guide does not mention `.svelte` files | The first task tries `vp check` on one badly formatted and one faulty component. If formatting is missing, Prettier with its Svelte plugin formats only those files. |
 | Hey API is below 1.0 and may change between minor versions | The exact version is locked and its output is committed, so an update shows as a diff. |
 | Building the OpenAPI file runs the API's startup code | Checks of required settings are skipped in that mode. The build must work without a database. |
+| The web server does not compress the HTML of pages that it makes on request | Small today, about 7 KB. The proxy of the first deployment must compress it, before data pages send large tables. |
 | Hosted Windows and macOS runners cannot run this Linux container stack | CI proves setup, unit tests and builds there. Someone must run the quickstart once on each system before SC-007 is fully proven. |
 
 ## Complexity Tracking
