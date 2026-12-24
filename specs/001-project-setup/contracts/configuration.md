@@ -49,7 +49,8 @@ The project's scripts read the files and pass the values to each program. Setup 
 - If one of the main checkout's ports is in use during setup, setup chooses a block for it, as for a worktree.
 - Setup skips a block that another worktree has or that is in use.
 - `INSTANCE_NAME` is the Compose project name, so containers, networks and data are separate. Browser tests use the same name with `-test` added.
-- Ports are opened only on `127.0.0.1`.
+- The web app, the API and the local services listen only on `127.0.0.1`.
+- The 8 characters are lower case letters or digits.
 
 ## Values made from the settings
 
@@ -57,7 +58,13 @@ The start script creates `API_INTERNAL_URL`, the database connection string, the
 
 ## When something is wrong
 
-Nothing starts, the exit code is not 0, and the message says what to do:
+Setup checks tools and versions. Start also checks that Docker runs, the settings and the ports.
+
+- Node 26, pnpm 12 and the .NET 10 SDK are needed, in any release of those versions. For git, Vite+ and Docker, only their presence is checked.
+- `ENABLE_TEST_LANGUAGE` is `true` or `false`, `SUPPORT_EMAIL` is an email address, and ports are whole numbers.
+- A port held by this checkout's own services does not count as in use.
+
+If something is wrong, nothing starts, the exit code is not 0, and the message says what to do:
 
 | Problem | The message contains |
 |---|---|

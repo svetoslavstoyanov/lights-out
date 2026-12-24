@@ -54,12 +54,12 @@ Tests of commands and tooling live in `tests/e2e/tooling/`, tests of pages in `t
 
 > No design task: this story has no new screen. Write these tests before the code and confirm that they fail because the commands are missing.
 
-- [ ] T011 [QA] [US1] Give every clone from `tests/e2e/support/clone.ts` its own free `INSTANCE_PORT_BASE` between 10000 and 19990, then test US1-AS1 (install and start from a temporary clone, start again in under 60 seconds) and US1-AS2 (a changed page and a changed API answer appear without a restart) in `tests/e2e/tooling/us1-start.spec.ts`
-- [ ] T012 [QA] [US1] Test US1-AS3 and the port edge case against every row of "When something is wrong" in `contracts/configuration.md`, including that no setting's value is printed, in `tests/e2e/tooling/us1-messages.spec.ts`
-- [ ] T013 [QA] [US1] Test US1-AS4 in `tests/e2e/tooling/us1-database.spec.ts`: a hand-made table survives stop and start, `db:reset --yes` removes it, and a refused question changes nothing
-- [ ] T014 [QA] [US1] Test FR-012 in `tests/e2e/tooling/us1-mail.spec.ts`: a message sent to `SMTP_PORT` with Node built-ins arrives in the Mailpit from `compose.yaml`, which has no onward delivery configured
-- [ ] T015 [QA] [US1] Test FR-007 in `tests/e2e/tooling/us1-product.spec.ts`: a changed `PRODUCT_NAME` appears on the base page, and no source, message or generated file in `apps/` and `packages/` contains the text `Lights Out`, `lights-out.party` or the support address
-- [ ] T016 [QA] [US1] Test US5-AS5 and FR-022 in `tests/e2e/tooling/us5-worktrees.spec.ts`, before the code for separate copies: two worktrees install, start and run a browser test at the same time, and resetting one database leaves the other unchanged, also between two plain clones
+- [X] T011 [QA] [US1] Give every clone from `tests/e2e/support/clone.ts` its own free `INSTANCE_PORT_BASE` between 10000 and 19990, then test US1-AS1 (install and start from a temporary clone, start again in under 60 seconds) and US1-AS2 (a changed page and a changed API answer appear without a restart) in `tests/e2e/tooling/us1-start.spec.ts`
+- [X] T012 [QA] [US1] Test US1-AS3 and the port edge case against every row of "When something is wrong" in `contracts/configuration.md`, including that no setting's value is printed, in `tests/e2e/tooling/us1-messages.spec.ts`
+- [X] T013 [QA] [US1] Test US1-AS4 in `tests/e2e/tooling/us1-database.spec.ts`: a hand-made table survives stop and start, `db:reset --yes` removes it, and a refused question changes nothing
+- [X] T014 [QA] [US1] Test FR-012 in `tests/e2e/tooling/us1-mail.spec.ts`: a message sent to `SMTP_PORT` with Node built-ins arrives in the Mailpit from `compose.yaml`, which has no onward delivery configured
+- [X] T015 [QA] [US1] Test FR-007 in `tests/e2e/tooling/us1-product.spec.ts`: a changed `PRODUCT_NAME` appears on the base page, and no source, message or generated file in `apps/` and `packages/` contains the text `Lights Out`, `lights-out.party` or the support address
+- [X] T016 [QA] [US1] Test US5-AS5 and FR-022 in `tests/e2e/tooling/us5-worktrees.spec.ts`, before the code for separate copies: two worktrees install, start and run a browser test at the same time, and resetting one database leaves the other unchanged, also between two plain clones
 
 ### Build for User Story 1
 
@@ -72,7 +72,7 @@ Tests of commands and tooling live in `tests/e2e/tooling/`, tests of pages in `t
 - [ ] T023 [DEV] [US1] Bind and check the API's settings at startup in `apps/api/src/LightsOut.Api/Settings/`, skipping required settings while the OpenAPI file is built, with unit tests for both cases
 - [ ] T024 [DEV] [US1] Declare the web app's settings with Zod rules in `apps/web/src/env.ts`, and show the configured product name on the base page through `apps/web/messages/en.json`
 - [ ] T025 [DEV] [US1] Write `scripts/start.ts` and the `start` and `stop` commands: check tools, settings and ports, start Compose, apply migrations, then run `dotnet watch` and Vite with `/api` forwarded; Ctrl+C stops both apps on every system
-- [ ] T026 [DEV] [US1] Add a `--test` mode to `scripts/start.ts` that runs production builds on the `TEST_*` ports with its own Compose project, plus a second web server on `TEST_OFFLINE_WEB_PORT` whose API address has nothing listening and whose `ENABLE_TEST_LANGUAGE` is false; `test:e2e` starts this mode when `browser` or `outage` tests are chosen, passes the ports from `.instance.env` to Playwright and stops it afterwards; `/status` answers 200 once it is ready
+- [ ] T026 [DEV] [US1] Add a `--test` mode to `scripts/start.ts` that runs production builds on the `TEST_*` ports with its own Compose project, plus a second web server on `TEST_OFFLINE_WEB_PORT` whose API address has nothing listening and whose `ENABLE_TEST_LANGUAGE` is false; `test:e2e` starts this mode when `browser` or `outage` tests are chosen, passes the ports from `.instance.env` to Playwright and stops it afterwards; it is ready when `/` answers 200, because `/status` arrives only with T043
 - [ ] T027 [DEV] [US1] Write the tools, setup and command sections of `README.md`, and fill in the finished commands in `CLAUDE.md`
 
 ### Check User Story 1

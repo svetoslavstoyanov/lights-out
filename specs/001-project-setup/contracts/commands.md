@@ -29,5 +29,5 @@ All commands run from the repository root and are the same on Windows, macOS and
 - **All checks** runs every check from the pull request except `platforms` and `release-source`, which exist only there. Independent parts run at the same time. It shows every failure, not only the first.
 - **Fast checks** covers formatting, linting, types and unit tests. It needs no Docker. The `Stop` hook uses it.
 - **Generate** updates the OpenAPI file, API client, design token CSS and test language. The same input always gives the same files.
-- **Reset** deletes only this checkout's development database. It names the database and asks first. `--yes` skips the question.
+- **Reset** deletes only this checkout's development database. It names the database and asks first. Only `y` or `yes` confirms, and the answer may be piped. `--yes` skips the question. It also works while the project runs.
 - No command stops or changes another checkout.
