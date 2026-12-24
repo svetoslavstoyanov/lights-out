@@ -1,5 +1,6 @@
 import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
+import { expectNoAccessibilityViolations } from "../support/accessibility.ts";
 import { repositoryRoot } from "../support/commands.ts";
 import { containers, docker, instanceSetting, readSetting } from "../support/instance.ts";
 import {
@@ -84,3 +85,17 @@ test("US2-AS2 a stopped database is shown after a refresh, and the rest of the p
     await expectState(page, "working");
   });
 });
+
+for (const mode of ["light", "dark"] as const) {
+  test(`SC-006 the status page with a stopped database has no accessibility errors in ${mode} mode`, async ({
+    page,
+  }) => {
+    test.setTimeout(3 * 60_000);
+    await page.emulateMedia({ colorScheme: mode });
+    await withStoppedDatabase(page, async () => {
+      await refresh(page, messages.databaseDown.title);
+      await expectState(page, "databaseDown");
+      await expectNoAccessibilityViolations(page);
+    });
+  });
+}
