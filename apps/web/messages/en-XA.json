@@ -1,4 +1,22 @@
 {
   "$schema": "https://inlang.com/schema/inlang-message-format",
-  "home_title": "Ŵééĺćööméé ţöö {productName}"
+  "home_title": "Ŵééĺćööméé ţöö {productName}",
+  "status_page_title": "Šţááţúúš - {productName}",
+  "status_title": "{productName} šţááţúúš",
+  "status_intro": "{productName} úúšééš ááń ÁáPÍí ţöö ááńšŵééŕ ŕééqúúééšţš ááńď áá ďááţáábáášéé ţöö šţööŕéé ďááţáá. Ţĥííš pááĝéé šĥööŵš ŵĥééţĥééŕ bööţĥ ŵööŕķ.",
+  "status_current_state": "Ćúúŕŕééńţ šţááţéé",
+  "status_api": "ÁáPÍí",
+  "status_database": "Ďááţáábáášéé",
+  "status_state_working": "Ŵööŕķííńĝ",
+  "status_state_unavailable": "Úúńáávááííĺáábĺéé",
+  "status_state_unknown": "Úúńķńööŵń",
+  "status_database_down_title": "Ţĥéé ďááţáábáášéé ćááńńööţ béé ŕééááćĥééď",
+  "status_database_down_text": "Ţĥéé ÁáPÍí ŵööŕķš, búúţ ţĥéé ďááţáábáášéé ďööééš ńööţ ááńšŵééŕ. Ţŕý ááĝááííń ííń áá möömééńţ.",
+  "status_service_unavailable_title": "Ţĥéé šééŕvííćéé ííš úúńáávááííĺáábĺéé",
+  "status_service_unavailable_text": "Ţĥéé ÁáPÍí ćááńńööţ béé úúšééď ŕííĝĥţ ńööŵ, šöö ţĥéé šţááţéé ööf ţĥéé ďááţáábáášéé ííš úúńķńööŵń. Ţŕý ááĝááííń ííń áá möömééńţ.",
+  "status_version": "Vééŕšííööń",
+  "status_last_checked": "Ĺáášţ ćĥééćķééď",
+  "status_refresh": "Ŕééfŕééšĥ šţááţúúš",
+  "status_refreshing": "Ćĥééćķííńĝ…",
+  "status_announce_working": "Éévééŕýţĥííńĝ ííš ŵööŕķííńĝ"
 }
