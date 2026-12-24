@@ -27,8 +27,12 @@ Later features add their own codes. Another status without its own code uses `re
 ## Rules
 
 - Codes are lower case with underscores. Once released, a code is never renamed or given a new meaning.
-- There is no `title`, `detail`, exception text or stack trace, in any environment.
-- Field names match the JSON request. Field codes come from the server's request models.
+- There is no exception text or stack trace, in any environment.
+- An answer has only the fields shown above. The standard `type`, `title`, `detail` and `instance` are removed.
+- Field names match the JSON request, also when a property has another name there. A field inside another is written `parent.child`, and one in a list `items[0].child`.
+- Field codes come from the server's request models: each rule names its code as its error message, such as `[MinLength(3, ErrorMessage = "too_short")]`, and .NET's own validation checks them. A rule without a code sends `invalid`, never .NET's text.
+- A value of the wrong JSON type cannot be read, so it is `bad_request`, not `validation_failed`.
+- `method_not_allowed` keeps the `Allow` header, as HTTP requires.
 - The web app has a translated message for every code, and a general one for codes it does not know. The trace ID may be shown as a reference.
 
 ## In the API client

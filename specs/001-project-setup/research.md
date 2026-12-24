@@ -62,7 +62,7 @@ Versions were read from the npm, NuGet, Node.js, Docker Hub and GitHub registrie
 ## 8. From API model to web app
 
 - **Decision**: Minimal API endpoints with typed results. The build writes `apps/api/openapi/v1.json`, and Hey API creates types, Zod rules and functions using its Fetch client. Responses are validated with the generated rules. All generated files are committed.
-- **Rationale**: This is the framework's own OpenAPI support. A renamed field changes the types, so the web app stops compiling. `generate` runs again in CI, and `git diff --exit-code` shows anything outdated.
+- **Rationale**: This is the framework's own OpenAPI support. A renamed field changes the types, so the web app stops compiling. `generate` runs again in CI, and any change in the generated files, including a new file that was never committed, fails the check.
 - **Alternatives considered**: Swashbuckle and NSwag add a dependency for something built in. Asking a running API for the file makes generation slower and depend on a database.
 - **Detail**: The build starts the app's entry point with a mock server. Startup recognises this by the entry assembly's name and skips checks of required settings. The document must hold nothing that changes between machines, such as a server address. Its title is the neutral "Game API", because the product name is a setting.
 - **Sources**: [Generate OpenAPI documents](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/openapi/aspnetcore-openapi?view=aspnetcore-10.0), [Hey API SDK](https://heyapi.dev/docs/openapi/typescript/plugins/sdk), [Zod](https://heyapi.dev/docs/openapi/typescript/plugins/zod/v4), [Fetch client](https://heyapi.dev/docs/openapi/typescript/clients/fetch)

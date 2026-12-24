@@ -160,7 +160,7 @@ Tests of commands and tooling live in `tests/e2e/tooling/`, tests of pages in `t
 - [X] T089 [QA] [US3] Make `andRestore` in `tests/e2e/support/verify.ts` work when no branch is checked out, as in GitHub's pull request jobs, and prove it with the tooling tests in such a checkout
 - [X] T090 [QA] [US3] Remove the temporary clones and stop their containers when the browser or tooling tests are ended with Ctrl+C, in `tests/e2e/support/`
 - [X] T091 [DEV] [US3] Give the browser and tooling tests the 30 seconds of `scripts/verify.ts` to clean up after Ctrl+C instead of 3, in `scripts/test-e2e.ts`
-- [ ] T092 [QA] [US3] Make the test that every tooling test runs once independent of the number of helper tests, in `tests/e2e/tooling/`; today a sixteenth helper test breaks it
+- [X] T092 [QA] [US3] Make the test that every tooling test runs once independent of the number of helper tests, in `tests/e2e/tooling/`; today a sixteenth helper test breaks it
 - [ ] T052 [DEV] [US3] Once a person agrees to push, open the feature's draft pull request into `develop` and fix `.github/workflows/checks.yml` until every job passes and the run takes under 10 minutes
 - [ ] T053 [DEV] [US3] After every job has passed once, add the jobs as required checks and require up-to-date branches in the GitHub ruleset "protect main and develop"; a person confirms the change first, and the final rules are recorded in `docs/decisions/0003-merge-rules.md`
 
@@ -182,19 +182,20 @@ Tests of commands and tooling live in `tests/e2e/tooling/`, tests of pages in `t
 
 > No design task: this story has no new screen.
 
-- [ ] T055 [QA] [US4] Test US4-AS2 in `tests/e2e/tooling/us4-outdated.spec.ts`: outdated generated code fails `verify:generated`, and the message contains `vp run generate`
-- [ ] T056 [QA] [US4] Test US4-AS3 against `contracts/errors.md` in `apps/api/tests/LightsOut.Api.AcceptanceTests/ErrorTests.cs`: unknown address, wrong method, unreadable body, invalid fields and an unexpected failure, using endpoints that exist only in the test host
+- [X] T055 [QA] [US4] Test US4-AS2 in `tests/e2e/tooling/us4-outdated.spec.ts`: outdated generated code fails `verify:generated`, and the message contains `vp run generate`
+- [X] T056 [QA] [US4] Test US4-AS3 against `contracts/errors.md` in `apps/api/tests/LightsOut.Api.AcceptanceTests/ErrorTests.cs`: unknown address, wrong method, unreadable body, invalid fields and an unexpected failure, using endpoints that exist only in the test host
 
 ### Build for User Story 4
 
 - [ ] T057 [DEV] [US4] Build the shared error format in `apps/api/src/LightsOut.Api/Errors/` with the fields `API error.status`, `API error.code`, `API error.traceId` and `API error.errors` as defined in `data-model.md`; integration tests prove that no `title`, `detail` or exception text is sent in any environment
 - [ ] T058 [DEV] [US4] Declare the error answer on the status endpoint in `apps/api/src/LightsOut.Api/Status/`, and add a test in `apps/api/tests/LightsOut.Api.Tests/` that every endpoint declares its error answers; run `vp run generate`
 - [ ] T059 [DEV] [P] [US4] Turn every failure into the one error type from `contracts/errors.md` in `packages/api-client/src/errors.ts`, with unit tests for each row of its last table; a success answer without content, which the generated client passes on unchecked, is a failure too
-- [ ] T060 [DEV] [P] [US4] Fail `verify:generated` on any difference and name the command to run, in `scripts/verify.ts`; it then writes into folders that `web` reads, so `verify` may no longer run these two at the same time
+- [ ] T060 [DEV] [P] [US4] Fail `verify:generated` on any difference, including a generated file that was never committed, and name the command to run, in `scripts/verify.ts`; it then writes into folders that `web` reads, so `verify` may no longer run these two at the same time
 - [ ] T061 [DEV] [US4] Add a translated message for every error code and a general one in `apps/web/src/lib/errors.ts` and `apps/web/messages/en.json`; a unit test fails when a code has no message
 
 ### Check User Story 4
 
+- [ ] T093 [QA] [US4] Extend `tests/e2e/tooling/us4-outdated.spec.ts` to outdated design values, an outdated test language and a generated file that was never committed; test the added rules of `contracts/errors.md` in `ErrorTests.cs`
 - [ ] T062 [QA] [US4] Run all tests and quickstart.md section 6; turn each bug into a failing test in `tests/e2e/tooling/`
 
 **Checkpoint**: The API and web app cannot drift apart unnoticed
