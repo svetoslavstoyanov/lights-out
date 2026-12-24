@@ -267,11 +267,12 @@ Agents, skills and tools already exist: Chrome DevTools and Penpot in `.mcp.json
 
 Both hooks are Node scripts in `.claude/hooks/` that read Claude Code's JSON from standard input ([documentation](https://code.claude.com/docs/en/hooks)):
 
-- **`format-file.ts`** runs after an edited or written file (`tool_input.file_path`) and formats only that file, with the project's own formatters. Files outside the project, generated files, files that Git ignores and unknown types stay as they are. It never blocks: a file that cannot be formatted, for example because it is half written, ends with exit code 0. The worktrees of agents in `.claude/worktrees/` belong to the project too, although Git ignores that folder: a file there is formatted with the settings of its own worktree.
+- **`format-file.ts`** runs after an edited or written file (`tool_input.file_path`) and formats only that file, with the project's own formatters. Files outside the project, generated files, files that Git ignores and unknown types stay as they are. It never blocks: a file that cannot be formatted, for example because it is half written, ends with exit code 0. All worktrees of this repository belong to the project too, also those of agents in `.claude/worktrees/`, although Git ignores that folder: a file there is formatted with the settings of its own worktree.
 - **`fast-checks.ts`** runs when the main session wants to finish. It runs `vp run verify:fast`. When that fails, it ends with exit code 2 and the end of the output on standard error, so Claude continues and can fix it.
   - With `stop_hook_active`, it ends with 0 at once, so it can never cause an endless loop.
   - While another agent of the session still works (`background_tasks` has an entry of type `subagent`, `teammate` or `workflow`), it ends with 0 at once, because the work is not finished and the agent uses the same folders.
   - When no file's content changed since the checks last passed, it ends with 0 at once. Committing what passed is therefore no change. What it remembers is not in Git.
+  - Without installed packages, or after 285 seconds, it gives up with exit code 1, which lets the session finish and shows why.
   - It checks the folder the session started in. Agents in worktrees run the checks themselves before they commit.
 
 ## Dependencies

@@ -218,9 +218,9 @@ Tests of commands and tooling live in `tests/e2e/tooling/`, tests of pages in `t
 
 ### Build for User Story 5
 
-- [ ] T065 [DEV] [US5] Write the hooks `.claude/hooks/format-file.ts` and `.claude/hooks/fast-checks.ts`, and add them with a deny rule for `packages/api-client/src/generated/` to `.claude/settings.json`; a person approves the settings change
-- [ ] T066 [DEV] [US5] Complete the command table and remove the outdated Feature 001 notes in `CLAUDE.md`
-- [ ] T067 [DEV] [US5] Explain Spec Kit, the agents and parallel worktrees with the real commands in `README.md`
+- [X] T065 [DEV] [US5] Write the hooks `.claude/hooks/format-file.ts` and `.claude/hooks/fast-checks.ts`, and add them with a deny rule for `packages/api-client/src/generated/` to `.claude/settings.json`; a person approves the settings change
+- [X] T066 [DEV] [US5] Complete the command table and remove the outdated Feature 001 notes in `CLAUDE.md`
+- [X] T067 [DEV] [US5] Explain Spec Kit, the agents and parallel worktrees with the real commands in `README.md`
 
 ### Check User Story 5
 
