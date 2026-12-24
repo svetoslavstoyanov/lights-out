@@ -39,6 +39,8 @@ export interface CommandOptions {
 export interface Program {
   /** Everything it printed so far, both streams, without colours. */
   output(): string;
+  /** Only what it printed on standard error, without colours. */
+  errors(): string;
   running(): boolean;
   /** Settles when the program has ended, with its exit code. */
   ended: Promise<number | null>;
@@ -126,9 +128,11 @@ export function start(
   });
 
   let output = "";
+  let errors = "";
   for (const stream of [child.stdout, child.stderr]) {
     stream.on("data", (chunk) => (output = (output + chunk).slice(-200_000)));
   }
+  child.stderr.on("data", (chunk) => (errors = (errors + chunk).slice(-200_000)));
   child.stdin.on("error", () => {});
   child.stdin.end(input ?? "");
 
@@ -178,6 +182,7 @@ export function start(
 
   return {
     output: () => stripVTControlCharacters(output),
+    errors: () => stripVTControlCharacters(errors),
     running: () => !over,
     ended,
     interrupt,
