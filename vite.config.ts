@@ -3,8 +3,8 @@ import { defineConfig } from "vite-plus";
 export default defineConfig({
   fmt: {
     svelte: true,
-    // Documents and agent files are written by hand and by other tools.
-    ignorePatterns: ["**/*.md", ".claude/**", ".specify/**", "specs/**"],
+    // Documents and agent files are written by hand, lock files by NuGet.
+    ignorePatterns: ["**/*.md", "**/packages.lock.json", ".claude/**", ".specify/**", "specs/**"],
   },
   lint: {
     ignorePatterns: [".claude/**", ".specify/**"],

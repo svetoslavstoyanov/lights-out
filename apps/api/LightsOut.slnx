@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/LightsOut.Api/LightsOut.Api.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/LightsOut.Api.AcceptanceTests/LightsOut.Api.AcceptanceTests.csproj" />
+    <Project Path="tests/LightsOut.Api.Tests/LightsOut.Api.Tests.csproj" />
+  </Folder>
+</Solution>
