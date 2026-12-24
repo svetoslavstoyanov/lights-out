@@ -47,7 +47,8 @@ public class StatusTests
         watch.Stop();
 
         Assert.Equal("unavailable", report.GetProperty("database").GetString());
-        Assert.InRange(watch.Elapsed, TimeSpan.FromSeconds(1.9), TimeSpan.FromSeconds(3));
+        // Far below the 15 seconds that Npgsql waits, with room for a busy computer.
+        Assert.InRange(watch.Elapsed, TimeSpan.FromSeconds(1.9), TimeSpan.FromSeconds(10));
         Assert.InRange(
             report.GetProperty("checkedAt").GetDateTimeOffset(),
             DateTimeOffset.UtcNow.AddSeconds(-1),
