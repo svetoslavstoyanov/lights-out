@@ -1,0 +1,54 @@
+using System.Diagnostics;
+using System.Net;
+using System.Net.Http.Json;
+using System.Net.Sockets;
+using System.Text.Json;
+
+namespace LightsOut.Api.Tests.Status;
+
+public class StatusTests
+{
+    private static CancellationToken Cancel => TestContext.Current.CancellationToken;
+
+    private static async Task<JsonElement> GetReportAsync(HttpClient client) =>
+        await client.GetFromJsonAsync<JsonElement>(new Uri("/api/v1/status", UriKind.Relative), Cancel);
+
+    [Fact]
+    public async Task AStoppedDatabaseIsUnavailableAndOnlyTheLogSaysWhy()
+    {
+        await using var api = new TestApi();
+        using var client = api.CreateClient();
+
+        var report = await GetReportAsync(client);
+
+        Assert.Equal("ok", report.GetProperty("api").GetString());
+        Assert.Equal("unavailable", report.GetProperty("database").GetString());
+        Assert.Equal("1.2.3", report.GetProperty("version").GetString());
+        var reason = Assert.Single(api.Logs.Lines, line => line.StartsWith("Warning", StringComparison.Ordinal));
+        Assert.Contains("127.0.0.1:1", reason, StringComparison.Ordinal);
+        Assert.All(
+            api.Logs.Lines,
+            line => Assert.DoesNotContain(TestApi.DatabasePassword, line, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task ASlowDatabaseIsUnavailableAfter2Seconds()
+    {
+        // The system accepts connections for it, and nothing ever answers.
+        using var database = new TcpListener(IPAddress.Loopback, 0);
+        database.Start();
+        await using var api = new TestApi(((IPEndPoint)database.LocalEndpoint).Port);
+        using var client = api.CreateClient();
+
+        var watch = Stopwatch.StartNew();
+        var report = await GetReportAsync(client);
+        watch.Stop();
+
+        Assert.Equal("unavailable", report.GetProperty("database").GetString());
+        Assert.InRange(watch.Elapsed, TimeSpan.FromSeconds(1.9), TimeSpan.FromSeconds(3));
+        Assert.InRange(
+            report.GetProperty("checkedAt").GetDateTimeOffset(),
+            DateTimeOffset.UtcNow.AddSeconds(-1),
+            DateTimeOffset.UtcNow);
+    }
+}
