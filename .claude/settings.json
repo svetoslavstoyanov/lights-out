@@ -13,7 +13,8 @@
       "Bash(git push * main:main)",
       "Bash(git push * develop)",
       "Bash(git push * HEAD:develop)",
-      "Bash(git push * develop:develop)"
+      "Bash(git push * develop:develop)",
+      "Edit(/packages/api-client/src/generated/**)"
     ],
     "ask": [
       "Edit(.specify/memory/constitution.md)",
@@ -59,6 +60,29 @@
           {
             "type": "command",
             "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/block-commit-on-main.sh\""
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/format-file.ts\"",
+            "timeout": 60
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/fast-checks.ts\"",
+            "timeout": 300
           }
         ]
       }
