@@ -30,12 +30,18 @@ flowchart LR
   C -->|human merges| M[develop]
 ```
 
-1. `/speckit-specify` writes the spec, and a person approves it.
-2. `/speckit-plan` writes the plan, and `/speckit-tasks` splits it into tasks.
-3. For each user story: design in Penpot, then automated acceptance tests that fail, then the build, then a QA check. Tests are never optional.
-4. `/speckit-implement` gives each task to the agent that owns it.
-5. QA runs every test and checks the app in a browser, and the code reviewer reviews the change. Problems go back to the owner as new tasks.
-6. A person reads the pull request and merges it.
+[Spec Kit](https://github.com/github/spec-kit) gives Claude Code one command for each step. Start `claude` in this folder and type them in this order. Each one writes files in `specs/<feature>/`, and the next one reads them.
+
+| Step | Type in Claude Code | Result |
+|---|---|---|
+| 1 | `/speckit-specify <what the player gets, and why>` | `spec.md`. A person approves it. |
+| 2 | `/speckit-plan` | `plan.md`, with the research, data model and contracts |
+| 3 | `/speckit-tasks` | `tasks.md`, where each task names the agent that does it |
+| 4 | `/speckit-implement` | The tests and the code, built task by task |
+
+For each user story, the work has the same order: design in Penpot, acceptance tests that fail, the build, and a QA check.
+
+After step 4, QA runs every test and checks the app in a browser, and the code reviewer reads the change. Problems go back to the owner as new tasks. Then a person reads the pull request and merges it.
 
 ## Agents
 
@@ -47,6 +53,10 @@ Each task in `tasks.md` names its owner. The agents are defined in [`.claude/age
 | `designer` | `[DESIGN]` | Penpot designs, design tokens, components, page layouts and 3D visuals |
 | `qa` | `[QA]` | Acceptance, browser and accessibility tests before the code, then full test runs and bug reports |
 | `code-reviewer` | — | Reviews finished work for quality, security, performance and simplicity, without editing files |
+
+In `/speckit-implement`, the main session gives each task to its agent. You can also ask for one task yourself: "Use the developer agent for T073 in `specs/001-project-setup/tasks.md`."
+
+Two hooks in [`.claude/settings.json`](.claude/settings.json) help every session. One formats each file that Claude edits. The other runs `vp run verify:fast` before Claude finishes. When a check fails, Claude continues and fixes it.
 
 The agents use selected skills from [Addy Osmani's agent-skills](https://github.com/addyosmani/agent-skills), copied into `.claude/skills`.
 
@@ -101,6 +111,33 @@ PostgreSQL keeps the login it was first started with. After a change of `POSTGRE
 
 - Put the old login back in `.env`.
 - Run `vp run db:reset`. It makes a new database with the new login and **deletes the data**. It asks first.
+
+### Several copies at once
+
+A [Git worktree](https://git-scm.com/docs/git-worktree) is a second folder of the same repository, with its own branch. Each worktree has its own ports and its own database, so several copies can run and test at the same time.
+
+**Agents** make their worktrees themselves. Tasks marked `[P]` in `tasks.md` do not depend on each other, so Claude Code starts one agent for each of them, in `.claude/worktrees/`. Each agent installs everything there, does its task and commits. The main session merges the branch and removes the worktree.
+
+**You** can work in a second copy too. This makes one next to this folder and starts it:
+
+```bash
+git worktree add ../lights-out-second -b try/second
+cd ../lights-out-second
+node scripts/setup.ts
+vp run start
+```
+
+Setup makes a new `.env` there. Your own changes to `.env` and your `.env.local` are not copied, so copy them yourself if you need them.
+
+When you no longer need the copy, stop it with Ctrl+C. Then stop its services and remove the folder:
+
+```bash
+vp run stop
+cd ../lights-out
+git worktree remove ../lights-out-second
+```
+
+The branch `try/second` stays, and so do the stopped containers and the data in Docker. Their names start with the `INSTANCE_NAME` in the copy's `.instance.env`. `git worktree list` shows every copy.
 
 ## Commands
 
