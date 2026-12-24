@@ -168,7 +168,7 @@ sequenceDiagram
 
 ### Status page
 
-The design is on the page **Status page** in the Penpot file `lights-out`. It shows every state at 1280 and 320 px in light and dark mode, and the refresh control. Light boards use the design tokens. Dark boards hold a copy of the dark colours, because Penpot shows one theme at a time.
+The design is on the page **Status page** in the Penpot file `lights-out`. It shows every state at 1280 and 320 px in light and dark mode, and the refresh control. Three light samples have text that is at least 40% longer: database down at 1280 px, and service unavailable and refreshing at 320 px. Light boards use the design tokens. Dark boards hold a copy of the dark colours, because Penpot shows one theme at a time.
 
 `{productName}` is the product name setting. The designs show it as "Lights Out". Example values are in *italics*.
 
