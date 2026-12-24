@@ -164,7 +164,8 @@ sequenceDiagram
 - The status page loads its data in `+page.server.ts`. The API's address is a private setting.
 - In development, Vite forwards the browser's `/api` requests to the API, so the browser sees one origin.
 - The web server starts a new W3C trace ID for each request, sends it to the API and writes it in its own log lines. An API error returns the same ID.
-- Logs are JSON lines with method, route, status, duration and trace ID. Headers, bodies and query strings are never logged.
+- Logs go to standard output as JSON, one line for each request, with the fields `method`, `route`, `status`, `durationMs` and `traceId`. The API may keep them inside the `State` object of .NET's own JSON format. The route is the pattern, such as `/status`, never the address with its values. Headers, bodies and query strings are never logged.
+- A chosen language is kept in Paraglide's cookie `PARAGLIDE_LOCALE`. A language that is not allowed is ignored, and the server removes the cookie.
 
 ### Status page
 
@@ -292,7 +293,6 @@ Not added yet: TanStack (002, with the first form), an email library (002, with 
 | The Vite+ check guide does not mention `.svelte` files | The first task tries `vp check` on one badly formatted and one faulty component. If formatting is missing, Prettier with its Svelte plugin formats only those files. |
 | Hey API is below 1.0 and may change between minor versions | The exact version is locked and its output is committed, so an update shows as a diff. |
 | Building the OpenAPI file runs the API's startup code | Checks of required settings are skipped in that mode. The build must work without a database. |
-| The browser tests' database keeps its data between runs | Harmless now, because nothing writes data. The plan of 002 must decide how each run starts clean. |
 | Hosted Windows and macOS runners cannot run this Linux container stack | CI proves setup, unit tests and builds there. Someone must run the quickstart once on each system before SC-007 is fully proven. |
 
 ## Complexity Tracking

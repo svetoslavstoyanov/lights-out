@@ -87,7 +87,7 @@ Tests of commands and tooling live in `tests/e2e/tooling/`, tests of pages in `t
 - [X] T082 [DEV] [US1] Treat a port that is taken on `::1` as in use during setup and start, in `scripts/instance.ts` with unit tests, so that `tests/e2e/tooling/us1-ports.spec.ts` passes
 - [X] T083 [DEV] [US1] Make `db:reset` replace the database storage, and name the settings, the file and both ways out when the database refuses the login, as in `contracts/configuration.md`, so that `tests/e2e/tooling/us1-login.spec.ts` passes; add the way out to `README.md`
 - [X] T084 [DEV] [US1] Stop quietly on Ctrl+C during the start checks in `scripts/start.ts`, so that `tests/e2e/tooling/us1-interrupt.spec.ts` passes
-- [ ] T085 [QA] [US1] Give the last test in `tests/e2e/tooling/us1-login.spec.ts` a way to leave the shared clone with its first login, and write failing tests for T086: browser tests after a changed login, and a `$` in `POSTGRES_PASSWORD` that no command prints
+- [X] T085 [QA] [US1] Give the last test in `tests/e2e/tooling/us1-login.spec.ts` a way to leave the shared clone with its first login, and write failing tests for T086: browser tests after a changed login, and a `$` in `POSTGRES_PASSWORD` that no command prints
 - [ ] T086 [DEV] [US1] Start the test mode with a new, empty database each time in `scripts/start.ts`, and stop Compose from reading `.env` by itself in `scripts/services.ts`, so that the tests from T085 pass
 
 **Checkpoint**: The project starts from a fresh copy, and agents can work in parallel worktrees
@@ -107,11 +107,11 @@ Tests of commands and tooling live in `tests/e2e/tooling/`, tests of pages in `t
 ### Acceptance tests for User Story 2 (REQUIRED)
 
 - [X] T030 [QA] [P] [US2] Test `GET /api/v1/status` against `contracts/openapi.yaml` in `apps/api/tests/LightsOut.Api.AcceptanceTests/StatusTests.cs`: working, database stopped (200, answered in under 3 seconds), `no-store`, and no connection details in the answer
-- [ ] T031 [QA] [US2] Test US2-AS1 and AS3 in `tests/e2e/browser/us2-status.spec.ts` (working with a version, and the page with no API) and US2-AS2 in `tests/e2e/outage/us2-database.spec.ts` (database stopped, refreshed, started again), using the names from the Penpot design
-- [ ] T032 [QA] [US2] Test SC-006 in both colour modes, and refreshing with only a keyboard, in `tests/e2e/browser/us2-accessibility.spec.ts`; check the state with a stopped database in `tests/e2e/outage/us2-database.spec.ts`
-- [ ] T033 [QA] [US2] Test FR-011 in `tests/e2e/browser/us2-language.spec.ts`: every text changes in `en-XA`, and the second web server, where `ENABLE_TEST_LANGUAGE` is false, refuses it
-- [ ] T034 [QA] [US2] Test FR-013 in `tests/e2e/browser/us2-logs.spec.ts`: one request has the same trace ID in the web and API logs, and a made-up password, token and cookie appear in neither
-- [ ] T035 [QA] [US2] Test US4-AS1 and SC-005 in `tests/e2e/tooling/us4-generate.spec.ts`, before the generator is built: after a renamed field, the generated types, rules and functions change and the type check fails; a second run changes nothing
+- [X] T031 [QA] [US2] Test US2-AS1 and AS3 in `tests/e2e/browser/us2-status.spec.ts` (working with a version, and the page with no API) and US2-AS2 in `tests/e2e/outage/us2-database.spec.ts` (database stopped, refreshed, started again), using the names from the Penpot design
+- [X] T032 [QA] [US2] Test SC-006 in both colour modes, and refreshing with only a keyboard, in `tests/e2e/browser/us2-accessibility.spec.ts`; check the state with a stopped database in `tests/e2e/outage/us2-database.spec.ts`
+- [X] T033 [QA] [US2] Test FR-011 in `tests/e2e/browser/us2-language.spec.ts`: every text changes in `en-XA`, and the second web server, where `ENABLE_TEST_LANGUAGE` is false, refuses it
+- [X] T034 [QA] [US2] Test FR-013 in `tests/e2e/browser/us2-logs.spec.ts`: one request has the same trace ID in the web and API logs, and a made-up password, token and cookie appear in neither
+- [X] T035 [QA] [US2] Test US4-AS1 and SC-005 in `tests/e2e/tooling/us4-generate.spec.ts`, before the generator is built: after a renamed field, the generated types, rules and functions change and the type check fails; a second run changes nothing
 
 ### Build for User Story 2
 
