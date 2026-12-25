@@ -99,7 +99,6 @@ The licence is that of the main program. An image also holds a small Linux syste
 
 - The packages come from the build's own list of files, also those that our packages bring, such as `devalue`. Packages in our style sheets come from their `@import` lines.
 - Tools that copy code into ours are named in `scripts/notices.ts`: Paraglide, Hey API, and Vite with Rolldown. Add a new one there.
-- It fails when a package has no licence text, or when it does not know where a piece of code comes from. `vp run verify:generated` fails when the file is outdated.
+- Some packages contain a few lines adapted from another project: Svelte from `is-promise`, and SvelteKit from `page.js`, both under MIT. The script finds the comments "Adapted from https://github.com/..." in their source and adds the text from `scripts/licences/<project>.txt`, a copy from that project's own repository. A project named in another way is not found.
+- It fails when a package has no licence text, when the text of an adapted project is missing, or when it does not know where a piece of code comes from. `vp run verify:generated` fails when the file is outdated.
 - No page loads the file, so it does not count towards the download limits.
-
-**Still open.** Svelte and SvelteKit contain a few lines adapted from `is-promise` and `page.js`, both under MIT. They name these projects only in comments of their source, so the file does not have their notices.

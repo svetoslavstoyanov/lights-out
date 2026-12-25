@@ -59,6 +59,23 @@ it("fails for a package without a licence text", () => {
   expect(() => notices("node_modules/silent/index.js")).toThrow(/silent .*has no licence text/);
 });
 
+it("has the licence of code that a package adapted from another project", () => {
+  install("", "zebra", {
+    LICENSE: "Copyright Zebra",
+    "a.js": "// Adapted from https://github.com/someone/tiny.js\n",
+    "b.js": "// adapted from https://github.com/someone/tiny.js/blob/main/index.js\n",
+  });
+  const modules = ["node_modules/zebra/a.js", "node_modules/zebra/b.js"];
+
+  expect(() => notices(...modules)).toThrow(/scripts\/licences\/tiny\.js\.txt/);
+
+  write("scripts/licences/tiny.js.txt", "Copyright Tiny\n");
+
+  const text = notices(...modules);
+  expect(text).toMatch(/\ntiny\.js, adapted in zebra 1\.2\.3 \(MIT\)\n=+\n\nCopyright Tiny\n/);
+  expect(text.match(/Copyright Tiny/g)).toHaveLength(1);
+});
+
 it("fails for code of an unknown tool", () => {
   expect(() => notices("\0other/helper.js")).toThrow(/other\/helper\.js/);
 });

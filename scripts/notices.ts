@@ -16,6 +16,9 @@ const copied = [
   },
 ];
 
+/** How a package names the project from which it adapted a few lines, in a comment. */
+const adapted = /adapted from https:\/\/github\.com\/(?:[\w.-]+\/)?([\w.-]+)/gi;
+
 /** Code that Vite adds by itself. Vite+ contains both tools, with their licences in its own. */
 const bundlers = ["vite", "rolldown"];
 const vite = "apps/web/node_modules/vite";
@@ -54,6 +57,12 @@ function describe(folder: string) {
 
 /** The licences of all packages with code or fonts in a build of these files. */
 export function makeNotices(project: string, modules: string[]): string {
+  const notices = new Map<string, string>();
+  const add = (title: string, licence: string) => {
+    if (!licence.trim()) throw new Error(`${title} has no licence text.`);
+    notices.set(title, licence.trim());
+  };
+
   const folders = new Set<string>();
   const tools = new Set<string>();
   for (const id of modules) {
@@ -67,18 +76,22 @@ export function makeNotices(project: string, modules: string[]): string {
     const path = relative(project, file).replaceAll("\\", "/");
     const [, folder] = /^(.*\bnode_modules\/(?:@[^/]+\/)?[^/]+)\//.exec(path) ?? [];
     const source = copied.find(({ files }) => path.startsWith(files));
-    if (folder) folders.add(join(project, folder));
-    else if (source) folders.add(join(project, source.tool));
+    if (folder) {
+      folders.add(join(project, folder));
+      const code = existsSync(file) ? read(file) : "";
+      for (const [, name] of code.matchAll(adapted)) {
+        const { title } = describe(join(project, folder));
+        const text = `scripts/licences/${name}.txt`;
+        if (!existsSync(join(project, text))) {
+          throw new Error(`${title} has code from ${name}. Put the licence of ${name} in ${text}.`);
+        }
+        add(`${name}, adapted in ${title}`, read(join(project, text)));
+      }
+    } else if (source) folders.add(join(project, source.tool));
     else if (path.endsWith(".css")) for (const one of findStylePackages(file)) folders.add(one);
   }
 
   const fonts = new Set<string>();
-  const notices = new Map<string, string>();
-  const add = (title: string, licence: string) => {
-    if (!licence.trim()) throw new Error(`${title} has no licence text.`);
-    notices.set(title, licence.trim());
-  };
-
   for (const folder of folders) {
     const { name, title, licence } = describe(folder);
     if (!name.startsWith("@fontsource")) {
