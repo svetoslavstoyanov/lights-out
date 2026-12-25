@@ -26,6 +26,10 @@
 - Q: When should a session end if the player did not select "Stay logged in" but leaves the browser open? → A: After 24 hours without activity.
 - Q: Which account security events should the system record, and for how long? → A: Sign-up, confirmation, login, failed login, lock, logout, password reset and reached limits, with time and IP address, for 90 days.
 
+### Session 2026-12-26
+
+- Q: Which characters may a password contain? → A: The letters A-Z and a-z, digits, spaces and the special characters of an English keyboard, such as `@`. Other letters, such as "é" or "ж", are refused, because devices can store the same letter in different ways and the right password could then fail.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Sign up by email (Priority: P1)
@@ -115,7 +119,7 @@ stateDiagram-v2
 **Sign-up and confirmation**
 
 - **FR-001**: Visitors MUST be able to sign up with an email address, password and display name.
-- **FR-002**: Passwords MUST have 12 to 128 characters and MUST NOT be on a list of common passwords. No rules about symbols or capital letters apply.
+- **FR-002**: Passwords MUST have 12 to 128 characters and MUST NOT be on a list of common passwords. They MUST contain only the letters A-Z in upper or lower case, digits, spaces and the special characters of an English keyboard, such as `@`. No kind of character is required.
 - **FR-003**: Display names MUST have 3 to 20 characters and be unique, ignoring upper and lower case. They MUST contain only the letters A-Z in upper or lower case, digits, and single hyphens or underscores between them. Spaces are not allowed.
 - **FR-004**: Email accounts MUST be confirmed before the first login. Confirming through a confirmation link MUST also need the account's password. Wrong passwords count as failed attempts under FR-009, and the lock also applies to confirming.
 - **FR-005**: Confirmation links MUST work once and expire after 24 hours. Unconfirmed accounts are deleted 7 days after the latest sign-up. A new sign-up with the same email address MUST replace the password, display name and terms acceptance of an unconfirmed account.

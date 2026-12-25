@@ -21,7 +21,7 @@ The format and rules are those of [001](../../001-project-setup/contracts/errors
 | `required` | All | Missing or empty |
 | `too_short`, `too_long` | `password`, `displayName`, `email` | Outside the allowed length |
 | `invalid_email` | `email` | Not an email address |
-| `invalid_characters` | `displayName` | Other characters than allowed, or a separator in the wrong place |
+| `invalid_characters` | `displayName`, a new `password` | Other characters than allowed, or in a display name a separator in the wrong place |
 | `taken` | `displayName` | Another account has it |
 | `too_common` | `password` | On the list of common passwords |
 | `must_accept` | `isAtLeast16` | Not true |
@@ -31,4 +31,4 @@ The format and rules are those of [001](../../001-project-setup/contracts/errors
 
 - `POST /accounts`, `/confirmation-emails` and `/password-reset-emails` never say whether an email address has an account. This also holds when a limit of emails for that address is reached: the answer stays 202.
 - `taken` never belongs to the visitor's own unconfirmed sign-up, so that signing up again with the same details works. This is the one accepted exception to the rule above (FR-011): someone who enters both the email address and the display name of an unconfirmed account can notice that it exists.
-- A login with a password that is too short is `invalid_credentials`, not `validation_failed`.
+- A login with a password that is too short or has other characters than allowed is `invalid_credentials`, not `validation_failed`. In the same way, confirming with one is `wrong_password`.

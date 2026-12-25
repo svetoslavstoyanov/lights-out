@@ -185,7 +185,7 @@ components:
       content: *error
   schemas:
     Email: { type: string, format: email, maxLength: 254 }
-    NewPassword: { type: string, minLength: 12, maxLength: 128 }
+    NewPassword: { type: string, minLength: 12, maxLength: 128, pattern: '^[ -~]+$' }
     SignUpRequest:
       type: object
       required: [email, password, displayName, language, isAtLeast16, termsVersion, privacyVersion]
