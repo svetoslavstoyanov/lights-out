@@ -246,10 +246,10 @@ Tests of commands and tooling live in `tests/e2e/tooling/`, tests of pages in `t
 
 ### Build for User Story 6
 
-- [ ] T071 [DESIGN] [P] [US6] Build the button, link, message and card with a test for each state in `packages/ui/src/`, and use them in the status components
+- [X] T071 [DESIGN] [P] [US6] Build the button, link, message and card with a test for each state in `packages/ui/src/`, and use them in the status components
 - [X] T073 [DEV] [P] [US6] Provide the product name, support address and version to the layout as public settings in `apps/web/src/routes/+layout.ts`, and give the error page the trace ID and the code of a lost connection in `apps/web/src/hooks.server.ts` and `apps/web/src/hooks.client.ts`, with unit tests in the same folders; try first that a lost connection then reaches the app's own error page
-- [ ] T072 [DESIGN] [US6] Build the base layout and error page in `apps/web/src/routes/+layout.svelte` and `apps/web/src/routes/+error.svelte`, following the system's colour mode, and add an own browser icon in `apps/web/static/`, with text in `apps/web/messages/en.json`
-- [ ] T074 [DEV] [US6] Add a check to `scripts/verify.ts` that finds colours written directly in `.svelte` files of `packages/ui/` and `apps/web/`, with a unit test
+- [ ] T072 [DESIGN] [P] [US6] Build the base layout and error page in `apps/web/src/routes/+layout.svelte` and `apps/web/src/routes/+error.svelte`, following the system's colour mode, and add an own browser icon in `apps/web/static/`, with text in `apps/web/messages/en.json`
+- [ ] T074 [DEV] [P] [US6] Add a check to `scripts/verify.ts` that finds colours written directly in `.svelte` files of `packages/ui/` and `apps/web/`, with a unit test
 
 ### Check User Story 6
 
@@ -266,7 +266,7 @@ Tests of commands and tooling live in `tests/e2e/tooling/`, tests of pages in `t
 - [X] T076 [DEV] [P] Move the limits and reference laptop from plan.md to `docs/performance.md`
 - [X] T077 [DEV] [P] Record the decisions on separate checkouts and TypeScript 6 in `docs/decisions/0001-checkout-settings.md` and `docs/decisions/0002-typescript-6.md`
 - [X] T078 [DEV] [P] Check the licence of every direct dependency and container, and record them in `docs/licences.md`; serve the licence texts of both fonts from the app, because they must be distributed with the fonts
-- [ ] T095 [DEV] Serve one file in `apps/web/static/licences/` with the copyright and licence of all code that the browser receives, such as Svelte, SvelteKit, Paraglide, Lucide and shadcn-svelte, with a test that finds a missing one; link to the licences from the footer
+- [ ] T095 [DEV] [P] Serve one file, `apps/web/static/licences/third-party.txt`, with the copyright and licence of all code that the browser receives, such as Svelte, SvelteKit, Paraglide, Lucide and shadcn-svelte, with a test that finds a missing one; T072 links to it from the footer
 - [ ] T079 [DEV] Make `spec.md`, `contracts/openapi.yaml` and the diagrams in `specs/001-project-setup/` match the finished code
 - [ ] T080 [QA] Do a full test run, go through all of `specs/001-project-setup/quickstart.md`, and measure page memory on the reference laptop; list which parts of SC-007 still need a person on Windows and macOS
 
@@ -311,7 +311,7 @@ flowchart LR
 | US3 | T049 and T050 |
 | US4 | T059 and T060 |
 | US5 | T063 and T064 |
-| US6 | T071 and T073 |
+| US6 | T071 and T073; then T072 and T074 |
 | Polish | T076, T077 and T078 |
 
 Example for US2, each agent in its own worktree:

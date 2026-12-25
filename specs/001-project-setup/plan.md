@@ -218,6 +218,7 @@ The design is on the page **Base page** in the Penpot file `lights-out`. It show
 |---|---|---|
 | `layout_skip` | Skip to content | Skip link |
 | `layout_support` | Questions or problems? | Footer, before the support address |
+| `layout_licences` | Licences | Footer, a link after the support address to `/licences/third-party.txt` |
 | `layout_version` | Version {version} | Footer |
 | `error_page_title` | {title} - {productName} | Browser title of an error page |
 | `error_page_not_found_title` | Page not found | `h1`, unknown page |
