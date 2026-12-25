@@ -63,6 +63,20 @@ async function open(page: Page, path: string): Promise<void> {
 }
 
 /**
+ * The text of the page without the reference. That is random, so it may hold the digits of a status
+ * by chance. Hidden text counts too, but not the content of scripts and styles.
+ */
+async function textWithoutReference(page: Page): Promise<string> {
+  const reference = await traceId(page).innerText();
+  const text = await page.locator("body").evaluate((body) => {
+    const copy = body.cloneNode(true) as HTMLElement;
+    for (const code of copy.querySelectorAll("script, style, noscript")) code.remove();
+    return copy.textContent!;
+  });
+  return text.replaceAll(reference, "").replace(/\s+/g, " ");
+}
+
+/**
  * A real error of the web server that is not an unknown page, without any code made for tests: the
  * browser sends a form to a page that takes none.
  */
@@ -332,7 +346,7 @@ test("US6-AS2 an unexpected error shows our page with a reference and no interna
   await expect(retryButton(page)).toBeVisible();
   await expect(homeLink(page)).toHaveAttribute("href", "/");
   await expect(page.getByRole("contentinfo")).toBeVisible();
-  await expect(page.locator("body")).not.toContainText(
+  expect(await textWithoutReference(page)).not.toMatch(
     /Method Not Allowed|Internal Error|form action|405/i,
   );
   await expect(page.locator("body")).toBeFocused();
