@@ -18,4 +18,5 @@ public sealed record StatusReport(
     ComponentState Api,
     ComponentState Database,
     [property: MinLength(1)] string Version,
-    DateTimeOffset CheckedAt);
+    DateTimeOffset CheckedAt,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Note = null);
