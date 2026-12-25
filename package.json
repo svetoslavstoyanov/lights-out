@@ -7,6 +7,7 @@
   "scripts": {
     "start": "node scripts/start.ts",
     "stop": "node scripts/services.ts",
+    "clean": "node scripts/clean.ts",
     "format": "vp fmt && cd apps/api && dotnet format",
     "test:unit": "vp test run",
     "test:api": "node scripts/test-api.ts",

@@ -162,6 +162,7 @@ All commands run from the repository root and are the same on Windows, macOS and
 | Database: add a change | `vp run db:add <Name>` |
 | Database: apply changes | `vp run db:apply` |
 | Database: delete everything and start again | `vp run db:reset` |
+| Empty `.tmp/`, the folder for temporary files | `vp run clean` |
 
 Run `vp run generate` after a change to an endpoint or model of the API, `packages/tokens/tokens.json` or `apps/web/messages/en.json`, or when the web app uses another package or version, and commit what it changes. Never edit the generated files by hand: `apps/api/openapi/v1.json`, `packages/api-client/src/generated/`, `packages/tokens/tokens.css`, `apps/web/messages/en-XA.json` and `apps/web/static/licences/third-party.txt`.
 
