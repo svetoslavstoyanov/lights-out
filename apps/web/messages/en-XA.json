@@ -43,5 +43,45 @@
   "error_request_failed": "Ţĥááţ ďííď ńööţ ŵööŕķ. Pĺééáášéé ţŕý ááĝááííń.",
   "error_service_unavailable": "Ŵéé ćááńńööţ béé ŕééááćĥééď ŕííĝĥţ ńööŵ. Pĺééáášéé ţŕý ááĝááííń ííń áá möömééńţ.",
   "error_unexpected_response": "Šöömééţĥííńĝ ŵééńţ ŵŕööńĝ ööń ţĥéé ŵááý ţöö ýööúú. Pĺééáášéé ţŕý ááĝááííń ííń áá möömééńţ.",
+  "error_invalid_credentials": "Ţĥéé éémááííĺ ááďďŕééšš ööŕ pááššŵööŕď ííš ŵŕööńĝ. Pĺééáášéé ţŕý ááĝááííń.",
+  "error_not_logged_in": "Pĺééáášéé ĺööĝ ííń fííŕšţ.",
+  "error_email_not_confirmed": "Pĺééáášéé ćööńfííŕm ýööúúŕ éémááííĺ ááďďŕééšš bééfööŕéé ýööúú ĺööĝ ííń.",
+  "error_login_locked": "Ţöööö mááńý ááţţéémpţš. Pĺééáášéé ŵááííţ 15 mííńúúţééš ööŕ ŕééšééţ ýööúúŕ pááššŵööŕď.",
+  "error_too_many_requests": "Ţöööö mááńý ááţţéémpţš. Pĺééáášéé ţŕý ááĝááííń ĺááţééŕ.",
+  "error_too_many_requests_minutes": [
+    {
+      "declarations": [
+        "input minutes",
+        "local minutesPlural = minutes: plural"
+      ],
+      "selectors": [
+        "minutesPlural"
+      ],
+      "match": {
+        "minutesPlural=one": "Ţöööö mááńý ááţţéémpţš. Pĺééáášéé ţŕý ááĝááííń ííń {minutes} mííńúúţéé.",
+        "minutesPlural=other": "Ţöööö mááńý ááţţéémpţš. Pĺééáášéé ţŕý ááĝááííń ííń {minutes} mííńúúţééš."
+      }
+    }
+  ],
+  "error_wrong_password": "Ţĥííš ííš ńööţ ţĥéé pááššŵööŕď ţĥááţ ýööúú ćĥööšéé ŵĥééń ýööúú šííĝńééď úúp.",
+  "error_link_unknown": "Ţĥííš ĺííńķ ďööééš ńööţ ŵööŕķ. Pĺééáášéé ćĥééćķ ţĥááţ ííţ ííš ćöömpĺééţéé.",
+  "error_link_used": "Ţĥííš ĺííńķ ĥááš ááĺŕééááďý bééééń úúšééď.",
+  "error_link_replaced": "Ţĥííš ĺííńķ ĥááš bééééń ŕéépĺááćééď. Pĺééáášéé úúšéé ţĥéé ööńéé ííń ööúúŕ ńééŵééšţ éémááííĺ.",
+  "error_link_expired": "Ţĥííš ĺííńķ ííš ţöööö ööĺď. Pĺééáášéé áášķ fööŕ áá ńééŵ ööńéé.",
+  "error_field_unknown": "Pĺééáášéé ćĥééćķ ţĥííš ááńď ćĥááńĝéé ííţ.",
+  "error_field_required": "Pĺééáášéé fííĺĺ ţĥííš ííń.",
+  "error_field_too_short": "Ţĥííš ííš ţöööö šĥööŕţ.",
+  "error_field_too_long": "Ţĥííš ííš ţöööö ĺööńĝ.",
+  "error_field_password_too_short": "Pĺééáášéé úúšéé ááţ ĺééáášţ 12 ćĥááŕááćţééŕš.",
+  "error_field_password_too_long": "Pĺééáášéé úúšéé ááţ mööšţ 128 ćĥááŕááćţééŕš.",
+  "error_field_password_invalid_characters": "Pĺééáášéé úúšéé ööńĺý ţĥéé ĺééţţééŕš áá-ž ááńď Áá-Ž, ďííĝííţš, špááćééš ááńď ţĥéé špééćííááĺ ćĥááŕááćţééŕš ööf ááń Ééńĝĺííšĥ ķééýbööááŕď, šúúćĥ ááš !@#.",
+  "error_field_display_name_too_short": "Pĺééáášéé úúšéé ááţ ĺééáášţ 3 ćĥááŕááćţééŕš.",
+  "error_field_display_name_too_long": "Pĺééáášéé úúšéé ááţ mööšţ 20 ćĥááŕááćţééŕš.",
+  "error_field_display_name_invalid_characters": "Pĺééáášéé úúšéé ööńĺý ţĥéé ĺééţţééŕš áá-ž ááńď Áá-Ž, ďííĝííţš, ááńď šííńĝĺéé ĥýpĥééńš (-) ööŕ úúńďééŕšćööŕééš (_) bééţŵééééń ţĥéém.",
+  "error_field_invalid_email": "Pĺééáášéé ééńţééŕ ááń éémááííĺ ááďďŕééšš, šúúćĥ ááš ńááméé@ééxáámpĺéé.ćööm.",
+  "error_field_taken": "Ţĥííš ďííšpĺááý ńááméé ííš ááĺŕééááďý ţááķééń. Pĺééáášéé ćĥööööšéé ááńööţĥééŕ ööńéé.",
+  "error_field_too_common": "Ţĥííš pááššŵööŕď ííš ţöööö ćöömmööń. Pĺééáášéé ćĥööööšéé ááńööţĥééŕ ööńéé.",
+  "error_field_must_accept": "Pĺééáášéé ćööńfííŕm ţĥááţ ýööúú ááŕéé ááţ ĺééáášţ 16 ýééááŕš ööĺď.",
+  "error_field_outdated": "Ţĥííš ďööćúúmééńţ ĥááš ćĥááńĝééď. Pĺééáášéé ŕééĺööááď ţĥéé pááĝéé ááńď ŕééááď ţĥéé ńééŵ vééŕšííööń.",
   "email_footer": "{productName}\n{productDomain}\nQúúééšţííööńš ööŕ pŕööbĺéémš? {supportEmail}"
 }

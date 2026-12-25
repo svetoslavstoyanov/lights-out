@@ -43,5 +43,40 @@
   "error_request_failed": "That did not work. Please try again.",
   "error_service_unavailable": "We cannot be reached right now. Please try again in a moment.",
   "error_unexpected_response": "Something went wrong on the way to you. Please try again in a moment.",
+  "error_invalid_credentials": "The email address or password is wrong. Please try again.",
+  "error_not_logged_in": "Please log in first.",
+  "error_email_not_confirmed": "Please confirm your email address before you log in.",
+  "error_login_locked": "Too many attempts. Please wait 15 minutes or reset your password.",
+  "error_too_many_requests": "Too many attempts. Please try again later.",
+  "error_too_many_requests_minutes": [
+    {
+      "declarations": ["input minutes", "local minutesPlural = minutes: plural"],
+      "selectors": ["minutesPlural"],
+      "match": {
+        "minutesPlural=one": "Too many attempts. Please try again in {minutes} minute.",
+        "minutesPlural=other": "Too many attempts. Please try again in {minutes} minutes."
+      }
+    }
+  ],
+  "error_wrong_password": "This is not the password that you chose when you signed up.",
+  "error_link_unknown": "This link does not work. Please check that it is complete.",
+  "error_link_used": "This link has already been used.",
+  "error_link_replaced": "This link has been replaced. Please use the one in our newest email.",
+  "error_link_expired": "This link is too old. Please ask for a new one.",
+  "error_field_unknown": "Please check this and change it.",
+  "error_field_required": "Please fill this in.",
+  "error_field_too_short": "This is too short.",
+  "error_field_too_long": "This is too long.",
+  "error_field_password_too_short": "Please use at least 12 characters.",
+  "error_field_password_too_long": "Please use at most 128 characters.",
+  "error_field_password_invalid_characters": "Please use only the letters a-z and A-Z, digits, spaces and the special characters of an English keyboard, such as !@#.",
+  "error_field_display_name_too_short": "Please use at least 3 characters.",
+  "error_field_display_name_too_long": "Please use at most 20 characters.",
+  "error_field_display_name_invalid_characters": "Please use only the letters a-z and A-Z, digits, and single hyphens (-) or underscores (_) between them.",
+  "error_field_invalid_email": "Please enter an email address, such as name@example.com.",
+  "error_field_taken": "This display name is already taken. Please choose another one.",
+  "error_field_too_common": "This password is too common. Please choose another one.",
+  "error_field_must_accept": "Please confirm that you are at least 16 years old.",
+  "error_field_outdated": "This document has changed. Please reload the page and read the new version.",
   "email_footer": "{productName}\n{productDomain}\nQuestions or problems? {supportEmail}"
 }
