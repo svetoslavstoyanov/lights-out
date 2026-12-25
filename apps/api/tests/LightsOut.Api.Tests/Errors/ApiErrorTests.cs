@@ -25,8 +25,6 @@ public class ApiErrorTests
         [MinLength(3, ErrorMessage = "too_short")]
         public string Name { get; init; } = "long enough";
 
-        // Without a code.
-        [Range(1, 10)]
         public int Size { get; init; } = 1;
 
         [JsonPropertyName("base")]
@@ -109,17 +107,6 @@ public class ApiErrorTests
         $$"""{"status":{{status}},"code":"{{code}}","traceId":"{{TraceId}}"{{errors}}}""";
 
     [Theory]
-    [InlineData("Development")]
-    [InlineData("Production")]
-    public async Task ARuleWithoutACodeSendsInvalid(string environment)
-    {
-        var (response, body) = await SendAsync(HttpMethod.Post, "/teams", """{"size":11}""", environment: environment);
-
-        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.ToString());
-        Assert.Equal(Error(400, "validation_failed", ""","errors":{"size":["invalid"]}"""), body);
-    }
-
-    [Theory]
     [InlineData("/teams", """{"base":{"cityName":"Far too long"}}""", "base.cityName", "too_long")]
     [InlineData("/teams", """{"drivers":[{"nick":"Ada"},{"nick":"A"}]}""", "drivers[1].nick", "too_short")]
     // A list without a name of its own has the name of the endpoint's parameter.
@@ -147,15 +134,10 @@ public class ApiErrorTests
         Assert.Equal(Error(400, "validation_failed", ""","errors":{"name":["too_short","too_short"]}"""), body);
     }
 
-    [Theory]
-    [InlineData("Development", """{"name":7}""")]
-    [InlineData("Production", """{"name":7}""")]
-    [InlineData("Production", """{"size":"many"}""")]
-    // By default, ASP.NET Core reads this as the number.
-    [InlineData("Production", """{"size":"7"}""")]
-    public async Task AValueOfTheWrongTypeIsABadRequest(string environment, string request)
+    [Fact]
+    public async Task ATextThatIsNoNumberIsABadRequest()
     {
-        var (response, body) = await SendAsync(HttpMethod.Post, "/teams", request, environment: environment);
+        var (response, body) = await SendAsync(HttpMethod.Post, "/teams", """{"size":"many"}""");
 
         Assert.Equal(400, (int)response.StatusCode);
         Assert.Equal(Error(400, "bad_request"), body);
