@@ -11,6 +11,7 @@ export const generatedPaths = [
   "packages/api-client/src/generated",
   "packages/tokens/tokens.css",
   "apps/web/messages/en-XA.json",
+  "apps/web/static/licences/third-party.txt",
 ];
 
 /** Hey API ends some lines as the system does, which is different on Windows. */
@@ -22,8 +23,8 @@ export function useUnixLineEndings(folder: string): void {
   }
 }
 
-const runNode = (file: string, cwd = root) =>
-  run(process.execPath, [file], { cwd, env: process.env });
+const runNode = (file: string, cwd = root, args: string[] = []) =>
+  run(process.execPath, [file, ...args], { cwd, env: process.env });
 
 if (import.meta.main) {
   await runCommand(async () => {
@@ -40,5 +41,9 @@ if (import.meta.main) {
 
     await runNode("packages/tokens/build.ts");
     await runNode("scripts/test-language.ts");
+
+    // Last, because the licences depend on what a build with the new files contains.
+    await runNode("node_modules/vite-plus/bin/vp", root, ["run", "@lights-out/web#build"]);
+    await runNode("scripts/notices.ts");
   });
 }

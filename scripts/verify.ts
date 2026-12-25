@@ -78,6 +78,7 @@ const parts: Record<string, (args: string[]) => Step[]> = {
     { name: "format", run: vp("fmt", "--check") },
     { name: "lint", run: vp("lint") },
     { name: "lint of Svelte files", run: node("node_modules/eslint/bin/eslint.js", ".") },
+    { name: "colours in components", run: node("scripts/colours.ts") },
     { name: "types of scripts and tests", run: node("node_modules/typescript/bin/tsc") },
     { name: "types of apps and packages", run: vp("run", "-r", "check") },
     { name: "unit tests", run: vp("run", "test:unit") },
@@ -192,8 +193,8 @@ async function runEverything(): Promise<void> {
   // `generated` runs before every part that uses its files. It writes them again and puts them back,
   // while `web` reads them. Each build of the API may update its description, so after `api` an
   // outdated one would not be found.
-  // No two parts at the same time use the same build folder: `web` builds the web app, `api` and
-  // `generated` build the API, and `browser` builds both and runs from those folders.
+  // No two parts at the same time use the same build folder: `generated` builds both apps, `web` the
+  // web app, `api` the API, and `browser` builds both and runs from those folders.
   // `browser` and `tooling` keep the whole computer busy, and their tests have time limits, so each
   // runs alone.
   await Promise.all([

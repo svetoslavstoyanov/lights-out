@@ -95,4 +95,11 @@ The licence is that of the main program. An image also holds a small Linux syste
 
 **Fonts.** The web app serves both texts at `/licences/exo-2.txt` and `/licences/sofia-sans.txt`. They are copies of the `LICENSE` files in the font packages, in `apps/web/static/licences/`. After an update of a font, a test fails if its copy is old. No page loads these files, so they do not count towards the download limits.
 
-**Still open.** The build removes the notices of the MIT and ISC code from the JavaScript that it sends to players. This affects Svelte, SvelteKit, Paraglide and Lucide, and small packages that they bring, such as `devalue`. The notice of shadcn-svelte is missing in the CSS too. Before the first deployment, the app should serve these notices as well.
+**Code.** The build removes the notices from the JavaScript and most of the CSS that it sends to players. The web app therefore serves them in one file at `/licences/third-party.txt`, which also says where the texts of the fonts are. `vp run generate` builds the web app and writes `apps/web/static/licences/third-party.txt` with `scripts/notices.ts`:
+
+- The packages come from the build's own list of files, also those that our packages bring, such as `devalue`. Packages in our style sheets come from their `@import` lines.
+- Tools that copy code into ours are named in `scripts/notices.ts`: Paraglide, Hey API, and Vite with Rolldown. Add a new one there.
+- It fails when a package has no licence text, or when it does not know where a piece of code comes from. `vp run verify:generated` fails when the file is outdated.
+- No page loads the file, so it does not count towards the download limits.
+
+**Still open.** Svelte and SvelteKit contain a few lines adapted from `is-promise` and `page.js`, both under MIT. They name these projects only in comments of their source, so the file does not have their notices.

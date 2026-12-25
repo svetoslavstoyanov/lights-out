@@ -158,12 +158,12 @@ All commands run from the repository root and are the same on Windows, macOS and
 | API tests, or one test | `vp run test:api`, `vp run test:api --test <name>` |
 | Tests of the app's pages, about one minute | `vp run test:e2e browser outage` |
 | All browser tests with the slow ones of the commands, or one file | `vp run test:e2e`, `vp run test:e2e <file>` |
-| Generate the API client, token CSS and test language | `vp run generate` |
+| Generate the API client, token CSS, test language and licence texts | `vp run generate` |
 | Database: add a change | `vp run db:add <Name>` |
 | Database: apply changes | `vp run db:apply` |
 | Database: delete everything and start again | `vp run db:reset` |
 
-Run `vp run generate` after a change to an endpoint or model of the API, `packages/tokens/tokens.json` or `apps/web/messages/en.json`, and commit what it changes. Never edit the generated files by hand: `apps/api/openapi/v1.json`, `packages/api-client/src/generated/`, `packages/tokens/tokens.css` and `apps/web/messages/en-XA.json`.
+Run `vp run generate` after a change to an endpoint or model of the API, `packages/tokens/tokens.json` or `apps/web/messages/en.json`, or when the web app uses another package or version, and commit what it changes. Never edit the generated files by hand: `apps/api/openapi/v1.json`, `packages/api-client/src/generated/`, `packages/tokens/tokens.css`, `apps/web/messages/en-XA.json` and `apps/web/static/licences/third-party.txt`.
 
 All checks, the API tests and the browser tests need Docker. The browser tests use their own copy of the app and its database, so they can run while you work.
 
