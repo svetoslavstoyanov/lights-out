@@ -1,14 +1,13 @@
 <script lang="ts">
-  import { refreshAll } from "$app/navigation";
   import { RefreshButton, StatusDetails, StatusMessage, StatusParts } from "@lights-out/ui/status";
   import { m } from "#lib/paraglide/messages.js";
+  import { live, refreshPage } from "#lib/refresh.svelte.ts";
   import type { PageProps } from "./$types";
 
   let { data }: PageProps = $props();
 
-  let busy = $state(false);
-  /** What screen readers say. Empty until the first refresh. */
-  let announcement = $state("");
+  const busy = $derived(live.refreshing);
+  const announcement = $derived(live.announcement);
 
   const stateLabels = {
     working: m.status_state_working(),
@@ -29,15 +28,9 @@
   const message = $derived(messages[data.state]);
 
   async function refresh() {
-    busy = true;
-    announcement = m.status_refreshing();
-    try {
-      await refreshAll();
-      // The page has the new result now. It is announced even when nothing changed.
-      announcement = message?.title ?? m.status_announce_working();
-    } finally {
-      busy = false;
-    }
+    if ((await refreshPage(m.status_refreshing())) !== "shown") return;
+    // The page has the new result now. It is announced even when nothing changed.
+    live.announcement = message?.title ?? m.status_announce_working();
   }
 </script>
 

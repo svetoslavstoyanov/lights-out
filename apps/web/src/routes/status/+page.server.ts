@@ -1,4 +1,5 @@
-import { API_INTERNAL_URL, APP_VERSION, PRODUCT_NAME } from "$app/env/private";
+import { API_INTERNAL_URL } from "$app/env/private";
+import { APP_VERSION } from "$app/env/public";
 import { createApiClient, getStatus, toResult } from "@lights-out/api-client";
 import type { PartState } from "@lights-out/ui/status";
 import { formatDateTime } from "#lib/dates.ts";
@@ -8,7 +9,6 @@ import type { PageServerLoadEvent } from "./$types";
 
 /** The three states in specs/001-project-setup/data-model.md, with what each says about the parts. */
 interface StatusPage {
-  productName: string;
   state: "working" | "databaseDown" | "serviceUnavailable";
   api: PartState;
   database: PartState;
@@ -35,7 +35,6 @@ export async function load({ locals, setHeaders }: PageServerLoadEvent): Promise
       JSON.stringify({ traceId, apiStatus: error.status, errors: describeError(reason) }),
     );
     return {
-      productName: PRODUCT_NAME,
       state: "serviceUnavailable",
       api: "unavailable",
       database: "unknown",
@@ -46,7 +45,6 @@ export async function load({ locals, setHeaders }: PageServerLoadEvent): Promise
   const isWorking = report.database === "ok";
   const checkedAt = new Date(report.checkedAt);
   return {
-    productName: PRODUCT_NAME,
     state: isWorking ? "working" : "databaseDown",
     api: "working",
     database: isWorking ? "working" : "unavailable",

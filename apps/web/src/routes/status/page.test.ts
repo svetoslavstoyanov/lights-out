@@ -7,6 +7,8 @@ const lastChecked = { dateTime: "2026-12-24T14:32:05.000Z", value: "Time of the 
 
 const working: PageData = {
   productName: "Test Product",
+  supportEmail: "support@example.com",
+  appVersion: "1.2.3",
   state: "working",
   api: "working",
   database: "working",

@@ -8,11 +8,13 @@ const setting = <Value>(schema: z.ZodType<Value, string>, whileBuilding: Value) 
 
 const text = z.string().trim().min(1, "Must not be empty");
 
-// All of them are private: the browser gets a value only when a page passes it on.
+// A public setting reaches every browser. The others stay on the server. None is fixed in the build,
+// so the same build runs in every environment.
 export const variables = defineEnvVars({
-  PRODUCT_NAME: { schema: setting(text, ""), description: "Product name" },
+  PRODUCT_NAME: { public: true, schema: setting(text, ""), description: "Product name" },
   PRODUCT_DOMAIN: { schema: setting(text, ""), description: "Product domain" },
   SUPPORT_EMAIL: {
+    public: true,
     schema: setting(z.string().regex(/^[^\s@]+@[^\s@]+$/, "Must be an email address"), ""),
     description: "Support address",
   },
@@ -27,5 +29,5 @@ export const variables = defineEnvVars({
     schema: setting(z.url("Must be a web address"), ""),
     description: "Address at which the web server reaches the API",
   },
-  APP_VERSION: { schema: setting(text, ""), description: "Version of the app" },
+  APP_VERSION: { public: true, schema: setting(text, ""), description: "Version of the app" },
 });
