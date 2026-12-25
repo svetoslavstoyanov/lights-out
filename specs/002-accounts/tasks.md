@@ -23,9 +23,9 @@
 
 **Purpose**: Packages, settings and a test copy of the app that can receive email
 
-- [ ] T001 [DEV] Add the packages from the table "Dependencies" in plan.md, with exact versions, to `apps/api/Directory.Packages.props`, `API/LightsOut.Api.csproj` and `apps/web/package.json`, update the lock files, and add their rows to `docs/licences.md`, also for the SecLists file; `scripts/licences.test.ts` passes
-- [ ] T002 [DEV] Add every setting from `contracts/configuration.md`: `WEB_URL` in `scripts/settings.ts` and as `ORIGIN` in `scripts/start.ts`, the limits, `SMTP_URL`, `WEB_URL` and `TRUSTED_NETWORK` in `API/Settings/ApiSettings.cs`, and `WEB_URL` in `apps/web/src/env.ts`; test the defaults and wrong values, and update `.env.example` and `specs/001-project-setup/contracts/configuration.md`
-- [ ] T003 [DEV] Give the test mode in `scripts/start.ts` its own Mailpit on ports that Docker chooses (research.md 14), set `ADDRESS_HEADER` to `X-Forwarded-For` for its web servers, and pass the address of the mail page to Playwright in `scripts/test-e2e.ts`; the ports of existing checkouts stay the same
+- [X] T001 [DEV] Add the packages from the table "Dependencies" in plan.md, with exact versions, to `apps/api/Directory.Packages.props`, `API/LightsOut.Api.csproj` and `apps/web/package.json`, update the lock files, and add their rows to `docs/licences.md`, also for the SecLists file; `scripts/licences.test.ts` passes
+- [X] T002 [DEV] Add every setting from `contracts/configuration.md`: `WEB_URL` in `scripts/settings.ts` and as `ORIGIN` in `scripts/start.ts`, the limits, `SMTP_URL`, `WEB_URL` and `TRUSTED_NETWORK` in `API/Settings/ApiSettings.cs`, and `WEB_URL` in `apps/web/src/env.ts`; test the defaults and wrong values, and update `.env.example` and `specs/001-project-setup/contracts/configuration.md`
+- [X] T003 [DEV] Give the test mode in `scripts/start.ts` its own Mailpit on ports that Docker chooses (research.md 14), set `ADDRESS_HEADER` to `X-Forwarded-For` for its web servers, and pass the address of the mail page to Playwright in `scripts/test-e2e.ts`; the ports of existing checkouts stay the same
 
 ---
 
