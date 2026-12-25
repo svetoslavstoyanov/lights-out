@@ -56,6 +56,8 @@ The project's scripts read the files and pass the values to each program. Setup 
 
 The start script creates `API_INTERNAL_URL`, the database connection string, the SMTP address and `APP_VERSION`. The version comes from the root `package.json`.
 
+`PRODUCT_NAME`, `SUPPORT_EMAIL` and `APP_VERSION` are public in the web app: every browser receives them. All other settings stay on the server. None is fixed in the build, so the same build runs in every environment.
+
 ## When something is wrong
 
 Setup checks tools and versions. Start also checks that Docker runs, the settings and the ports.

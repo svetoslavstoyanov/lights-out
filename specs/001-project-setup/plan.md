@@ -263,7 +263,7 @@ The product name and support address are settings, not messages. The address is 
 - "Try again" loads the data of the same address again. While busy it works like the refresh button: it keeps its focus and width, and ignores more presses.
 - When a refresh ends in an error page, because the connection is lost or the server fails, the refresh button disappears. Focus then moves to "Try again", and the title and text are announced.
 - Trying again announces "Trying again…". If it fails, focus stays and the title and text are announced again. If it works, focus moves to the `h1` of the page, which has `tabindex="-1"`.
-- Focus is not moved when an error page is the first page that loads.
+- Focus is not moved when an error page is the first page that loads. After a link, SvelteKit handles focus as for every page.
 
 **Shared parts**
 
@@ -284,7 +284,7 @@ The product name and support address are settings, not messages. The address is 
 **How it gets its data**
 
 - The product name, support address and version are public settings, and the layout reads them in a universal `+layout.ts`. With a server `load` there, SvelteKit would ask the unreachable server again for the error page and end at the browser's own offline page.
-- `handleError` gives the error page what it needs through `App.Error`: the server adds the trace ID, and `hooks.client.ts` the code `service_unavailable` when the web app cannot be reached. Neither passes on a message text.
+- `handleError` gives the error page what it needs through `App.Error`: the server adds the trace ID, and `hooks.client.ts` the code `service_unavailable` when the web app cannot be reached. Neither passes on a message text. The page never shows SvelteKit's own `message`, because an answer from a proxy skips both hooks.
 - When not even the layout can be rendered, SvelteKit's own plain `error.html` stays as it is.
 
 **Browser icon**
