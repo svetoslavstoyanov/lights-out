@@ -30,5 +30,5 @@ The format and rules are those of [001](../../001-project-setup/contracts/errors
 ## Rules
 
 - `POST /accounts`, `/confirmation-emails` and `/password-reset-emails` never say whether an email address has an account. This also holds when a limit of emails for that address is reached: the answer stays 202.
-- `taken` never belongs to the visitor's own unconfirmed sign-up, so that signing up again with the same details works.
+- `taken` never belongs to the visitor's own unconfirmed sign-up, so that signing up again with the same details works. This is the one accepted exception to the rule above (FR-011): someone who enters both the email address and the display name of an unconfirmed account can notice that it exists.
 - A login with a password that is too short is `invalid_credentials`, not `validation_failed`.

@@ -19,6 +19,7 @@
 - `/account` without a valid session leads to `/log-in?next=/account`.
 - `next` is used only when it is an address of this website. Everything else leads to `/`.
 - The header has a link to `/account` on every page. It is the same for everyone, because the layout must work without the server. A visitor who is not logged in arrives at the login page.
+- Logging out when the session has already ended, for example in a second tab, also removes the cookie and leads to `/`, without an error.
 - The footer gets links to `/terms` and `/privacy`.
 - Pages with forms, tokens or account data are sent with `Cache-Control: no-store`.
 
@@ -64,5 +65,6 @@ Plain text, in the language of the account. The sender is the product name with 
 |---|---|---|
 | Confirm your email address | Sign-up, or a new link was asked for | `/confirm-email`, 24 hours |
 | You already have an account | Sign-up with a confirmed address | `/log-in` and `/forgot-password` |
-| Reset your password | A reset was asked for | `/reset-password`, 1 hour |
+| Reset your password | A reset was asked for, for a confirmed account | `/reset-password`, 1 hour |
+| Finish signing up | A reset was asked for, for an unconfirmed account | `/sign-up` |
 | Your password was changed | After a reset | `/forgot-password` |

@@ -6,7 +6,7 @@
 
 **Created**: 2026-12-20
 
-**Status**: Draft
+**Status**: Approved
 
 **Input**: User description: "Authentication and authorization first: sign up and log in by email or Google, reset a password, USER and ADMIN roles, and a profile with language choice and account deletion."
 
@@ -17,7 +17,8 @@
 - Q: When login is locked after 5 failed attempts, what should the person trying to log in see? → A: Failed attempts are counted for every address, with or without an account, and everyone sees the same message: too many attempts, wait 15 minutes or reset the password.
 - Q: What should happen when someone signs up with an email address that already has an account, but that account was never confirmed? → A: The new sign-up replaces the unconfirmed one, with a new 7-day period and a new confirmation email. Older links stop working.
 - Q: Should the player have to enter their password on the confirmation page, as well as pressing the button? → A: Yes, the password chosen at sign-up. Wrong passwords count towards the login lock.
-- Q: What should happen when someone asks for a password reset for an account that isn't confirmed yet? → A: A normal reset email is sent, and setting the new password also confirms the account.
+- Q: What should happen when someone asks for a password reset for an account that isn't confirmed yet? → A: The email says that sign-up was not finished and links to the sign-up page. It has no reset link, and the account does not change. This replaces an earlier answer, where a reset also confirmed the account: a stranger may have signed up with the address, and the owner would have kept the stranger's display name and terms acceptance.
+- Q: May sign-up show that an unconfirmed account exists to someone who enters both its email address and its display name? → A: Yes. This is accepted, because it needs both values and works for at most 7 days. Otherwise, a player could not sign up again with the same display name.
 - Q: How many sign-up, login and email requests should be allowed before the system tells someone to wait? → A: Per connection (IP address), 30 login attempts per 15 minutes, 10 sign-ups per hour and 10 email requests per hour. At most 3 emails per hour go to one address. The numbers can be changed in settings.
 - Q: Should password reset emails share the limit of 3 per hour with the other emails to one address? → A: No, they have their own limit of 3 per hour, so that sign-ups by a stranger cannot block a reset.
 - Q: Which characters may a display name contain? → A: Letters A-Z, digits, and single hyphens or underscores between them. No spaces.
@@ -81,11 +82,11 @@ A player who forgot their password receives a link by email and sets a new one.
 1. **Given** any email address, **When** a reset is requested, **Then** the same message is shown whether or not an account exists.
 2. **Given** a valid reset link, **When** a new password is set, **Then** the old password stops working and all existing sessions end.
 3. **Given** a completed reset, **When** it finishes, **Then** the player is told by email that their password changed.
-4. **Given** an unconfirmed account, **When** a new password is set through a valid reset link, **Then** the account is also confirmed, older confirmation links stop working, and the player can log in.
+4. **Given** an unconfirmed account, **When** a reset is requested, **Then** the usual message is shown, the email says that sign-up was not finished and links to the sign-up page instead of a reset, and the account and its confirmation link do not change.
 
 ### Edge Cases
 
-- The email cannot be sent: the account is kept, and the player can ask for the email again.
+- The email cannot be sent: the account is kept, and the player can ask for the email again. A link from an earlier email keeps working, unless a new sign-up replaced it.
 - Several confirmation or reset emails are requested: only the newest link works.
 - An email program opens links automatically: a link alone does not complete the action, and the player must submit a form with a password: the current one to confirm, or a new one to reset.
 - Two people choose the same display name at the same moment: only one succeeds, and the other sees a clear message.
@@ -101,7 +102,7 @@ A player who forgot their password receives a link by email and sets a new one.
 stateDiagram-v2
   [*] --> Unconfirmed: Sign up by email
   Unconfirmed --> Unconfirmed: Sign up again with the same address
-  Unconfirmed --> Confirmed: Confirm email or reset password
+  Unconfirmed --> Confirmed: Confirm email
   Unconfirmed --> [*]: 7 days without confirmation
   Confirmed --> Locked: 5 failed logins in 15 minutes
   Locked --> Confirmed: 15 minutes pass or password reset
@@ -123,17 +124,17 @@ stateDiagram-v2
 **Login and sessions**
 
 - **FR-007**: Players MUST be able to log in with their email address and password, and log out.
-- **FR-008**: A session MUST end when the browser closes or after 24 hours without activity. If "Stay logged in" was selected, it MUST instead end after 14 days without activity.
+- **FR-008**: A session MUST end when the browser closes or after 24 hours without activity. If "Stay logged in" was selected, it MUST instead end after 14 days without activity. Some browsers keep the session when they reopen earlier tabs. For them, the limit of 24 hours applies.
 - **FR-009**: The system MUST lock password login for an email address for 15 minutes after 5 failed attempts within 15 minutes. This applies in the same way, with the same message, to addresses without an account. Password reset keeps working.
 - **FR-010**: The system MUST limit repeated requests. The numbers MUST be adjustable in settings, with these defaults:
-  - from one connection (IP address): 30 login attempts per 15 minutes, 10 sign-ups per hour, and 10 requests per hour for a confirmation or reset email. Over the limit, the person is told when to try again.
-  - to one email address: 3 password reset emails per hour, and separately 3 other emails per hour. Over a limit, the usual message appears, but no email is sent, no account data changes and earlier links keep working. The notice that a password changed is always sent and does not count.
-- **FR-011**: Sign-up, login and reset messages MUST NOT reveal whether an email address has an account.
+  - from one connection (IP address): 30 login attempts per 15 minutes, 10 sign-ups per hour, and 10 requests per hour for a confirmation or reset email. Entering the password to confirm an email address counts as a login attempt. Over the limit, the person is told when to try again.
+  - to one email address: 3 emails per hour after password reset requests, and separately 3 other emails per hour. Requests that lead to no email, because there is no matching account, do not count. Over a limit, the usual message appears, but no email is sent, no account data changes and earlier links keep working. The notice that a password changed is always sent and does not count.
+- **FR-011**: Sign-up, login and reset messages MUST NOT reveal whether an email address has an account. One exception is accepted: signing up with both the email address and the display name of the same unconfirmed account succeeds, although the name is taken for everyone else.
 - **FR-012**: Page scripts MUST NOT be able to read login credentials or session keys.
 
 **Password reset**
 
-- **FR-013**: Reset links MUST work once and expire after 1 hour. A reset ends all sessions, and confirms the account if it was unconfirmed.
+- **FR-013**: Reset links MUST work once and expire after 1 hour. A reset ends all sessions. Only confirmed accounts get a reset link. For an unconfirmed account, the email MUST instead say that sign-up was not finished and link to the sign-up page.
 
 **Access and privacy**
 
@@ -150,12 +151,12 @@ stateDiagram-v2
   - refuse to show the page inside another website
   - not guess file types
   - not send full page addresses to other websites, so that email links stay private
-  - refuse device features the app does not use, such as the camera and location
+  - refuse device features the app does not use, such as the camera and location, except game controllers, which driving will need
   - use only encrypted connections, when the app is served over HTTPS
 
 **Security records**
 
-- **FR-020**: The system MUST record each sign-up, confirmation, login, failed login, lock, logout, password reset and reached limit, with its time and IP address. Records MUST NOT contain passwords, email links or session keys, and MUST be deleted after 90 days.
+- **FR-020**: The system MUST record each sign-up, confirmation, login, failed login, lock, logout, password reset and reached limit, with its time and IP address. Repeated refusals by the same limit are recorded once for each period of that limit, and login attempts during a lock are covered by the record of the lock. Records MUST NOT contain passwords, email links or session keys, and MUST be deleted after 90 days.
 
 ### Key Entities
 

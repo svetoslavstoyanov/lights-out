@@ -75,7 +75,9 @@ paths:
     post:
       operationId: requestPasswordResetEmail
       summary: Send a link to set a new password
-      description: The answer is the same for every email address. Only an account gets an email.
+      description: >-
+        The answer is the same for every email address. A confirmed account gets the link. An
+        unconfirmed one gets an email that leads to the sign-up page.
       tags: [Accounts]
       requestBody: { $ref: '#/components/requestBodies/Email' }
       responses:
@@ -86,7 +88,7 @@ paths:
   /api/v1/password-resets:
     post:
       operationId: resetPassword
-      summary: Set a new password with a link, end all sessions and confirm the account
+      summary: Set a new password with a link and end all sessions
       tags: [Accounts]
       requestBody:
         required: true

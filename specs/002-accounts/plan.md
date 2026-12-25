@@ -24,9 +24,9 @@ The browser talks only to the web app. Its forms are SvelteKit form actions, whi
 
 **Performance Goals**: 95% of 50 simultaneous logins answered within 1 second; 95% of emails handed over within 30 seconds; page limits in [docs/performance.md](../../docs/performance.md)
 
-**Constraints**: No answer reveals whether an address has an account; forms work without JavaScript; no text for players in API code; WCAG 2.2 AA
+**Constraints**: No answer reveals whether an address has an account, with the one exception in FR-011; forms work without JavaScript; no text for players in API code; WCAG 2.2 AA
 
-**Scale/Scope**: Ten pages, nine endpoints, four emails, one API process
+**Scale/Scope**: Ten pages, nine endpoints, five emails, one API process
 
 No open `NEEDS CLARIFICATION` items remain.
 
@@ -147,8 +147,10 @@ sequenceDiagram
 - **Private by default**: All endpoints are in one group that needs a session. Public ones are marked, and a test lists them, so a new endpoint cannot become public by accident. Unknown addresses still answer 404.
 - **Same work for every address**: Sign-up always hashes the password. Requests for an email only add a job, and the email service finds out whether there is an account.
 - **Display names**: The name is checked before the email address, except against the visitor's own unconfirmed sign-up. If two people take a name at the same moment, the database index decides and the second gets `taken`.
-- **Limits of emails to one address**: Reset emails have their own counter, and all other emails share one. Sign-up checks the shared one before it changes anything. When a limit is reached, the answer stays the same, nothing changes and earlier links keep working.
-- **Password reset**: One transaction sets the password, uses the link, confirms the account, ends all sessions and removes the lock. The new password is checked first, so a refused password does not use up the link.
+- **Limits of emails to one address**: Emails after a reset request have their own counter, and all other emails share one. Sign-up takes a place in the shared one, in one step with the check, before it changes anything, so that sign-ups at the same moment cannot pass together. For other requests, the email service takes the place once it knows that there is an email to send. A request that leads to no email does not count. When a limit is reached, the answer stays the same, nothing changes and earlier links keep working.
+- **Newest link**: The email service saves the new link, sends the email, and marks the older links with the same purpose as replaced only when the mail provider has accepted it. If all tries fail, it deletes the new link and the older ones keep working. A new sign-up replaces older links at once.
+- **Password reset**: The API checks the rules for the new password, then the link, and only then hashes the password, so that requests without a valid link cost little. One transaction then sets the password, uses the link, ends all sessions and removes the lock. A refused password does not use up the link.
+- **Reset for an unconfirmed account**: The email service sends "Finish signing up" with a link to `/sign-up`. It makes no reset link and does not change the account. This email counts as a reset email.
 - **Error answers**: The error writer of 001 learns to use a code that an endpoint chose, and the new field `retryAfter`.
 - **Time**: All code asks .NET's `TimeProvider` for the time, so that tests can move it forward by days.
 - **Logs**: As in 001, without addresses, tokens or email addresses. An email that fails for good adds one line with the kind of email and the trace ID.
@@ -196,11 +198,11 @@ All are added to `docs/licences.md` before use.
 | Risk | Answer |
 |---|---|
 | A stranger can lock a player's login and ask for 3 reset emails an hour in their name, so that the player's own request sends nothing | Accepted. Those reset emails arrive in the player's inbox, and the newest link works for an hour. Sign-ups cannot use up reset emails, because these have their own limit. |
-| Signing up with a taken display name and someone else's **unconfirmed** address succeeds if both belong together. It confirms a guess of both. | Accepted for now: it needs both values and works for at most 7 days. Without it, a player could not sign up again with the same name. |
+| Signing up with a taken display name and someone else's **unconfirmed** address succeeds if both belong together. It confirms a guess of both. | Accepted on 2026-12-25 as the exception in FR-011: it needs both values and works for at most 7 days. Without it, a player could not sign up again with the same name. |
 | We wrote the session code ourselves | It is small, follows OWASP and has its own tests. The security review looks at it first. |
 | TanStack Form with form actions is not documented | The sign-up form proves it first. The fallback is in [research.md](./research.md#10-forms). |
 | New form code makes pages larger | `scripts/page-size.ts` checks them against 150 KB on every pull request. |
-| The feature may need more than 40 tasks | The browser protection can become its own small feature, because it does not depend on accounts. |
+| The feature has 50 tasks, more than the usual 40 | Accepted on 2026-12-25: a person decided to keep it whole. |
 
 ## Complexity Tracking
 

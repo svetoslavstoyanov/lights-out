@@ -72,7 +72,7 @@ erDiagram
 stateDiagram-v2
   [*] --> Unconfirmed: Sign up
   Unconfirmed --> Unconfirmed: Sign up again
-  Unconfirmed --> Confirmed: Confirm with link and password, or reset password
+  Unconfirmed --> Confirmed: Confirm with link and password
   Unconfirmed --> [*]: 7 days after the latest sign-up
 ```
 
@@ -90,12 +90,13 @@ stateDiagram-v2
 |---|---|
 | `valid` | None of the others |
 | `used` | `usedAt` is set |
-| `replaced` | `replacedAt` is set, because a newer link was made, someone signed up again, or a reset confirmed the account |
+| `replaced` | `replacedAt` is set, because the email with a newer link was handed over, or someone signed up again |
 | `expired` | `expiresAt` has passed |
 | `unknown` | No row has this token |
 
 - The first matching row from `used` to `expired` counts.
 - A wrong password on the confirmation page does not use the link.
+- Only confirmed accounts get a link with `resetPassword`.
 
 ## Login attempts
 
@@ -114,12 +115,14 @@ stateDiagram-v2
 | Type | When |
 |---|---|
 | `signedUp` | An account was created or replaced |
-| `emailConfirmed` | Through a link or a reset |
-| `loggedIn`, `loginFailed`, `loggedOut` | As named; a wrong password while confirming is also `loginFailed` |
+| `emailConfirmed` | Through a link and the password |
+| `loggedIn`, `loginFailed`, `loggedOut` | As named. `loginFailed` is also a wrong password while confirming, and a login with the right password for an unconfirmed account. |
 | `loginLocked` | The lock started |
 | `passwordReset` | A new password was set |
-| `limitReached` | The first refused request of a group and connection in each window, so that a flood does not fill the table |
+| `limitReached` | The first request refused by a limit for one connection, or the first email not sent because of a limit for one address. The same limit then adds no record for that connection or address until the length of its window has passed, so that a flood does not fill the table. |
 
+- An attempt that is refused during a lock adds no record. `loginLocked` covers it.
+- Each email job carries the visitor's IP address, so that a limit for one address can be recorded with it.
 - `accountId` is empty for an unknown address and after the account is deleted. The address that was typed is never stored.
 - There is no page for these records. They are read directly in the database.
 

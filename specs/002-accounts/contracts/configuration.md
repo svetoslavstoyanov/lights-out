@@ -7,7 +7,7 @@ These add to [the settings of 001](../../001-project-setup/contracts/configurati
 | `LIMIT_LOGINS` | API | 30 | Login attempts from one connection in 15 minutes, together with confirmations |
 | `LIMIT_SIGN_UPS` | API | 10 | Sign-ups from one connection in one hour |
 | `LIMIT_EMAIL_REQUESTS` | API | 10 | Requests for a confirmation or reset email from one connection in one hour |
-| `LIMIT_RESET_EMAILS_PER_ADDRESS` | API | 3 | Password reset emails to one address in one hour |
+| `LIMIT_RESET_EMAILS_PER_ADDRESS` | API | 3 | Emails to one address in one hour after password reset requests, also "Finish signing up" |
 | `LIMIT_OTHER_EMAILS_PER_ADDRESS` | API | 3 | All other emails to one address in one hour, without the notice of a changed password |
 | `TRUSTED_NETWORK` | API | None | A network, besides this computer, that may tell the API the visitor's address |
 
