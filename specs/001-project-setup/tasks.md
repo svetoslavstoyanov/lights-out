@@ -263,9 +263,10 @@ Tests of commands and tooling live in `tests/e2e/tooling/`, tests of pages in `t
 
 **Purpose**: Finish what affects several stories
 
-- [ ] T076 [DEV] [P] Move the limits and reference laptop from plan.md to `docs/performance.md`
-- [ ] T077 [DEV] [P] Record the decisions on separate checkouts and TypeScript 6 in `docs/decisions/0001-checkout-settings.md` and `docs/decisions/0002-typescript-6.md`
-- [ ] T078 [DEV] [P] Check the licence of every direct dependency and container, and record them in `docs/licences.md`; serve the licence texts of both fonts from the app, because they must be distributed with the fonts
+- [X] T076 [DEV] [P] Move the limits and reference laptop from plan.md to `docs/performance.md`
+- [X] T077 [DEV] [P] Record the decisions on separate checkouts and TypeScript 6 in `docs/decisions/0001-checkout-settings.md` and `docs/decisions/0002-typescript-6.md`
+- [X] T078 [DEV] [P] Check the licence of every direct dependency and container, and record them in `docs/licences.md`; serve the licence texts of both fonts from the app, because they must be distributed with the fonts
+- [ ] T095 [DEV] Serve one file in `apps/web/static/licences/` with the copyright and licence of all code that the browser receives, such as Svelte, SvelteKit, Paraglide, Lucide and shadcn-svelte, with a test that finds a missing one; link to the licences from the footer
 - [ ] T079 [DEV] Make `spec.md`, `contracts/openapi.yaml` and the diagrams in `specs/001-project-setup/` match the finished code
 - [ ] T080 [QA] Do a full test run, go through all of `specs/001-project-setup/quickstart.md`, and measure page memory on the reference laptop; list which parts of SC-007 still need a person on Windows and macOS
 

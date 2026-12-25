@@ -40,7 +40,7 @@ Checked before research and again after the design. No violations.
 | II. Small, Tested Slices | Pass | The status page is the first full slice. QA writes acceptance tests before the code. Each test kind has a real example. |
 | III. Clean Boundaries | Pass | `packages/sim` and `packages/engine` are not created. Packages import only public exports, checked by lint. |
 | IV. A Simulation We Can Verify | Not applicable | No simulation yet. |
-| V. Performance Is a Feature | Pass | The reference laptop and limits are recorded below. CI checks page download size from now on. |
+| V. Performance Is a Feature | Pass | The reference laptop and limits are recorded in `docs/performance.md`. CI checks page download size from now on. |
 | VI. The Server Protects Shared Data | Pass | No protected data yet. Gitleaks checks for secrets. Request rules will be defined on server models only. |
 | VII. Ready for Every Language and Player | Pass | Paraglide from the first text, a hidden test language, and API errors with codes only. |
 | VIII. Our Own Identity | Pass | Product name, domain and support address are one setting each. |
@@ -48,20 +48,7 @@ Checked before research and again after the design. No violations.
 
 ## Performance limits
 
-The reference laptop is a **Lenovo ThinkPad T490s**: Intel Core i7-8665U, Intel UHD Graphics 620, 32 GB memory, 1920x1080, current stable Chrome, plugged in.
-
-Approved on 2026-12-24. They move to `docs/performance.md` when the feature is built.
-
-| Limit | Value | Checked from |
-|---|---|---|
-| Frame time while driving, 95th percentile | 16.7 ms | 006, on the reference laptop |
-| JavaScript for a menu or data page, compressed | 150 KB | 001, in CI |
-| Everything downloaded by a menu or data page, compressed | 500 KB | 001, in CI |
-| First download before driving, compressed | 40 MB | 006, in CI |
-| Browser memory on a menu or data page, as Chrome's own Task Manager shows it for the tab | 100 MB | 001, by QA on the reference laptop |
-| Browser memory while driving, measured the same way | 1 GB | 006, on the reference laptop |
-
-Shared CI machines have no comparable graphics card, so frame time is measured on the reference laptop.
+The limits, the reference laptop and how each limit is measured are in [docs/performance.md](../../docs/performance.md). They were approved on 2026-12-24.
 
 ## Project Structure
 
