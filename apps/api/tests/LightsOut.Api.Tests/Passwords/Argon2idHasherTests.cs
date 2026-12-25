@@ -1,3 +1,4 @@
+using LightsOut.Api.Accounts;
 using LightsOut.Api.Passwords;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
@@ -92,17 +93,19 @@ public class Argon2idHasherTests
     public async Task IdentityUsesTheHasherAndItsPlaces()
     {
         await using var api = new TestApi();
-        var identity = api.Services.GetRequiredService<IPasswordHasher<object>>();
+        await using var scope = api.Services.CreateAsyncScope();
+        var identity = scope.ServiceProvider.GetRequiredService<IPasswordHasher<Account>>();
         var hasher = api.Services.GetRequiredService<Argon2idHasher>();
+        var account = new Account { Language = "en", TermsVersion = "2026-12-25", PrivacyVersion = "2026-12-25" };
 
-        var hash = identity.HashPassword(new object(), Password);
+        var hash = identity.HashPassword(account, Password);
 
         Assert.Equal(PasswordVerificationResult.Success, await hasher.VerifyAsync(hash, Password));
-        Assert.Equal(PasswordVerificationResult.Success, identity.VerifyHashedPassword(new object(), hash, Password));
-        Assert.Equal(PasswordVerificationResult.Failed, identity.VerifyHashedPassword(new object(), hash, "wrong"));
+        Assert.Equal(PasswordVerificationResult.Success, identity.VerifyHashedPassword(account, hash, Password));
+        Assert.Equal(PasswordVerificationResult.Failed, identity.VerifyHashedPassword(account, hash, "wrong"));
         Assert.Equal(
             PasswordVerificationResult.SuccessRehashNeeded,
-            identity.VerifyHashedPassword(new object(), PublishedHash, ""));
+            identity.VerifyHashedPassword(account, PublishedHash, ""));
     }
 
     [Fact]
