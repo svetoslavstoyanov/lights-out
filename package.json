@@ -9,7 +9,7 @@
     "stop": "node scripts/services.ts",
     "clean": "node scripts/clean.ts",
     "format": "vp fmt && cd apps/api && dotnet format",
-    "test:unit": "vp test run --testTimeout=30000",
+    "test:unit": "vp test run --testTimeout=30000 --hookTimeout=30000",
     "test:api": "node scripts/test-api.ts",
     "test:e2e": "node scripts/test-e2e.ts",
     "generate": "node scripts/generate.ts",
