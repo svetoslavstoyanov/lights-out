@@ -77,7 +77,8 @@ export default defineConfig({
     projects: [
       "apps/web",
       "packages/*",
-      { test: { name: "scripts", include: ["scripts/**/*.test.ts"] } },
+      // The option --hookTimeout of the command would not reach the tests.
+      { test: { name: "scripts", include: ["scripts/**/*.test.ts"], hookTimeout: 30_000 } },
     ],
   },
 });
