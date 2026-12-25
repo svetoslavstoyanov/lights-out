@@ -1,6 +1,9 @@
 <script lang="ts">
   import { refreshAll } from "$app/navigation";
-  import { RefreshButton, StatusDetails, StatusMessage, StatusParts } from "@lights-out/ui/status";
+  import Button from "@lights-out/ui/button";
+  import { RefreshCw } from "@lights-out/ui/icons";
+  import Message from "@lights-out/ui/message";
+  import { StatusDetails, StatusParts } from "@lights-out/ui/status";
   import { m } from "#lib/paraglide/messages.js";
   import type { PageProps } from "./$types";
 
@@ -56,7 +59,7 @@
     </p>
   </div>
   {#if message}
-    <StatusMessage {...message} />
+    <Message kind="error" {...message} />
   {/if}
   <StatusParts
     title={m.status_current_state()}
@@ -70,11 +73,9 @@
       version={{ label: m.status_version(), value: data.version }}
       lastChecked={data.lastChecked && { label: m.status_last_checked(), ...data.lastChecked }}
     />
-    <RefreshButton
-      label={m.status_refresh()}
-      busyLabel={m.status_refreshing()}
-      {busy}
-      onrefresh={refresh}
-    />
+    <Button {busy} busyLabel={m.status_refreshing()} onclick={refresh}>
+      <RefreshCw />
+      {m.status_refresh()}
+    </Button>
   </div>
 </main>
