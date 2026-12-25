@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
 namespace LightsOut.Api.Tests;
@@ -26,5 +27,7 @@ public sealed class TestApi(int databasePort = 1) : WebApplicationFactory<Progra
             "ConnectionStrings:Database",
             $"Host=127.0.0.1;Port={databasePort};Database=test;Username={DatabaseUser};Password={DatabasePassword}");
         builder.ConfigureLogging(logging => logging.AddProvider(Logs));
+        // Finds the request models of this project. .NET allows only one such call in a project.
+        builder.ConfigureServices(services => services.AddValidation());
     }
 }

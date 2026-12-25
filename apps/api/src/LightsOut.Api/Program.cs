@@ -4,6 +4,7 @@ using LightsOut.Api.Errors;
 using LightsOut.Api.Logging;
 using LightsOut.Api.OpenApi;
 using LightsOut.Api.Passwords;
+using LightsOut.Api.Security;
 using LightsOut.Api.Settings;
 using LightsOut.Api.Status;
 using Microsoft.EntityFrameworkCore;
@@ -17,6 +18,7 @@ builder.Services.AddApiErrors();
 builder.Services.AddApiSettings(ApiSettingsExtensions.IsDocumentBuild);
 builder.Services.AddApiDocument();
 builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddVisitorAddress();
 builder.Services.AddPasswords();
 builder.Services.AddAccounts();
 builder.Services.AddDbContextFactory<AppDbContext>((services, options) =>
@@ -28,6 +30,7 @@ builder.Services.AddSingleton<DatabaseCheck>();
 
 var app = builder.Build();
 
+app.UseVisitorAddress();
 app.UseRequestLog();
 app.UseApiErrors();
 app.MapStatus();

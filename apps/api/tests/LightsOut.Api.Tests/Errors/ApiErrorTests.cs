@@ -81,12 +81,7 @@ public class ApiErrorTests
             .UseEnvironment(environment)
             // Any free port, for the tests with the real web server.
             .UseSetting(WebHostDefaults.ServerUrlsKey, "http://127.0.0.1:0")
-            .ConfigureServices(services =>
-            {
-                // Finds the request models of this project.
-                services.AddValidation();
-                services.AddSingleton<IStartupFilter, TestEndpoints>();
-            }));
+            .ConfigureServices(services => services.AddSingleton<IStartupFilter, TestEndpoints>()));
 
     private static async Task<(HttpResponseMessage Response, string Body)> SendAsync(
         HttpMethod method, string path, string? body = null, string? accept = null, string environment = "Production")
