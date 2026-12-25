@@ -1,3 +1,4 @@
+using LightsOut.Api.Accounts;
 using LightsOut.Api.Data;
 using LightsOut.Api.Errors;
 using LightsOut.Api.Logging;
@@ -17,6 +18,7 @@ builder.Services.AddApiSettings(ApiSettingsExtensions.IsDocumentBuild);
 builder.Services.AddApiDocument();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddPasswords();
+builder.Services.AddAccounts();
 builder.Services.AddDbContextFactory<AppDbContext>((services, options) =>
     options
         .UseNpgsql(services.GetRequiredService<IOptions<ApiSettings>>().Value.DatabaseConnection)
