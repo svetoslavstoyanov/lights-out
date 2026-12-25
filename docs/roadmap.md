@@ -2,7 +2,7 @@
 
 The first release contains the complete game with one real track, Monza. More tracks and seasons are added later as data and assets, without changing the game's rules.
 
-The order is: project setup, the web app and game data, then driving, then racing.
+The order is: project setup, accounts, admin and game data, then driving, then racing.
 
 ## First release
 
@@ -11,10 +11,11 @@ Each row is one Spec Kit feature with its own spec, plan, tasks and pull request
 | # | Feature | What becomes possible | Depends on |
 |---|---|---|---|
 | 001 | Project setup | Start, test and check the whole project from an empty repository | - |
-| 002 | Accounts | Sign up and log in by email or Google, and manage a profile; the web app also gets security headers | 001 |
-| 003 | Game data | Browse teams, drivers, the 2026 calendar and circuits | 001 |
-| 004 | Admin | Manage users and all game data | 002, 003 |
-| 005 | Start a season | Choose a driver, join that driver's team and see its budget | 002, 003 |
+| 002 | Accounts | Sign up, log in and reset a password by email; the web app also gets security headers | 001 |
+| 017 | Profile and account deletion | Change display name, language and password, and delete the account | 002 |
+| 003 | Admin | Create the first admin, give and remove the ADMIN role, and manage users | 002 |
+| 004 | Game data | Browse teams, drivers, the 2026 calendar and circuits; admins can edit them | 003 |
+| 005 | Start a season | Choose a driver, join that driver's team and see its budget | 002, 004 |
 | 006 | Drivable car | Drive the chosen team's car on flat ground, with every value recorded | 005 |
 | 007 | Test circuit | Drive timed laps with sector times on a short made-up track | 006 |
 | 008 | Monza | Drive timed laps on the real circuit | 007 |
@@ -27,16 +28,18 @@ Each row is one Spec Kit feature with its own spec, plan, tasks and pull request
 | 015 | Season results | Earn points, follow the standings and get next season's budget | 005, 013 |
 | 016 | Multiplayer | Share a race weekend with other players | 013 |
 
-**Milestone after 002:** the first deployment, so that the project is online early and every later feature is published as it is finished. It gets its own short spec.
+017 is built straight after 002. It was split from it later, so the other features keep their numbers. The first drafts of its stories and of the roles in 003 are in `specs/002-accounts/spec.md` at commit `92942a2`.
+
+**Milestone after 017:** the first deployment, so that the project is online early and every later feature is published as it is finished. It gets its own short spec.
 
 ```mermaid
 flowchart LR
   F001[001 Project setup] --> F002[002 Accounts]
-  F001 --> F003[003 Game data]
-  F002 --> F004[004 Admin]
-  F003 --> F004
+  F002 --> F017[017 Profile and account deletion]
+  F002 --> F003[003 Admin]
+  F003 --> F004[004 Game data]
   F002 --> F005[005 Start a season]
-  F003 --> F005
+  F004 --> F005
   F005 --> F006[006 Drivable car]
   F006 --> F007[007 Test circuit]
   F007 --> F008[008 Monza]
@@ -100,6 +103,7 @@ Before 015:
 
 ## Later
 
+- Google login
 - Facebook login, once Meta's requirements are clear
 - Two-step login, at the latest before there is more than one admin
 - A short demo drive without an account
