@@ -123,7 +123,8 @@ stateDiagram-v2
 
 - An attempt that is refused during a lock adds no record. `loginLocked` covers it.
 - Each email job carries the visitor's IP address, so that a limit for one address can be recorded with it.
-- `accountId` is empty for an unknown address and after the account is deleted. The address that was typed is never stored.
+- `accountId` is empty for an unknown address, for a limit of one connection and after the account is deleted. A limit for one address has it when there is an account.
+- `ipAddress` is the whole address, also for IPv6. The address that was typed is never stored.
 - There is no page for these records. They are read directly in the database.
 
 ## Cleaning up
