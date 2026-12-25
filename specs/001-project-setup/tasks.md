@@ -248,7 +248,7 @@ Tests of commands and tooling live in `tests/e2e/tooling/`, tests of pages in `t
 
 - [X] T071 [DESIGN] [P] [US6] Build the button, link, message and card with a test for each state in `packages/ui/src/`, and use them in the status components
 - [X] T073 [DEV] [P] [US6] Provide the product name, support address and version to the layout as public settings in `apps/web/src/routes/+layout.ts`, and give the error page the trace ID and the code of a lost connection in `apps/web/src/hooks.server.ts` and `apps/web/src/hooks.client.ts`, with unit tests in the same folders; try first that a lost connection then reaches the app's own error page
-- [ ] T072 [DESIGN] [P] [US6] Build the base layout and error page in `apps/web/src/routes/+layout.svelte` and `apps/web/src/routes/+error.svelte`, following the system's colour mode, and add an own browser icon in `apps/web/static/`, with text in `apps/web/messages/en.json`
+- [X] T072 [DESIGN] [P] [US6] Build the base layout and error page in `apps/web/src/routes/+layout.svelte` and `apps/web/src/routes/+error.svelte`, following the system's colour mode, and add an own browser icon in `apps/web/static/`, with text in `apps/web/messages/en.json`
 - [ ] T074 [DEV] [P] [US6] Add a check to `scripts/verify.ts` that finds colours written directly in `.svelte` files of `packages/ui/` and `apps/web/`, with a unit test
 
 ### Check User Story 6

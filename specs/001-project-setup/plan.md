@@ -228,6 +228,7 @@ The design is on the page **Base page** in the Penpot file `lights-out`. It show
 | `error_page_reference` | If you write to us, please add this reference: | Before the trace ID |
 | `error_page_connection_title` | No connection | `h1`, lost connection |
 | `error_page_connection_text` | We cannot be reached right now. Please check your internet connection and try again. | Text, lost connection |
+| `error_page_announcement` | {title}. {text} | Announced when an error page replaces a page |
 | `error_page_home` | Go to the start page | Link that looks like a button |
 | `error_page_retry` | Try again | Button |
 | `error_page_retrying` | Trying again… | Busy button, and announced |
@@ -264,6 +265,7 @@ The product name and support address are settings, not messages. The address is 
 - "Try again" loads the data of the same address again. While busy it works like the refresh button: it keeps its focus and width, and ignores more presses.
 - When a refresh ends in an error page, because the connection is lost or the server fails, the refresh button disappears. Focus then moves to "Try again", and the title and text are announced.
 - Trying again announces "Trying again…". If it fails, focus stays and the title and text are announced again. If it works, focus moves to the `h1` of the page, which has `tabindex="-1"`.
+- When a refresh ends in the unknown page, which has no button, focus moves to its `h1`.
 - Focus is not moved when an error page is the first page that loads. After a link, SvelteKit handles focus as for every page.
 
 **Shared parts**
