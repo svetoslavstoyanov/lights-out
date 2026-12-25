@@ -355,6 +355,15 @@ test("US6-AS2 an unexpected error shows our page with a reference and no interna
   await expectFitsSmallScreen(page);
 });
 
+// "unexpected error" on the Penpot page "Base page": Exo 2, 14 px, weight 500, as other numbers.
+test("US6-AS2 the reference of an unexpected error is drawn as in the design", async ({ page }) => {
+  await openUnexpectedError(page);
+
+  await expect(traceId(page)).toHaveCSS("font-family", /^"?Exo 2/);
+  await expect(traceId(page)).toHaveCSS("font-size", "14px");
+  await expect(traceId(page)).toHaveCSS("font-weight", "500");
+});
+
 test("US6-AS2 a server error during a refresh shows our page, and trying again works", async ({
   page,
 }) => {
