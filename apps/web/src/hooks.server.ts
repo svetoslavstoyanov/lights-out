@@ -1,6 +1,7 @@
 import { dev } from "$app/env";
 import { ENABLE_TEST_LANGUAGE } from "$app/env/private";
 import type { Handle, HandleServerError } from "@sveltejs/kit/hooks";
+import { errorMessage } from "#lib/errors.ts";
 import { testLanguage } from "#lib/languages.ts";
 import { baseLocale, cookieName, toLocale } from "#lib/paraglide/runtime.js";
 import { paraglideMiddleware } from "#lib/paraglide/server.js";
@@ -54,11 +55,15 @@ export const handle: Handle = async (input) => {
 
 /**
  * Writes one line about an unexpected error, to find with the trace ID of its request. Without this,
- * SvelteKit prints the whole error. Other kinds, such as an unknown page, are only a status.
+ * SvelteKit prints the whole error. Other kinds, such as an unknown page, are only a status. The
+ * error page gets the trace ID of every kind, because a visitor may send it to us.
  */
 export const handleError: HandleServerError = ({ kind, error, event }) => {
-  if (kind !== "unknown") return;
-  console.log(JSON.stringify({ traceId: event.locals.traceId, errors: describeError(error) }));
-  // The developer needs the message too. Here it stays on their own computer.
-  if (dev) console.error(error);
+  const { traceId } = event.locals;
+  if (kind === "unknown") {
+    console.log(JSON.stringify({ traceId, errors: describeError(error) }));
+    // The developer needs the message too. Here it stays on their own computer.
+    if (dev) console.error(error);
+  }
+  return { message: errorMessage, traceId };
 };

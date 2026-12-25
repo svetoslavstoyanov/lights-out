@@ -25,7 +25,7 @@ Versions were read from the npm, NuGet, Node.js, Docker Hub and GitHub registrie
 ## 3. TypeScript 6 instead of 7
 
 - **Decision**: TypeScript 6.0.3. Type checks run through `svelte-check` and `tsc`. The type check built into `vp check` stays off.
-- **Rationale**: `typescript-eslint` 8.77 accepts TypeScript below 6.1 only. `svelte-check` calls its TypeScript 7 support experimental. Vite+ bundles a TypeScript 7 checker, so turning it on would check the same code with two different compilers.
+- **Rationale**: `typescript-eslint` 8.77 accepts TypeScript below 6.1 only. `svelte-check` calls its TypeScript 7 support experimental. Vite+ bundles tsrs, a Rust port of the TypeScript 7 checker, so turning it on would check the same code with two different compilers.
 - **Alternatives considered**: TypeScript 7.1 is faster, but this project is small and would lose ESLint for TypeScript inside Svelte files.
 - **Look again when**: `typescript-eslint` supports 7.
 - **Sources**: [typescript-eslint on npm](https://www.npmjs.com/package/typescript-eslint), [svelte-check readme](https://unpkg.com/svelte-check@4.8.1/README.md)

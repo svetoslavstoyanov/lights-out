@@ -39,6 +39,8 @@ Use the structure in the constitution and plan.md:
 
   1. Design     [DESIGN] Penpot screens with their visible text and every state.
                 Skip for stories without UI. Small UI changes may skip Penpot.
+                Light mode at a large and a small size is enough. Dark mode only
+                where more than the colours differ. Reuse the shared parts.
   2. Tests      [QA] Automated acceptance tests that fail because the feature is
                 missing: API tests from contracts/ ([P], may run alongside the
                 design), then browser and accessibility tests from the spec and

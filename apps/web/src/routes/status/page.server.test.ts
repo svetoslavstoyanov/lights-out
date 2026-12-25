@@ -5,12 +5,9 @@ import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
 import type { PageServerLoadEvent } from "./$types";
 import { load } from "./+page.server.ts";
 
-const settings = vi.hoisted(() => ({
-  PRODUCT_NAME: "Test Product",
-  APP_VERSION: "1.0.0-web",
-  API_INTERNAL_URL: "",
-}));
+const settings = vi.hoisted(() => ({ API_INTERNAL_URL: "" }));
 vi.mock("$app/env/private", () => settings);
+vi.mock("$app/env/public", () => ({ APP_VERSION: "1.0.0-web" }));
 
 const report = {
   api: "ok",
@@ -52,7 +49,6 @@ async function visit() {
 }
 
 const unavailable = {
-  productName: "Test Product",
   state: "serviceUnavailable",
   api: "unavailable",
   database: "unknown",
@@ -65,7 +61,6 @@ it("shows a report with a working database", async () => {
   const { data, lines } = await visit();
 
   expect(data).toEqual({
-    productName: "Test Product",
     state: "working",
     api: "working",
     database: "working",
