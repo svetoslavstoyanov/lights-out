@@ -99,6 +99,8 @@ Opening an unknown address under `/api/v1/` returns the format in [contracts/err
 
 In a new session, ask how to run the tests and which rules apply to the API client. The answers match `CLAUDE.md`. Ask for an edit in `packages/api-client/src/generated/`. It is refused.
 
+Result, 2026-12-25: a person asked both in a new session, and both answers were as expected.
+
 ## 9. Shared look, language and accessibility (US6, SC-006)
 
 - Change the main colour in `packages/tokens/tokens.json` and run `vp run generate`. Every component using it changes.
