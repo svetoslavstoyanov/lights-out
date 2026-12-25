@@ -32,7 +32,7 @@ This feature stores no product data. The database holds only EF Core's migration
 
 - The page itself always answers 200 and shows the app version. In the last state, the version comes from the web app.
 - States use text and an icon, not only colour.
-- The refresh control is a normal button or link. A changed state is announced to screen readers.
+- The refresh control is a normal button. The result of each refresh is announced to screen readers, also when nothing changed.
 
 ```mermaid
 stateDiagram-v2

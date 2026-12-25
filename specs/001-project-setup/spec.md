@@ -125,8 +125,7 @@ A developer builds pages from shared components, colours, spacing and fonts.
 ```mermaid
 flowchart LR
   B[Browser] --> W[Web app]
-  B -->|/api| A[API]
-  W -->|server-side calls| A
+  W -->|server-side calls, and the browser's /api in development| A[API]
   A --> D[(Database)]
   A -. from 002 .-> M[Test mail server]
   A -. describes itself .-> O[OpenAPI file]
