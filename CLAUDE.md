@@ -32,6 +32,8 @@ The commands must also work in a fresh worktree, because parallel agents use the
 - Install works there without manual steps. Gitignored files a worktree needs are listed in `.worktreeinclude`.
 - Two worktrees can run the app and tests at once: ports and database names come from settings, not fixed values.
 
+Put temporary notes, logs, screenshots and exported designs in `.tmp/` of your checkout, not in `/tmp`. Git and the checks ignore it.
+
 | Task | Command |
 |---|---|
 | Install everything | `node scripts/setup.ts` |
@@ -50,6 +52,7 @@ The commands must also work in a fresh worktree, because parallel agents use the
 | One browser test file | `vp run test:e2e <file>` |
 | Generate the API client | `vp run generate` |
 | Database: add, apply, reset changes | `vp run db:add <Name>`, `vp run db:apply`, `vp run db:reset` |
+| Empty `.tmp/`, the folder for temporary files | `vp run clean` |
 | Update Addy's skills | `bash scripts/install-addy-skills.sh <commit>` |
 
 ## How a feature is built

@@ -22,6 +22,7 @@ All commands run from the repository root and are the same on Windows, macOS and
 | Database: add a change | `vp run db:add <Name>` |
 | Database: apply changes | `vp run db:apply` |
 | Database: reset | `vp run db:reset` |
+| Empty `.tmp/`, the folder for temporary files | `vp run clean` |
 
 ## Behaviour
 
@@ -33,5 +34,6 @@ All commands run from the repository root and are the same on Windows, macOS and
 - **Fast checks** covers formatting, linting, types and unit tests. It needs no Docker. The `Stop` hook uses it.
 - **Generate** updates the OpenAPI file, API client, design token CSS and test language. The same input always gives the same files.
 - **Reset** deletes only this checkout's development database. It names the database and asks first. Only `y` or `yes` confirms, and the answer may be piped. `--yes` skips the question. It also works while the project runs.
+- **Clean** deletes everything in this checkout's `.tmp/`, which Git and the checks ignore, and nothing else. It takes no arguments. It refuses when `.tmp` is a link, and removes links inside it without following them. The tests' copies of the project and the lock files stay in the system's temporary folder: a copy inside the repository could find the packages and settings of the folders above it, and all checkouts share the locks.
 - **Browser tests** start with a new, empty database each time, in storage of their own.
 - No command stops or changes another checkout.

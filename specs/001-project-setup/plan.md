@@ -88,6 +88,7 @@ specs/001-project-setup/
 │   ├── programs.ts              # runs and stops other programs
 │   ├── services.ts              # Docker Compose
 │   ├── database.ts              # add, apply and reset database changes
+│   ├── clean.ts                 # empties .tmp/, the folder for temporary files
 │   ├── test-e2e.ts              # browser tests with their own app
 │   ├── generate.ts              # OpenAPI file, client, tokens, test language
 │   ├── test-language.ts         # makes en-XA from English
