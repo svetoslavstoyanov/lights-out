@@ -138,7 +138,7 @@ specs/001-project-setup/
 ├── tests/e2e/                   # Playwright: tooling/, browser/, outage/
 └── docs/
     ├── roadmap.md, performance.md, licences.md
-    └── decisions/               # 0001 per-checkout settings, 0002 TypeScript 6; T053 adds 0003 merge rules
+    └── decisions/               # 0001 per-checkout settings, 0002 TypeScript 6; 0003 merge rules
 ```
 
 **Structure Decision**: This is the constitution's structure without `packages/sim` and `packages/engine`, which feature 006 adds (FR-002). API code is grouped by feature in one project. More .NET projects would add layers with nothing to separate yet.
@@ -342,7 +342,7 @@ This feature writes the GitHub Actions workflow `.github/workflows/checks.yml`. 
 | `secrets` | Secrets, using Gitleaks |
 | `release-source` | A pull request into `main` from any branch except `develop` |
 
-After every job has passed once, they become required checks in the existing GitHub ruleset for `develop` and `main`, and branches must be up to date before merging. That last rule is what exposes two conflicting database changes. A person confirms this change to the ruleset first.
+The jobs are required checks in the GitHub ruleset for `develop` and `main`. Branches must also be up to date before they are merged into `develop`, which exposes two conflicting database changes. `docs/decisions/0003-merge-rules.md` has the exact rules. A person confirms every change to them first.
 
 ### Claude Code
 

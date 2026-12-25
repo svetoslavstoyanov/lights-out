@@ -161,8 +161,8 @@ Tests of commands and tooling live in `tests/e2e/tooling/`, tests of pages in `t
 - [X] T090 [QA] [US3] Remove the temporary clones and stop their containers when the browser or tooling tests are ended with Ctrl+C, in `tests/e2e/support/`
 - [X] T091 [DEV] [US3] Give the browser and tooling tests the 30 seconds of `scripts/verify.ts` to clean up after Ctrl+C instead of 3, in `scripts/test-e2e.ts`
 - [X] T092 [QA] [US3] Make the test that every tooling test runs once independent of the number of helper tests, in `tests/e2e/tooling/`; today a sixteenth helper test breaks it
-- [ ] T052 [DEV] [US3] Once a person agrees to push, open the feature's draft pull request into `develop` and fix `.github/workflows/checks.yml` until every job passes and the run takes under 10 minutes
-- [ ] T053 [DEV] [US3] After every job has passed once, add the jobs as required checks and require up-to-date branches in the GitHub ruleset "protect main and develop"; a person confirms the change first, and the final rules are recorded in `docs/decisions/0003-merge-rules.md`
+- [X] T052 [DEV] [US3] Once a person agrees to push, open the feature's draft pull request into `develop` and fix `.github/workflows/checks.yml` until every job passes and the run takes under 10 minutes
+- [X] T053 [DEV] [US3] After every job has passed once, add the jobs as required checks and require up-to-date branches for `develop` in the GitHub rulesets "protect main and develop" and "keep branches up to date with develop"; a person confirms the change first, and the final rules are recorded in `docs/decisions/0003-merge-rules.md`
 
 ### Check User Story 3
 
