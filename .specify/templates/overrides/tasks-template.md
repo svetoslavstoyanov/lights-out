@@ -11,6 +11,8 @@ description: "Lights Out task list template (project override of Spec Kit's task
 
 **Tests**: REQUIRED. The constitution (principle II) requires automated tests for every feature. Every acceptance scenario, edge case and automatable success criterion in spec.md gets an automated acceptance test, written by QA before the code it tests. Never leave test tasks out.
 
+**Size**: About 30 to 40 tasks. With more than 40, stop and suggest how to split the feature; a person decides.
+
 **Organization**: Tasks are grouped by user story, so each story can be built, tested and shown on its own.
 
 ## Format: `[ID] [Owner] [P?] [Story] Description`
@@ -48,8 +50,9 @@ Use the structure in the constitution and plan.md:
   3. Build      [DEV] and [DESIGN] tasks ordered by what depends on what, not
                 split into backend and frontend phases. Each owner writes its
                 own failing unit or integration test first.
-  4. Check      [QA] Run all tests except the slow `verify:tooling`, and check
-                the story in the browser against the Penpot design. When the
+  4. Check      [QA] Run all tests except the slow `verify:tooling`, compare the
+                story with the requirements in spec.md, and check it in the
+                browser against the Penpot design. When the
                 story changes commands, hooks or the workflow, also run the
                 tooling tests of that part. Every bug becomes a failing
                 automated test, then a fix task for the owner.
@@ -111,9 +114,9 @@ Use the structure in the constitution and plan.md:
 
 ### Check User Story 1
 
-- [ ] T014 [QA] [US1] Run all tests except the slow `verify:tooling` and check the story in the browser against the Penpot design; turn each bug into a failing test
+- [ ] T014 [QA] [US1] Run all tests except the slow `verify:tooling`, list requirements of spec.md that are not met, not tested or unclear, and check the story in the browser against the Penpot design; turn each bug into a failing test
 
-**Checkpoint**: User Story 1 works and passes its acceptance tests on its own
+**Checkpoint**: User Story 1 works and passes its acceptance tests on its own. With a person's agreement, open the draft pull request now (see CLAUDE.md), so that its checks run from here on.
 
 ---
 
