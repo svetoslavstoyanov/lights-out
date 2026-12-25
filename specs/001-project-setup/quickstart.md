@@ -60,6 +60,25 @@ Then find one request's trace ID in the web log. The same ID is in the API log.
 
 All jobs on a correct pull request finish in under 10 minutes. A pull request with a failed job cannot be merged.
 
+### Result, 2026-12-25 (T054)
+
+Six draft pull requests into `develop`, each with one commit on top of `aa6d907`. The checks started by themselves on all six. All six are closed and their branches deleted.
+
+| Problem | PR | Failed jobs | Merge state |
+|---|---|---|---|
+| Failing unit test in the web app | #11 | `web`, `tooling (2)`, `tooling (3)` | blocked |
+| Failing test in the API | #12 | `api`, `tooling (3)` | blocked |
+| Button without a name | #13 | `browser`, `tooling (3)` | blocked |
+| Changed API model, old generated code | #14 | `generated`, `tooling (3)` | blocked |
+| Database change without a migration | #15 | `generated`, `browser`, `api`, `tooling` (1, 2 and 3) | blocked |
+| Made-up key | #16 | `secrets`, `tooling (3)` | blocked |
+
+- `tooling` fails too because some of its tests run the project's commands on a copy of the branch, and expect them to pass.
+- `api` also fails for a database change without a migration, because its tests cannot update the database.
+- Blocked: GitHub showed `BLOCKED` for all six, with a required check failed. Draft #10, with all checks passed, showed `CLEAN`. Nobody tried to merge.
+- The nine checks of the correct pull request #10 took under 7 minutes from start to end.
+- Formatting, lint and type errors and an analyzer warning were not tried on GitHub. The tests in `tests/e2e/tooling/us3-problems.spec.ts` cover them.
+
 ## 6. API and web app stay in step (US4, SC-005)
 
 1. Rename `checkedAt` in the API's status model.
