@@ -78,6 +78,7 @@ const parts: Record<string, (args: string[]) => Step[]> = {
     { name: "format", run: vp("fmt", "--check") },
     { name: "lint", run: vp("lint") },
     { name: "lint of Svelte files", run: node("node_modules/eslint/bin/eslint.js", ".") },
+    { name: "colours in components", run: node("scripts/colours.ts") },
     { name: "types of scripts and tests", run: node("node_modules/typescript/bin/tsc") },
     { name: "types of apps and packages", run: vp("run", "-r", "check") },
     { name: "unit tests", run: vp("run", "test:unit") },
