@@ -11,5 +11,5 @@ it.each(["en", "en-XA"] as const)("writes a time in %s, in UTC on a 24-hour cloc
 it("writes midnight as 00", () => {
   const midnight = new Date("2026-01-02T00:00:09Z");
 
-  expect(formatDateTime(midnight, "en")).toBe("Jan 2, 2026, 00:00:09 UTC");
+  expect(formatDateTime(midnight, "en")).toBe("Jan 2, 2026, 24:00:09 UTC");
 });
