@@ -15,7 +15,7 @@ import { pathToFileURL } from "node:url";
 import { runCommand } from "./programs.ts";
 import { root } from "./settings.ts";
 
-/** For menu and data pages, in KB of 1000 bytes: specs/001-project-setup/plan.md, "Performance limits". */
+/** For menu and data pages, in KB of 1000 bytes: docs/performance.md. */
 const limits = { script: 150, total: 500 };
 
 interface File {
