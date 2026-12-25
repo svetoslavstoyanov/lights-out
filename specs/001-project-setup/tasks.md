@@ -279,10 +279,10 @@ After T080, the main session asks `code-reviewer` for a review. Its findings bec
 
 ### Findings of the review
 
-- [ ] T101 [DEV] Give the unit tests time limits that a slow computer can keep, in `vite.config.ts` and `scripts/start.test.ts`, because they are part of required checks
+- [X] T101 [DEV] Give the unit tests time limits that a slow computer can keep, in the command `test:unit` of `package.json` and `scripts/start.test.ts`, because they are part of required checks
 - [ ] T102 [DEV] Lock the images of PostgreSQL and Mailpit by digest in `compose.yaml` and the API tests (FR-005), as Gitleaks already is, and say in `contracts/configuration.md` and `docs/decisions/0001-checkout-settings.md` that a copied folder needs a new `.instance.env`
-- [ ] T103 [DEV] Remove unit tests that repeat others: `StartupTests.cs`, two cases of `ApiErrorTests.cs`, and the cases of `scripts/release-source.test.ts` that the acceptance tests have
-- [ ] T104 [QA] [P] Let only one process win when two find the same abandoned lock in `tests/e2e/support/lock.ts`
+- [X] T103 [DEV] Remove unit tests that repeat others: `StartupTests.cs`, two cases of `ApiErrorTests.cs`, and the cases of `scripts/release-source.test.ts` that the acceptance tests have
+- [X] T104 [QA] [P] Let only one process win when two find the same abandoned lock in `tests/e2e/support/lock.ts`
 
 ---
 
