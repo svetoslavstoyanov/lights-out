@@ -61,6 +61,6 @@ it.each([
   expect(titles.filter((title) => texts.split("|").includes(title))).toEqual(expected);
 });
 
-it("announces nothing before a refresh", () => {
-  expect(show(databaseDown).body).toMatch(/<p[^>]* role="status"[^>]*>(<!--.*?-->)*<\/p>/);
+it("leaves the landmark and the announcements to the layout", () => {
+  expect(show(databaseDown).body).not.toMatch(/<main| role="status"/);
 });

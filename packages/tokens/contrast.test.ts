@@ -65,10 +65,12 @@ describe.each(["light", "dark"] as const)("%s mode", (mode) => {
     expect(contrast(rgb(front), rgb(behind))).toBeGreaterThanOrEqual(3);
   });
 
-  // shadcn-svelte paints a hovered button in 80% of the main colour.
-  it.each(pages)("primary-foreground is readable on a hovered button on %s", (page) => {
-    const button = mix(rgb("primary"), 0.8, rgb(page));
-    expect(contrast(rgb("primary-foreground"), button)).toBeGreaterThanOrEqual(4.5);
+  // shadcn-svelte paints a hovered button in 80% of the main colour. Ours has 75% while pressed.
+  it.each(pages)("primary-foreground is readable on a hovered or pressed button on %s", (page) => {
+    for (const share of [0.8, 0.75]) {
+      const button = mix(rgb("primary"), share, rgb(page));
+      expect(contrast(rgb("primary-foreground"), button), `${share}`).toBeGreaterThanOrEqual(4.5);
+    }
   });
 
   // shadcn-svelte paints destructive buttons in a tint of the text's colour. This is the strongest.

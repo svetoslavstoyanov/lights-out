@@ -2,6 +2,7 @@
   import Button from "@lights-out/ui/button";
   import { RefreshCw } from "@lights-out/ui/icons";
   import Message from "@lights-out/ui/message";
+  import PageTitle from "@lights-out/ui/page-title";
   import { StatusDetails, StatusParts } from "@lights-out/ui/status";
   import { m } from "#lib/paraglide/messages.js";
   import { live, refreshPage } from "#lib/refresh.svelte.ts";
@@ -10,7 +11,6 @@
   let { data }: PageProps = $props();
 
   const busy = $derived(live.refreshing);
-  const announcement = $derived(live.announcement);
 
   const stateLabels = {
     working: m.status_state_working(),
@@ -41,16 +41,11 @@
   <title>{m.status_page_title({ productName: data.productName })}</title>
 </svelte:head>
 
-<main class="mx-auto flex max-w-2xl flex-col gap-6 px-4 py-8 sm:gap-8 sm:py-16">
-  <p role="status" class="sr-only">{announcement}</p>
-  <div>
-    <h1 class="text-3xl font-bold sm:text-4xl">
-      {m.status_title({ productName: data.productName })}
-    </h1>
-    <p class="mt-3 text-muted-foreground sm:text-lg">
-      {m.status_intro({ productName: data.productName })}
-    </p>
-  </div>
+<div class="mx-auto flex max-w-160 flex-col gap-6 sm:gap-8">
+  <PageTitle
+    title={m.status_title({ productName: data.productName })}
+    text={m.status_intro({ productName: data.productName })}
+  />
   {#if message}
     <Message kind="error" {...message} />
   {/if}
@@ -71,4 +66,4 @@
       {m.status_refresh()}
     </Button>
   </div>
-</main>
+</div>
