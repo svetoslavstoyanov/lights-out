@@ -1,3 +1,4 @@
+import type { EnvVarConfig } from "@sveltejs/kit/env";
 import { afterEach, expect, it, vi } from "vite-plus/test";
 
 const valid: Record<string, string> = {
@@ -51,4 +52,18 @@ it.each(["SUPPORT_EMAIL", "ENABLE_TEST_LANGUAGE", "API_INTERNAL_URL"])(
 
 it("needs no settings while the app is built", async () => {
   for (const value of Object.values(await check({}, true))) expect(value).not.toBeInstanceOf(Array);
+});
+
+it("lets only the settings of the base page reach the browser, and fixes none in the build", async () => {
+  vi.resetModules();
+  const { variables } = await import("./env.ts");
+  const settings = Object.entries<EnvVarConfig<unknown>>(variables);
+
+  expect(settings.filter(([, one]) => one.public).map(([name]) => name)).toEqual([
+    "PRODUCT_NAME",
+    "SUPPORT_EMAIL",
+    "APP_VERSION",
+  ]);
+  // One build runs in every environment, so each server reads its own values when it starts.
+  expect(settings.filter(([, one]) => one.static)).toEqual([]);
 });
