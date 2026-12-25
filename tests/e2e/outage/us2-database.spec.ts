@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { expect, test, type Page } from "@playwright/test";
+import { type Page } from "@playwright/test";
+import { expect, test } from "../support/connection.ts";
 import { expectNoAccessibilityViolations } from "../support/accessibility.ts";
 import { repositoryRoot } from "../support/commands.ts";
 import { containers, docker, instanceSetting, readSetting } from "../support/instance.ts";

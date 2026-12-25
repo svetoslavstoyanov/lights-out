@@ -1,6 +1,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { expect, test, type CDPSession, type Page } from "@playwright/test";
+import { type CDPSession, type Page } from "@playwright/test";
+import { expect, test } from "../support/connection.ts";
 import { reserveStacks, startApp, type Stacks } from "../support/app.ts";
 import { makeTemporaryClone } from "../support/clone.ts";
 import { repositoryRoot, run } from "../support/commands.ts";
