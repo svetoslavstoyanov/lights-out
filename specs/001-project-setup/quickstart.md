@@ -87,7 +87,3 @@ In a new session, ask how to run the tests and which rules apply to the API clie
 - The page is readable in light and dark mode, and can be used with only a keyboard.
 - With `ENABLE_TEST_LANGUAGE=true` and the cookie `PARAGLIDE_LOCALE=en-XA`, every text has accents. With `false`, the page stays in English.
 - `vp run test:e2e browser outage` reports no WCAG 2.2 AA problems.
-
-## 10. Other systems (SC-007)
-
-Repeat sections 1 and 2 on Windows and macOS. CI covers setup, unit tests and builds there, but not the containers.

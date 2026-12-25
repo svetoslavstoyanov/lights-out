@@ -122,29 +122,6 @@ jobs:
           run-install: false
       - run: vp run verify:secrets
 
-  # What differs between systems, except everything that needs Docker: these runners cannot run our
-  # Linux containers.
-  platforms:
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [windows-latest, macos-latest]
-    steps:
-      - *checkout
-      - *vite-plus
-      - *nuget
-      # Setup only checks that the `docker` program is installed. This runner has none, and this is
-      # the program alone, which cannot run containers here.
-      - if: runner.os == 'macOS'
-        run: brew install docker
-      - *setup
-      - run: vp run test:unit
-      - run: vp run @lights-out/web#build
-      # Builds the whole API first.
-      - run: vp run test:api --filter-not-trait Needs=Docker
-
   # Needs no setup: the script uses only Node, which the runner has.
   release-source:
     runs-on: ubuntu-24.04

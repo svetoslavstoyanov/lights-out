@@ -143,7 +143,7 @@ The branch `try/second` stays, and so do the stopped containers and the data in 
 
 ## Commands
 
-All commands run from the repository root and are the same on Windows, macOS and Linux.
+All commands run from the repository root. The project is developed and tested on Linux.
 
 | Task | Command |
 |---|---|

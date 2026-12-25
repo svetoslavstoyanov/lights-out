@@ -115,7 +115,7 @@ A developer builds pages from shared components, colours, spacing and fonts.
 
 - A needed network port is already in use: the message names the port and where to change it.
 - Two copies of the project run at once, for example in two git worktrees: each uses its own ports and database, and neither stops or changes the other.
-- The project is used on Windows, macOS or Linux: the same documented commands work.
+- The project is used on another Linux computer: the same documented commands work.
 - Two pull requests change the database structure: a check shows the conflict before merge.
 - Someone tries to commit a secret: an automatic check finds it.
 - An update to a dependency breaks something: exact versions are locked, so existing copies keep working.
@@ -186,7 +186,7 @@ flowchart LR
 - **SC-004**: A test problem of every kind listed in FR-014 is caught by its check.
 - **SC-005**: A renamed API field makes the web app's type check fail every time.
 - **SC-006**: The status page has no automatically detected WCAG 2.2 AA errors.
-- **SC-007**: The setup works on Windows, macOS and Linux.
+- **SC-007**: The setup works on Linux. Other systems are not tested.
 
 ## Assumptions
 

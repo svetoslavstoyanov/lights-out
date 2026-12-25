@@ -18,7 +18,7 @@ PostgreSQL and the mail server run in Docker Compose. During development, the we
 
 **Testing**: Vitest (unit), xUnit v3 with Testcontainers (API with a real database), Playwright with axe (browser and accessibility)
 
-**Target Platform**: Development on Windows, macOS and Linux; current desktop browsers
+**Target Platform**: Development on Linux; current desktop browsers
 
 **Project Type**: Web application in a monorepo
 
@@ -330,7 +330,7 @@ The product name and support address are settings, not messages. The address is 
 
 ### Checks on pull requests
 
-This feature writes the GitHub Actions workflow `.github/workflows/checks.yml`. Its eight jobs run at the same time. The first six call the documented command `vp run verify:<job>`.
+This feature writes the GitHub Actions workflow `.github/workflows/checks.yml`. Its seven jobs run at the same time. The first six call the documented command `vp run verify:<job>`.
 
 | Job | Catches |
 |---|---|
@@ -340,7 +340,6 @@ This feature writes the GitHub Actions workflow `.github/workflows/checks.yml`. 
 | `tooling` | Tests of the commands, setup and these checks. They are slow, because they install and start copies of the project, so three runners each take a part: `vp run verify:tooling --shard=1/3` to `3/3`. |
 | `generated` | Outdated OpenAPI file, API client, tokens, test language or licence texts, and database model changes without a migration |
 | `secrets` | Secrets, using Gitleaks |
-| `platforms` | Setup, unit tests and builds on Windows and macOS |
 | `release-source` | A pull request into `main` from any branch except `develop` |
 
 After every job has passed once, they become required checks in the existing GitHub ruleset for `develop` and `main`, and branches must be up to date before merging. That last rule is what exposes two conflicting database changes. A person confirms this change to the ruleset first.
@@ -396,7 +395,6 @@ Not added yet: `tailwind-variants`, `clsx` and `tailwind-merge` (with the first 
 | Hey API is below 1.0 and may change between minor versions | The exact version is locked and its output is committed, so an update shows as a diff. |
 | Building the OpenAPI file runs the API's startup code | Checks of required settings are skipped in that mode. The build must work without a database. |
 | The web server does not compress the HTML of pages that it makes on request | Small today, 5 to 10 KB. The proxy of the first deployment must compress it, before data pages send large tables. |
-| Hosted Windows and macOS runners cannot run this Linux container stack | CI proves setup, unit tests and builds there. Someone must run the quickstart once on each system before SC-007 is fully proven. |
 
 ## Complexity Tracking
 
