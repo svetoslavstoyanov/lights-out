@@ -87,6 +87,7 @@ These apply to an agent that was given a task, not to the main session. A task m
 - Never read or print `.env.local`, with any tool or command.
 - Remove only the files, containers, volumes and programs that your own work created. The local services of the main checkout hold the human's development data.
 - Do not run `vp run clean`. Other agents may still need their files in `.tmp/`.
+- Change files with the Edit tool, and send independent edits together. Use a script only for large mechanical changes, and say in your report what it changed.
 - If you changed files, commit them before you report, and name your branch and commits.
 - Report what you did not test, and what you are not sure about.
 
