@@ -11,7 +11,7 @@ public class MigrationTests
     public async Task EveryMigrationAppliesToANewDatabase()
     {
         var stop = TestContext.Current.CancellationToken;
-        await using var postgres = new PostgreSqlBuilder("postgres:18.7").Build();
+        await using var postgres = new PostgreSqlBuilder(TestApi.DatabaseImage).Build();
         await postgres.StartAsync(stop);
         await using var data = new AppDbContext(
             new DbContextOptionsBuilder<AppDbContext>()

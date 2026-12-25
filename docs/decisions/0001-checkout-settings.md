@@ -28,4 +28,5 @@ All rules are in [configuration.md](../../specs/001-project-setup/contracts/conf
 - Scripts, tests and documents must never use a fixed port or database name. They read the settings.
 - The address of the app differs in each worktree. `.instance.env` shows its ports, and each port may be changed there.
 - A checkout that is moved keeps its file, and with it the old name. A checkout whose file is deleted gets a new one from setup.
+- A folder copied after setup has the same file and so shares the containers and data of the original. Delete `.instance.env` in the copy, then run setup.
 - Containers and data stay in Docker after a worktree is deleted, until someone removes them.

@@ -75,7 +75,7 @@ public class StatusTests
     [Trait("Needs", "Docker")]
     public async Task AWrongPasswordIsLoggedWithTheErrorCodeOfPostgreSql()
     {
-        await using var postgres = new PostgreSqlBuilder("postgres:18.7")
+        await using var postgres = new PostgreSqlBuilder(TestApi.DatabaseImage)
             .WithDatabase("test").WithUsername(TestApi.DatabaseUser).WithPassword("another-password").Build();
         await postgres.StartAsync(Cancel);
         var port = new NpgsqlConnectionStringBuilder(postgres.GetConnectionString()).Port;
@@ -92,7 +92,7 @@ public class StatusTests
     [Trait("Needs", "Docker")]
     public async Task AWorkingDatabaseAddsNothingToTheLogButTheRequest()
     {
-        await using var postgres = new PostgreSqlBuilder("postgres:18.7")
+        await using var postgres = new PostgreSqlBuilder(TestApi.DatabaseImage)
             .WithDatabase("test").WithUsername(TestApi.DatabaseUser).WithPassword(TestApi.DatabasePassword).Build();
         await postgres.StartAsync(Cancel);
         var port = new NpgsqlConnectionStringBuilder(postgres.GetConnectionString()).Port;

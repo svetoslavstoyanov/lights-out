@@ -7,6 +7,10 @@ namespace LightsOut.Api.Tests;
 /// <summary>The real API with settings for tests. By default, no database answers at its connection.</summary>
 public sealed class TestApi(int databasePort = 1) : WebApplicationFactory<Program>
 {
+    // The same as in compose.yaml.
+    public const string DatabaseImage =
+        "postgres:18.7@sha256:5bf055c7e002b432aea71501b03b09c53097f68e4456a87529efb48637fae579";
+
     public const string DatabaseUser = "hidden-user-7f3a";
     public const string DatabasePassword = "hidden-password-5e1c";
 

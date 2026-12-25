@@ -45,6 +45,7 @@ The project's scripts read the files and pass the values to each program. Setup 
 | `POSTGRES_DB` | `lights_out_` and the same 8 characters | The same rule |
 
 - Names always come from the path. Two copies, including two plain clones, therefore never share containers or data, even when one of them is stopped.
+- A folder copied after setup, for example with `cp -r`, has the same `.instance.env` and so shares the containers and data of the original: delete `.instance.env` in the copy, then run setup.
 - `base` is a multiple of 10 from 20000 to 29990. `INSTANCE_PORT_BASE` in the real environment chooses it during setup instead, for example for a second clone or a test, and may be from 10000 to 29990.
 - If one of the main checkout's ports is in use during setup, setup chooses a block for it, as for a worktree.
 - Setup skips a block that another worktree has or that is in use.

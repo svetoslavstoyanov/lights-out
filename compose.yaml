@@ -1,10 +1,11 @@
 # The local services. The project's scripts pass the settings from .env and .instance.env.
 # Containers, networks and volumes belong to INSTANCE_NAME, so copies never share them.
+# Each image has its version and its content: a tag alone can be moved to another image.
 name: ${INSTANCE_NAME:?Run node scripts/setup.ts first}
 
 services:
   postgres:
-    image: postgres:18.7
+    image: postgres:18.7@sha256:5bf055c7e002b432aea71501b03b09c53097f68e4456a87529efb48637fae579
     environment:
       POSTGRES_USER: ${POSTGRES_USER:?}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
@@ -22,7 +23,7 @@ services:
 
   # Catches every email. Nothing is passed on, because no relay is set.
   mailpit:
-    image: axllent/mailpit:v1.35.1
+    image: axllent/mailpit:v1.35.1@sha256:1f1a10999bb1ff72519f4d2693b1e08d878dd90f3beeb6abb5ecf1889f960721
     ports:
       - 127.0.0.1:${SMTP_PORT:?}:1025
       - 127.0.0.1:${MAIL_WEB_PORT:?}:8025
