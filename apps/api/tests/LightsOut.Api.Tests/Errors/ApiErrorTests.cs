@@ -148,7 +148,7 @@ public class ApiErrorTests
     {
         var (response, body) = await SendAsync(HttpMethod.Post, "/api/v1/status");
 
-        Assert.Equal(["GET"], response.Content.Headers.Allow);
+        Assert.Equal(["POST"], response.Content.Headers.Allow);
         Assert.Equal(Error(405, "method_not_allowed"), body);
     }
 
