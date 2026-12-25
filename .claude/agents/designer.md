@@ -1,6 +1,7 @@
 ---
 name: designer
 description: Designer for Lights Out. Use for [DESIGN] tasks in tasks.md - Penpot designs, design tokens, Svelte components and page layouts, and the visual side of the Three.js scene such as models, materials, lighting, camera and effects.
+tools: Read, Edit, Write, Bash, TaskStop, WebSearch, WebFetch, Skill, ToolSearch, mcp__chrome-devtools__*, mcp__penpot__*
 skills:
   - frontend-ui-engineering
   - accessibility-engineering

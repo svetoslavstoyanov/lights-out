@@ -158,6 +158,12 @@ function agent(name: string): Agent {
   return { header: yaml.load(header) as Agent["header"], body };
 }
 
+/** The tools of an agent's list, which may be a YAML list or one line with commas. */
+const toolList = (tools: unknown) =>
+  (Array.isArray(tools) ? tools : String(tools).split(","))
+    .map((tool) => String(tool).trim())
+    .filter(Boolean);
+
 // Anything else could change files, itself or through another agent. Bash is needed to run the
 // checks; that the reviewer only reads with it is a rule in its text.
 const readingTools = ["Read", "Grep", "Glob", "Bash", "WebFetch", "WebSearch", "Skill"];
@@ -168,14 +174,53 @@ test("US5-AS2 FR-019 the code reviewer has no tool that edits files", () => {
 
   // Without a list, an agent gets every tool.
   expect(header.tools, "the list of the reviewer's tools").toBeTruthy();
-  const tools = (Array.isArray(header.tools) ? header.tools : String(header.tools).split(","))
-    .map((tool) => String(tool).trim())
-    .filter(Boolean);
+  const tools = toolList(header.tools);
   expect(tools.length, "tools of the reviewer").toBeGreaterThan(0);
   expect(
     tools.filter((tool) => !readingTools.includes(tool.replace(/\(.*$/, ""))),
     "tools that may change files",
   ).toEqual([]);
+});
+
+// The list that was approved for each agent.
+const developerTools = [
+  "Read",
+  "Edit",
+  "Write",
+  "Bash",
+  "TaskStop",
+  "WebSearch",
+  "WebFetch",
+  "Skill",
+  "ToolSearch",
+  "mcp__chrome-devtools__*",
+];
+const approvedTools: Record<string, string[]> = {
+  developer: developerTools,
+  designer: [...developerTools, "mcp__penpot__*"],
+  qa: [...developerTools, "mcp__penpot__*"],
+  "code-reviewer": ["Read", "Grep", "Glob", "Bash"],
+};
+
+test("US5-AS2 FR-019 each agent has a list of only the tools it needs", () => {
+  const names = readdirSync(join(repositoryRoot, ".claude/agents"))
+    .filter((file) => file.endsWith(".md"))
+    .map((file) => file.slice(0, -".md".length));
+  // An agent that is gone would not be checked at all.
+  expect(names, "agents").toEqual(expect.arrayContaining(Object.keys(approvedTools)));
+
+  const problems = names.flatMap((name) => {
+    const { tools } = agent(name).header;
+    // Without a list, an agent gets every tool.
+    if (!tools) return [`${name}: has no list of tools`];
+    const given = toolList(tools);
+    const approved = approvedTools[name] ?? [];
+    return [
+      ...given.filter((tool) => !approved.includes(tool)).map((tool) => `${name}: has ${tool}`),
+      ...approved.filter((tool) => !given.includes(tool)).map((tool) => `${name}: lacks ${tool}`),
+    ];
+  });
+  expect(problems, "differences from the approved lists of tools").toEqual([]);
 });
 
 test("US5-AS2 the code reviewer checks against the constitution and the spec", () => {

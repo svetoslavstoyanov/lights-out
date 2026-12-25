@@ -2,6 +2,7 @@
 name: qa
 description: QA engineer for Lights Out. Use for [QA] tasks in tasks.md to write acceptance tests from the spec before the code exists, and after implementation to run all tests, check the app in a browser and report bugs. Never changes product code.
 model: sonnet
+tools: Read, Edit, Write, Bash, TaskStop, WebSearch, WebFetch, Skill, ToolSearch, mcp__chrome-devtools__*, mcp__penpot__*
 skills:
   - test-driven-development
   - browser-testing-with-devtools

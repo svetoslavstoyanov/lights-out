@@ -1,6 +1,7 @@
 ---
 name: developer
 description: Senior full-stack developer for Lights Out. Use for [DEV] tasks in tasks.md - API endpoints, database changes, frontend logic and data loading, game rules and physics. Works test-first in small, simple commits.
+tools: Read, Edit, Write, Bash, TaskStop, WebSearch, WebFetch, Skill, ToolSearch, mcp__chrome-devtools__*
 skills:
   - test-driven-development
   - incremental-implementation
