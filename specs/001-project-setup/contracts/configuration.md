@@ -63,6 +63,8 @@ The browser tests always use the default limits.
 - If one of the main checkout's ports is in use during setup, setup chooses a block for it, as for a worktree.
 - Setup skips a block that another worktree has or that is in use.
 - `INSTANCE_NAME` is the Compose project name, so containers, networks and data are separate. Browser tests use the same name with `-test` added.
+- The Mailpit of the browser tests has no setting for its ports. Docker chooses them at each start, and the tests get the address of its page as `TEST_MAIL_URL`.
+- The web servers of the browser tests take the visitor's address from the header `X-Forwarded-For`, so that each test can use its own.
 - The web app, the API and the local services listen only on `127.0.0.1`.
 - The 8 characters are lower case letters or digits.
 

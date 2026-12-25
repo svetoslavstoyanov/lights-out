@@ -76,6 +76,14 @@ export function readPublishedPorts(settings: NodeJS.ProcessEnv): Set<number> {
   return parsePublishedPorts(stdout);
 }
 
+/** Where a port of a running service can be reached, such as 127.0.0.1:32768. */
+export function readAddress(settings: NodeJS.ProcessEnv, service: string, port: number): string {
+  const args = [...projectArguments(settings), "port", service, String(port)];
+  const { stdout } = spawnSync("docker", args, { ...programOptions(settings), encoding: "utf8" });
+  if (!stdout?.trim()) throw new Error(`Docker does not say where ${service} can be reached.`);
+  return stdout.trim();
+}
+
 if (import.meta.main) {
   await runCommand(async () => {
     const settings = loadAppSettings();

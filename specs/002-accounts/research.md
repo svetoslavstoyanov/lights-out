@@ -122,4 +122,7 @@ Versions were read from npm, NuGet and GitHub on this date. **To prove** marks a
 
 - **Decision**: The test copy of the app starts its own Mailpit. Docker chooses its two ports, and the start script asks Docker for them.
 - **Rationale**: Each checkout has a block of ten ports and only one is free. Larger blocks would change the ports of every existing checkout.
-- **To prove**: Docker Compose accepts `0` as a port in the existing `compose.yaml`.
+- **Proved on 2026-12-26** with Docker Compose 5.8.1 and the unchanged `compose.yaml`:
+  - With `SMTP_PORT=0` and `MAIL_WEB_PORT=0`, Mailpit starts, and Docker gives each port a free number on `127.0.0.1`. An email sent to the first one appears on the page at the second one.
+  - `docker compose port mailpit 1025` and `docker compose port mailpit 8025` say the addresses, but only while Mailpit runs.
+  - Stopping and starting it gives new ports and an empty mailbox. The start script therefore asks at each start.

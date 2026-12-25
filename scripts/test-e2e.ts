@@ -35,7 +35,8 @@ if (import.meta.main) {
 
     const tests = startProgram(process.execPath, [...playwright, ...args], {
       cwd,
-      env,
+      // Docker has chosen the port, so no setting has it.
+      env: { ...env, TEST_MAIL_URL: app?.mailUrl },
       stdio: "inherit",
       grace: testGrace,
     });

@@ -6,7 +6,13 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { applyChanges, removeDatabase } from "./database.ts";
 import { isPortFree } from "./instance.ts";
 import { atEnd, run, runCommand, startProgram, type Program } from "./programs.ts";
-import { compose, readPublishedPorts, requireDocker, stopServices } from "./services.ts";
+import {
+  compose,
+  readAddress,
+  readPublishedPorts,
+  requireDocker,
+  stopServices,
+} from "./services.ts";
 import { deriveSettings, limitNames, loadAppSettings, root } from "./settings.ts";
 import { findToolProblems } from "./tools.ts";
 
@@ -44,12 +50,28 @@ export function toTestSettings(settings: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
     WEB_PORT: settings.TEST_WEB_PORT,
     API_PORT: settings.TEST_API_PORT,
     POSTGRES_PORT: settings.TEST_POSTGRES_PORT,
+    // With 0, Docker chooses a free port. A checkout has no port left in its block for these.
+    SMTP_PORT: "0",
+    MAIL_WEB_PORT: "0",
     ENABLE_TEST_LANGUAGE: "true",
   };
   return {
     ...deriveSettings(changed, settings.APP_VERSION!),
     // The tests open this address, and a form is accepted only from the one in the settings.
     WEB_URL: toLocalUrl(settings.TEST_WEB_PORT),
+  };
+}
+
+/** What one web server of the test mode needs to run on this port. */
+export function toWebServerSettings(settings: NodeJS.ProcessEnv, port: string): NodeJS.ProcessEnv {
+  return {
+    ...settings,
+    HOST: "127.0.0.1",
+    PORT: port,
+    ORIGIN: toLocalUrl(port),
+    WEB_URL: toLocalUrl(port),
+    // Each test sends its own address, so that no test uses up the limits of another.
+    ADDRESS_HEADER: "X-Forwarded-For",
   };
 }
 
@@ -137,10 +159,10 @@ const nowhere = "http://127.0.0.1:2";
 
 /**
  * Starts production builds on the TEST_* ports with their own Compose project and a new, empty
- * database, and a second web server without an API. Resolves when they can be used. `ended` fails
- * when one of them ends.
+ * database, a second web server without an API, and their own Mailpit, whose page is at `mailUrl`.
+ * Resolves when they can be used. `ended` fails when one of them ends.
  */
-export async function startTestMode(): Promise<{ ended: Promise<never> }> {
+export async function startTestMode(): Promise<{ ended: Promise<never>; mailUrl: string }> {
   const settings = await check(
     ["TEST_WEB_PORT", "TEST_API_PORT", "TEST_POSTGRES_PORT", "TEST_OFFLINE_WEB_PORT"],
     toTestSettings,
@@ -149,7 +171,7 @@ export async function startTestMode(): Promise<{ ended: Promise<never> }> {
   // These settings name the project of the test mode, never the one with the developer's data.
   await removeDatabase(settings);
   await Promise.all([
-    compose(settings, "up", "--detach", "--wait", "postgres"),
+    compose(settings, "up", "--detach", "--wait"),
     run("dotnet", ["publish", "src/LightsOut.Api", "--configuration", "Release"], {
       cwd: api,
       env: settings,
@@ -161,14 +183,7 @@ export async function startTestMode(): Promise<{ ended: Promise<never> }> {
   const startWeb = (port: string, changes: NodeJS.ProcessEnv = {}) =>
     startProgram(process.execPath, ["build/index.js"], {
       cwd: web,
-      env: {
-        ...settings,
-        HOST: "127.0.0.1",
-        PORT: port,
-        ORIGIN: toLocalUrl(port),
-        WEB_URL: toLocalUrl(port),
-        ...changes,
-      },
+      env: { ...toWebServerSettings(settings, port), ...changes },
     });
   const offlinePort = settings.TEST_OFFLINE_WEB_PORT!;
   const ended = untilOneEnds([
@@ -176,6 +191,7 @@ export async function startTestMode(): Promise<{ ended: Promise<never> }> {
       cwd: join(api, "src/LightsOut.Api/bin/Release/net10.0/publish"),
       env: {
         ...settings,
+        SMTP_URL: `smtp://${readAddress(settings, "mailpit", 1025)}`,
         ASPNETCORE_ENVIRONMENT: "Production",
         ASPNETCORE_URLS: settings.API_INTERNAL_URL,
       },
@@ -189,8 +205,9 @@ export async function startTestMode(): Promise<{ ended: Promise<never> }> {
     answers(settings.API_INTERNAL_URL!, () => true),
   ]);
   await Promise.race([ready, ended]);
-  console.log(`\nThe test mode is running at http://127.0.0.1:${settings.WEB_PORT}\n`);
-  return { ended };
+  const mailUrl = `http://${readAddress(settings, "mailpit", 8025)}`;
+  console.log(`\nThe test mode is running at ${settings.WEB_URL}, with its emails at ${mailUrl}\n`);
+  return { ended, mailUrl };
 }
 
 if (import.meta.main) {

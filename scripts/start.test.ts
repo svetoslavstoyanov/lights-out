@@ -1,6 +1,6 @@
 import { spawnSync } from "node:child_process";
 import { expect, it } from "vite-plus/test";
-import { findPortProblems, toTestSettings } from "./start.ts";
+import { findPortProblems, toTestSettings, toWebServerSettings } from "./start.ts";
 
 const settings = { WEB_PORT: "5173", API_PORT: "5080", POSTGRES_PORT: "54320" };
 const free = async () => true;
@@ -32,6 +32,8 @@ it("gives the test mode its own names and ports", () => {
       TEST_WEB_PORT: "5174",
       TEST_API_PORT: "5081",
       TEST_POSTGRES_PORT: "54321",
+      SMTP_PORT: "10250",
+      MAIL_WEB_PORT: "8025",
       ENABLE_TEST_LANGUAGE: "false",
     }),
   ).toMatchObject({
@@ -39,6 +41,9 @@ it("gives the test mode its own names and ports", () => {
     WEB_PORT: "5174",
     API_PORT: "5081",
     POSTGRES_PORT: "54321",
+    // Docker chooses these.
+    SMTP_PORT: "0",
+    MAIL_WEB_PORT: "0",
     ENABLE_TEST_LANGUAGE: "true",
     // The address that the browser tests open, because a form is accepted only from there.
     WEB_URL: "http://127.0.0.1:5174",
@@ -51,6 +56,17 @@ it("keeps the normal limits in the test mode, also when a developer has set othe
   expect(toTestSettings({ ...settings, ...limits })).toMatchObject({
     LIMIT_LOGINS: undefined,
     LIMIT_SIGN_UPS: undefined,
+  });
+});
+
+it("gives each web server of the test mode its own address, and lets tests choose the visitor's", () => {
+  expect(toWebServerSettings({ ...settings, WEB_URL: "http://127.0.0.1:5174" }, "5175")).toEqual({
+    ...settings,
+    HOST: "127.0.0.1",
+    PORT: "5175",
+    ORIGIN: "http://127.0.0.1:5175",
+    WEB_URL: "http://127.0.0.1:5175",
+    ADDRESS_HEADER: "X-Forwarded-For",
   });
 });
 
