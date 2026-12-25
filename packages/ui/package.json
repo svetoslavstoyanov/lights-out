@@ -8,6 +8,11 @@
     "#lib/*": "./src/*"
   },
   "exports": {
+    "./button": "./src/button.svelte",
+    "./card": "./src/card.svelte",
+    "./icons": "./src/icons.ts",
+    "./link": "./src/link.svelte",
+    "./message": "./src/message.svelte",
     "./status": "./src/status/index.ts",
     "./styles.css": "./src/styles.css"
   },
