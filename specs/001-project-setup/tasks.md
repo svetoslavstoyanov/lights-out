@@ -269,7 +269,7 @@ Tests of commands and tooling live in `tests/e2e/tooling/`, tests of pages in `t
 - [X] T078 [DEV] [P] Check the licence of every direct dependency and container, and record them in `docs/licences.md`; serve the licence texts of both fonts from the app, because they must be distributed with the fonts
 - [X] T095 [DEV] [P] Serve one file, `apps/web/static/licences/third-party.txt`, with the copyright and licence of all code that the browser receives, such as Svelte, SvelteKit, Paraglide, Lucide and shadcn-svelte, with a test that finds a missing one; T072 links to it from the footer
 - [X] T097 [DEV] [P] Add the ignored folder `.tmp/` for temporary notes, logs and screenshots, which no check reads, and `vp run clean` in `scripts/clean.ts`, which can only empty that folder, with unit tests in `scripts/clean.test.ts`; name both in `CLAUDE.md`, `README.md` and `contracts/commands.md`
-- [ ] T079 [DEV] Make `spec.md`, `contracts/openapi.yaml` and the diagrams in `specs/001-project-setup/` match the finished code
+- [X] T079 [DEV] Make `spec.md`, `contracts/openapi.yaml` and the diagrams in `specs/001-project-setup/` match the finished code
 - [ ] T080 [QA] Do a full test run, go through all of `specs/001-project-setup/quickstart.md`, and measure page memory on the reference laptop; list which parts of SC-007 still need a person on Windows and macOS
 
 After T080, the main session asks `code-reviewer` for a review. Its findings become new tasks for their owners.
