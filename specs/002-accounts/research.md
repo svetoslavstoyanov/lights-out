@@ -71,13 +71,14 @@ Versions were read from npm, NuGet and GitHub on this date. **To prove** marks a
 
 ## 8. Limits for each connection
 
-- **Decision**: ASP.NET Core's rate limiter with sliding windows, one group each for login attempts, sign-ups and email requests. The two limits of emails to one address, for resets and for all others, use the same library inside the email code. All counters are in memory.
-- **Rationale**: It is part of .NET. One API process is planned, so shared counters are not needed. After a restart the counters start again, which is acceptable because the login lock is in the database.
+- **Decision**: One small counter of our own with sliding windows, which asks `TimeProvider` for the time. It has one group each for login attempts, sign-ups and email requests. The two limits of emails to one address, for resets and for all others, use the same counter inside the email code. All counters are in memory, and entries whose window has passed are removed.
+- **Rationale**: One API process is planned, so shared counters are not needed. After a restart the counters start again, which is acceptable because the login lock is in the database.
+- **Changed on 2026-12-26**: The plan was to use .NET's own sliding window limiter. In .NET 10 its options accept no clock, so no test could check what happens after 15 minutes or an hour. A counter that keeps the time of each request also knows exactly when the next one is allowed, for `retryAfter`. ASP.NET Core's rate limiting middleware may still call it, if that is simpler than an endpoint filter.
 - **Details**:
-  - The status for a refused request is 503 by default, so it is set to 429.
+  - A refused request gets status 429. The middleware's default is 503.
+  - A refused request does not count, so the wait does not get longer.
   - An IPv6 connection counts by its first 64 bits, because one home usually has that whole range.
   - .NET 10 calls the setting for trusted networks `KnownIPNetworks`. The documentation page still shows the old name, which is marked as obsolete.
-- **To prove**: The sliding window reports when to try again. The documentation does not say so for .NET 10.
 - **Sources**: [Rate limiting](https://learn.microsoft.com/en-us/aspnet/core/performance/rate-limit?view=aspnetcore-10.0), [Proxies](https://learn.microsoft.com/en-us/aspnet/core/host-and-deploy/proxy-load-balancer?view=aspnetcore-10.0)
 
 ## 9. The visitor's address
