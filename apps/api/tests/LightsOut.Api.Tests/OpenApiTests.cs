@@ -83,6 +83,9 @@ public class OpenApiTests
         // Left out when there are none, never null.
         Assert.Equal("object", errors.GetProperty("type").ToString());
         Assert.Equal("array", errors.GetProperty("additionalProperties").GetProperty("type").GetString());
+        var retryAfter = fields.GetProperty("retryAfter");
+        Assert.Equal("integer", retryAfter.GetProperty("type").ToString());
+        Assert.Equal(1, retryAfter.GetProperty("minimum").GetInt32());
     }
 
     [Fact]

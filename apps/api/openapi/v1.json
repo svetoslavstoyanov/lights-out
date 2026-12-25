@@ -76,6 +76,13 @@
               }
             },
             "description": "Codes for each invalid field"
+          },
+          "retryAfter": {
+            "maximum": 2147483647,
+            "minimum": 1,
+            "type": "integer",
+            "description": "Seconds until the next try. Only with status 429.",
+            "format": "int32"
           }
         }
       },

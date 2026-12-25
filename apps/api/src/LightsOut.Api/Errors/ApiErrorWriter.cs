@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.Net.Mime;
 using System.Reflection;
 using System.Text.Json;
@@ -11,7 +12,8 @@ namespace LightsOut.Api.Errors;
 
 /// <summary>
 /// Writes each error that ASP.NET Core describes, for a failure, an empty answer or an invalid
-/// field, as an <see cref="ApiError"/>. The texts in that description are not used.
+/// field, and each that an endpoint chose with <see cref="ApiErrors"/>, as an <see cref="ApiError"/>.
+/// The texts in that description are not used.
 /// </summary>
 public sealed partial class ApiErrorWriter(IOptions<JsonOptions> json) : IProblemDetailsWriter
 {
@@ -22,12 +24,19 @@ public sealed partial class ApiErrorWriter(IOptions<JsonOptions> json) : IProble
     {
         var response = context.HttpContext.Response;
         var fields = (context.ProblemDetails as HttpValidationProblemDetails)?.Errors;
+        var problem = context.ProblemDetails as ApiProblem;
+        if (problem?.RetryAfter is int seconds)
+        {
+            response.Headers.RetryAfter = seconds.ToString(CultureInfo.InvariantCulture);
+        }
+
         var error = new ApiError(
             response.StatusCode,
-            fields is null ? CodeOf(response.StatusCode) : "validation_failed",
+            problem?.Code ?? (fields is null ? CodeOf(response.StatusCode) : "validation_failed"),
             // ASP.NET Core starts one for every request.
             Activity.Current!.TraceId.ToString(),
-            fields is null ? null : ToCodes(fields, context.HttpContext));
+            fields is null ? null : ToCodes(fields, context.HttpContext),
+            problem?.RetryAfter);
         return new(response.WriteAsJsonAsync(error, options: null, MediaTypeNames.Application.ProblemJson));
     }
 

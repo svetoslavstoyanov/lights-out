@@ -6,7 +6,8 @@ export const zApiError = z.object({
     status: z.int().min(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }).max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' }),
     code: z.string(),
     traceId: z.string().regex(/^[0-9a-f]{32}$/),
-    errors: z.record(z.string(), z.array(z.string())).optional()
+    errors: z.record(z.string(), z.array(z.string())).optional(),
+    retryAfter: z.int().gte(1).lte(2147483647).optional()
 });
 
 export const zComponentState = z.enum(['ok', 'unavailable']);
