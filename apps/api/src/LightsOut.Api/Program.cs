@@ -1,5 +1,6 @@
 using LightsOut.Api.Accounts;
 using LightsOut.Api.Data;
+using LightsOut.Api.Email;
 using LightsOut.Api.Errors;
 using LightsOut.Api.Logging;
 using LightsOut.Api.OpenApi;
@@ -20,6 +21,7 @@ builder.Services.AddApiDocument();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddVisitorAddress();
 builder.Services.AddConnectionLimits();
+builder.Services.AddEmails();
 builder.Services.AddPasswords();
 builder.Services.AddAccounts();
 builder.Services.AddDbContextFactory<AppDbContext>((services, options) =>
