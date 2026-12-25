@@ -4,6 +4,7 @@
     "baseRef": "head"
   },
   "permissions": {
+    "allow": ["Bash(vp run clean)"],
     "deny": [
       "Read(**/.env.local)",
       "Read(**/.env.*.local)",
