@@ -254,7 +254,7 @@ Tests of commands and tooling live in `tests/e2e/tooling/`, tests of pages in `t
 ### Check User Story 6
 
 - [X] T075 [QA] [US6] Run all tests except the slow `verify:tooling`, which runs in full once in Phase 9, and quickstart.md section 9, and compare the pages with the Penpot design; turn each bug into a failing test in `tests/e2e/browser/`
-- [ ] T096 [DESIGN] [US6] Draw the reference of an unexpected error in `apps/web/src/routes/+error.svelte` with weight 500, as in the Penpot design; QA's test in `tests/e2e/browser/us6-base-page.spec.ts` already fails for it
+- [X] T096 [DESIGN] [US6] Draw the reference of an unexpected error in `apps/web/src/routes/+error.svelte` with weight 500, as in the Penpot design; QA's test in `tests/e2e/browser/us6-base-page.spec.ts` already fails for it
 
 **Checkpoint**: Feature 002 can build its pages from finished parts
 
