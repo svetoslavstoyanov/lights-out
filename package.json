@@ -1,0 +1,41 @@
+{
+  "name": "@lights-out/workspace",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "start": "node scripts/start.ts",
+    "stop": "node scripts/services.ts",
+    "clean": "node scripts/clean.ts",
+    "format": "vp fmt && cd apps/api && dotnet format",
+    "test:unit": "vp test run --testTimeout=30000",
+    "test:api": "node scripts/test-api.ts",
+    "test:e2e": "node scripts/test-e2e.ts",
+    "generate": "node scripts/generate.ts",
+    "db:add": "node scripts/database.ts add",
+    "db:apply": "node scripts/database.ts apply",
+    "db:reset": "node scripts/database.ts reset",
+    "verify": "node scripts/verify.ts",
+    "verify:web": "node scripts/verify.ts web",
+    "verify:api": "node scripts/verify.ts api",
+    "verify:browser": "node scripts/verify.ts browser",
+    "verify:tooling": "node scripts/verify.ts tooling",
+    "verify:generated": "node scripts/verify.ts generated",
+    "verify:secrets": "node scripts/verify.ts secrets",
+    "verify:fast": "vp check && eslint . && node scripts/colours.ts && tsc && vp run -r check && vp run test:unit && vp run test:api --filter-not-trait Needs=Docker && cd apps/api && dotnet format --verify-no-changes"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "eslint": "10.17.0",
+    "eslint-plugin-svelte": "3.24.1",
+    "svelte": "catalog:",
+    "typescript": "catalog:",
+    "typescript-eslint": "8.77.0",
+    "vite-plus": "catalog:"
+  },
+  "engines": {
+    "node": ">=26 <27"
+  },
+  "packageManager": "pnpm@12.30.1"
+}

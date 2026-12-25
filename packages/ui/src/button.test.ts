@@ -1,0 +1,92 @@
+import type { ComponentProps } from "svelte";
+import { describe, expect, it } from "vite-plus/test";
+import Button from "./button.svelte";
+import {
+  classesOf,
+  content,
+  count,
+  expectFocusRing,
+  expectHiddenIcons,
+  html,
+} from "./test-html.ts";
+
+const show = (props: Partial<ComponentProps<typeof Button>> = {}) =>
+  html(Button, { children: content("Save"), onclick: () => {}, ...props } as ComponentProps<
+    typeof Button
+  >);
+const classes = (markup: string) => classesOf(markup, "button");
+
+/** The places for a text inside the button: what is in it, and whether it is seen and read. */
+const places = (markup: string) =>
+  [...markup.matchAll(/<span([^>]*)>(.*?)<\/span>/gs)].map(([, attributes, inside]) => ({
+    text: inside.replaceAll(/<[^>]*>/g, "").trim(),
+    seen: !classesOf(`<span${attributes}>`, "span").includes("invisible"),
+    read: !attributes.includes('aria-hidden="true"'),
+  }));
+
+describe("at rest", () => {
+  it("can be pressed and has one text", () => {
+    const markup = show();
+    expect(markup).toMatch(/<button[^>]* type="button"/);
+    expect(markup).not.toMatch(/aria-disabled|\sdisabled/);
+    expect(places(markup)).toEqual([{ text: "Save", seen: true, read: true }]);
+  });
+
+  it.each([
+    [undefined, ["bg-primary", "hover:bg-primary/85", "active:bg-primary/75"]],
+    ["main", ["bg-primary", "hover:bg-primary/85", "active:bg-primary/75"]],
+    ["second", ["bg-card", "border-input", "hover:bg-muted", "active:bg-secondary"]],
+  ] as const)("with the look %s reacts to the pointer", (look, expected) => {
+    expect(classes(show({ look }))).toEqual(expect.arrayContaining([...expected]));
+  });
+
+  it("is at least 44 px high and shows the keyboard focus", () => {
+    expect(classes(show())).toContain("min-h-11");
+    expectFocusRing(classes(show()));
+  });
+});
+
+describe("disabled", () => {
+  it.each(["main", "second"] as const)("the look %s has a dashed border", (look) => {
+    const markup = show({ look, disabled: true });
+    expect(markup).toMatch(/<button[^>]* disabled/);
+    expect(classes(markup)).toEqual(expect.arrayContaining(["border-dashed", "bg-muted"]));
+    expect(markup).not.toMatch(/hover:|active:/);
+  });
+
+  it("is never busy at the same time", () => {
+    const markup = show({ disabled: true, busy: true, busyLabel: "Saving" });
+    expect(markup).not.toMatch(/aria-disabled|animate-spin/);
+    expect(places(markup)[0]).toEqual({ text: "Save", seen: true, read: true });
+  });
+});
+
+describe("busy", () => {
+  const rest = show({ busy: false, busyLabel: "Saving" });
+  const busy = show({ busy: true, busyLabel: "Saving" });
+
+  it("says so without losing the keyboard focus, and does not react to the pointer", () => {
+    expect(busy).toMatch(/<button[^>]* aria-disabled="true"/);
+    expect(busy).not.toMatch(/\sdisabled|hover:|active:/);
+    expect(classes(busy)).toContain("bg-secondary");
+    expectFocusRing(classes(busy));
+  });
+
+  it("holds both texts, so that the width stays, but only the seen one is its name", () => {
+    expect(places(rest)).toEqual([
+      { text: "Save", seen: true, read: true },
+      { text: "Saving", seen: false, read: false },
+    ]);
+    expect(places(busy)).toEqual([
+      { text: "Save", seen: false, read: false },
+      { text: "Saving", seen: true, read: true },
+    ]);
+  });
+
+  it("turns the icon only while busy, and never with reduced motion", () => {
+    expect(rest).not.toContain("animate-spin");
+    expect(count(busy, /animate-spin/g)).toBe(1);
+    expect(busy).toContain("motion-safe:animate-spin");
+    expectHiddenIcons(busy, 1);
+  });
+});

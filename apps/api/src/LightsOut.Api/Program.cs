@@ -1,0 +1,30 @@
+using LightsOut.Api.Data;
+using LightsOut.Api.Errors;
+using LightsOut.Api.Logging;
+using LightsOut.Api.OpenApi;
+using LightsOut.Api.Settings;
+using LightsOut.Api.Status;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.Extensions.Options;
+
+var builder = WebApplication.CreateBuilder(args);
+
+builder.AddLogs();
+builder.Services.AddApiErrors();
+builder.Services.AddApiSettings(ApiSettingsExtensions.IsDocumentBuild);
+builder.Services.AddApiDocument();
+builder.Services.AddDbContextFactory<AppDbContext>((services, options) =>
+    options
+        .UseNpgsql(services.GetRequiredService<IOptions<ApiSettings>>().Value.DatabaseConnection)
+        // One line for each request is enough, not one for each query too.
+        .ConfigureWarnings(events => events.Log((RelationalEventId.CommandExecuted, LogLevel.Debug))));
+builder.Services.AddSingleton<DatabaseCheck>();
+
+var app = builder.Build();
+
+app.UseRequestLog();
+app.UseApiErrors();
+app.MapStatus();
+
+app.Run();

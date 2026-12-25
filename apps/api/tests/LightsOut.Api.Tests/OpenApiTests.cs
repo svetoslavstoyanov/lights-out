@@ -1,0 +1,96 @@
+using System.Runtime.CompilerServices;
+using System.Text.Json;
+
+namespace LightsOut.Api.Tests;
+
+/// <summary>The file that the build writes, with the meaning agreed in contracts/openapi.yaml.</summary>
+public class OpenApiTests
+{
+    private static JsonElement ReadDocument([CallerFilePath] string thisFile = "") =>
+        JsonElement.Parse(File.ReadAllText(
+            Path.Combine(Path.GetDirectoryName(thisFile)!, "../../openapi/v1.json")));
+
+    [Fact]
+    public void TheDocumentIsTheSameOnEveryComputer()
+    {
+        var document = ReadDocument();
+
+        // Neutral, because the product name is a setting.
+        Assert.Equal("Game API", document.GetProperty("info").GetProperty("title").GetString());
+        Assert.Equal("v1", document.GetProperty("info").GetProperty("version").GetString());
+        Assert.False(document.TryGetProperty("servers", out _));
+    }
+
+    [Fact]
+    public void TheStatusOperationIsDescribed()
+    {
+        var operation = ReadDocument().GetProperty("paths").GetProperty("/api/v1/status").GetProperty("get");
+
+        Assert.Equal("getStatus", operation.GetProperty("operationId").GetString());
+        Assert.Equal("Status", Assert.Single(operation.GetProperty("tags").EnumerateArray()).GetString());
+        var answer = operation.GetProperty("responses").GetProperty("200");
+        Assert.True(answer.GetProperty("headers").TryGetProperty("Cache-Control", out _));
+        Assert.Equal(
+            "#/components/schemas/StatusReport",
+            answer.GetProperty("content").GetProperty("application/json").GetProperty("schema")
+                .GetProperty("$ref").GetString());
+    }
+
+    // Only declared answers reach the generated client.
+    [Fact]
+    public void EveryOperationDeclaresItsErrorAnswers()
+    {
+        var operations = ReadDocument().GetProperty("paths").EnumerateObject()
+            .SelectMany(path => path.Value.EnumerateObject()
+                .Select(operation => (Name: $"{operation.Name} {path.Name}", operation.Value)))
+            .ToArray();
+
+        Assert.NotEmpty(operations);
+        Assert.All(operations, operation =>
+        {
+            var answers = operation.Value.GetProperty("responses");
+            // Everything can fail unexpectedly, and a request with a body or values can be wrong.
+            Assert.True(answers.TryGetProperty("500", out _), $"{operation.Name} does not declare 500");
+            if (operation.Value.TryGetProperty("requestBody", out _) || operation.Value.TryGetProperty("parameters", out _))
+            {
+                Assert.True(answers.TryGetProperty("400", out _), $"{operation.Name} does not declare 400");
+            }
+
+            Assert.All(answers.EnumerateObject().Where(answer => answer.Name[0] is '4' or '5'), answer =>
+            {
+                var content = Assert.Single(answer.Value.GetProperty("content").EnumerateObject());
+                Assert.Equal("application/problem+json", content.Name);
+                Assert.Equal(
+                    "#/components/schemas/ApiError",
+                    content.Value.GetProperty("schema").GetProperty("$ref").GetString());
+            });
+        });
+    }
+
+    // As agreed in contracts/openapi.yaml.
+    [Fact]
+    public void AnErrorHasTheAgreedFields()
+    {
+        var error = ReadDocument().GetProperty("components").GetProperty("schemas").GetProperty("ApiError");
+
+        Assert.Equal(
+            ["status", "code", "traceId"],
+            error.GetProperty("required").EnumerateArray().Select(one => one.GetString()));
+        var fields = error.GetProperty("properties");
+        Assert.Equal("integer", fields.GetProperty("status").GetProperty("type").GetString());
+        Assert.Equal("^[0-9a-f]{32}$", fields.GetProperty("traceId").GetProperty("pattern").GetString());
+        var errors = fields.GetProperty("errors");
+        // Left out when there are none, never null.
+        Assert.Equal("object", errors.GetProperty("type").ToString());
+        Assert.Equal("array", errors.GetProperty("additionalProperties").GetProperty("type").GetString());
+    }
+
+    [Fact]
+    public void AComponentStateIsOneOfTwoTexts()
+    {
+        var state = ReadDocument().GetProperty("components").GetProperty("schemas").GetProperty("ComponentState");
+
+        Assert.Equal("string", state.GetProperty("type").GetString());
+        Assert.Equal(["ok", "unavailable"], state.GetProperty("enum").EnumerateArray().Select(one => one.GetString()));
+    }
+}

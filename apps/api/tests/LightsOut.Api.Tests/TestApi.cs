@@ -1,0 +1,30 @@
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.Logging;
+
+namespace LightsOut.Api.Tests;
+
+/// <summary>The real API with settings for tests. By default, no database answers at its connection.</summary>
+public sealed class TestApi(int databasePort = 1) : WebApplicationFactory<Program>
+{
+    // The same as in compose.yaml.
+    public const string DatabaseImage =
+        "postgres:18.7@sha256:5bf055c7e002b432aea71501b03b09c53097f68e4456a87529efb48637fae579";
+
+    public const string DatabaseUser = "hidden-user-7f3a";
+    public const string DatabasePassword = "hidden-password-5e1c";
+
+    public RecordedLogs Logs { get; } = new();
+
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
+        builder.UseSetting("PRODUCT_NAME", "Test Product");
+        builder.UseSetting("PRODUCT_DOMAIN", "localhost");
+        builder.UseSetting("SUPPORT_EMAIL", "support@example.com");
+        builder.UseSetting("APP_VERSION", "1.2.3");
+        builder.UseSetting(
+            "ConnectionStrings:Database",
+            $"Host=127.0.0.1;Port={databasePort};Database=test;Username={DatabaseUser};Password={DatabasePassword}");
+        builder.ConfigureLogging(logging => logging.AddProvider(Logs));
+    }
+}

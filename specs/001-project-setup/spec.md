@@ -6,7 +6,7 @@
 
 **Created**: 2026-12-20
 
-**Status**: Draft
+**Status**: Approved
 
 **Input**: User description: "Set up the project first: the monorepo, backend, frontend, shared packages, database, tests, automatic checks and AI tooling, so that features can be built on top of it."
 
@@ -115,7 +115,7 @@ A developer builds pages from shared components, colours, spacing and fonts.
 
 - A needed network port is already in use: the message names the port and where to change it.
 - Two copies of the project run at once, for example in two git worktrees: each uses its own ports and database, and neither stops or changes the other.
-- The project is used on Windows, macOS or Linux: the same documented commands work.
+- The project is used on another Linux computer: the same documented commands work.
 - Two pull requests change the database structure: a check shows the conflict before merge.
 - Someone tries to commit a secret: an automatic check finds it.
 - An update to a dependency breaks something: exact versions are locked, so existing copies keep working.
@@ -125,10 +125,9 @@ A developer builds pages from shared components, colours, spacing and fonts.
 ```mermaid
 flowchart LR
   B[Browser] --> W[Web app]
-  B -->|/api| A[API]
-  W -->|server-side calls| A
+  W -->|server-side calls, and the browser's /api in development| A[API]
   A --> D[(Database)]
-  A --> M[Test mail server]
+  A -. from 002 .-> M[Test mail server]
   A -. describes itself .-> O[OpenAPI file]
   O -. generates .-> C[API client package]
   C --> W
@@ -144,7 +143,7 @@ flowchart LR
 - **FR-002**: The simulation and 3D packages MUST NOT be created yet. Feature 006 adds them.
 - **FR-003**: One documented command MUST install dependencies, and one MUST start the web app, API, database and test mail server.
 - **FR-004**: Separate documented commands MUST exist to run all checks, run each kind of test, generate the API client, and create, apply and reset database changes.
-- **FR-005**: All tools and dependencies MUST have locked versions.
+- **FR-005**: All dependencies, container images and GitHub actions MUST have locked versions. Node, pnpm and .NET MUST have a fixed main version, which setup checks. Git, Docker and the `vp` command only need to be installed.
 - **FR-006**: Settings MUST come from environment values, with a documented example file that contains no real secrets.
 - **FR-007**: The product name, domain and support address MUST each be set in one place.
 
@@ -187,7 +186,7 @@ flowchart LR
 - **SC-004**: A test problem of every kind listed in FR-014 is caught by its check.
 - **SC-005**: A renamed API field makes the web app's type check fail every time.
 - **SC-006**: The status page has no automatically detected WCAG 2.2 AA errors.
-- **SC-007**: The setup works on Windows, macOS and Linux.
+- **SC-007**: The setup works on Linux. Other systems are not tested.
 
 ## Assumptions
 

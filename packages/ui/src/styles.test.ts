@@ -1,0 +1,28 @@
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { expect, it } from "vite-plus/test";
+
+const read = (address: string) => readFileSync(fileURLToPath(import.meta.resolve(address)), "utf8");
+const styles = read("./styles.css");
+const tokens = read("@lights-out/tokens/tokens.css");
+
+const all = (text: string, pattern: RegExp) => [
+  ...new Set([...text.matchAll(pattern)].map((match) => match[1])),
+];
+
+it("offers every design token to Tailwind", () => {
+  const defined = all(tokens, /^\s*(--[\w-]+):/gm);
+  expect(defined).toContain("--primary");
+  const unused = defined.filter((name) => !`${styles}${tokens}`.includes(`var(${name})`));
+  expect(unused).toEqual([]);
+});
+
+it("uses only variables that exist", () => {
+  const defined = all(`${tokens}${styles}`, /^\s*(--[\w-]+):/gm);
+  const used = all(styles, /var\((--[\w-]+)\)/g);
+  expect(used.filter((name) => !defined.includes(name))).toEqual([]);
+});
+
+it("contains no colours of its own", () => {
+  expect(styles).not.toMatch(/#[0-9a-f]{3,8}\b|\b(rgb|hsl|oklch|oklab)a?\(/i);
+});

@@ -1,0 +1,61 @@
+# Performance
+
+The goal is 60 frames per second on a mid-range laptop. The limits below were approved on 2026-12-24.
+
+A pull request that breaks a limit is not merged. A limit may be changed only on purpose, with the reason written in this file.
+
+## Reference laptop
+
+| Part | Value |
+|---|---|
+| Model | Lenovo ThinkPad T490s |
+| Processor | Intel Core i7-8665U |
+| Graphics | Intel UHD Graphics 620 |
+| Memory | 32 GB |
+| Screen | 1920x1080 |
+| Browser | Current stable Chrome |
+| Power | Plugged in |
+
+## Limits
+
+1 KB is 1000 bytes. The numbers in the first column lead to the explanations below.
+
+| # | What | Limit | Checked from feature | Checked by |
+|---|---|---|---|---|
+| 1 | JavaScript of a menu or data page, compressed | 150 KB | 001 | Automatically, on every pull request |
+| 1 | Everything that a menu or data page downloads, compressed | 500 KB | 001 | Automatically, on every pull request |
+| 2 | Browser memory on a menu or data page | 100 MB | 001 | QA, on the reference laptop |
+| 3 | All checks of a pull request | Under 10 minutes | 001 | A person, on GitHub |
+| 4 | First download before driving, compressed | 40 MB | 006 | Automatically, on every pull request |
+| 2 | Browser memory while driving | 1 GB | 006 | On the reference laptop |
+| 5 | Time for one frame while driving, for 95 of 100 frames | 16.7 ms | 006 | On the reference laptop |
+
+The checks for driving do not exist yet. Feature 006 adds them.
+
+## How each limit is measured
+
+**1. Page download.** `vp run verify:web` builds the web app and then runs `scripts/page-size.ts`, which fails when a page is over a limit and names its largest files. To see the sizes alone:
+
+```bash
+vp run @lights-out/web#build
+node scripts/page-size.ts
+```
+
+It counts a first visit: scripts, styles, images and the fonts for basic Latin letters, in the size that the server sends. It cannot see everything. The HTML with its data, files in `apps/web/static`, scripts that load later and the headers of each file are missing. The start of the script lists the details.
+
+**2. Memory.** Use the production build in Chrome on the reference laptop:
+
+1. Open the page in a new tab and wait until it has loaded.
+2. Open Chrome's own Task Manager with Shift+Esc, or in the Chrome menu under "More tools".
+3. Read "Memory footprint" in the row of the tab. This is not the column "JavaScript memory", which is only a part of it.
+
+| Date | Page | Memory footprint |
+|---|---|---|
+| 2026-12-25 | `/` | 36 MB |
+| 2026-12-25 | `/status` | 45 MB |
+
+**3. Pull request checks.** On GitHub, open the "checks" run of the pull request and read its total duration. Nothing fails at 10 minutes. The time limits of the jobs in `.github/workflows/checks.yml` are longer, and only stop a job that hangs.
+
+**4. First download before driving.** Feature 006 decides how to measure it.
+
+**5. Frame time.** 16.7 ms for each frame is 60 frames per second. The computers that run the pull request checks have no comparable graphics card, so this is measured on the reference laptop.

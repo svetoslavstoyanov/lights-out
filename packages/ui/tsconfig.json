@@ -1,0 +1,6 @@
+{
+  "extends": "../../tsconfig.json",
+  // svelte-check reads modules the way Vite does.
+  "compilerOptions": { "module": "esnext", "moduleResolution": "bundler" },
+  "include": ["src", "vite.config.ts"]
+}

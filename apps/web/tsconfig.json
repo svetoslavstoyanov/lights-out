@@ -1,0 +1,10 @@
+{
+  "extends": "$app/tsconfig",
+  "compilerOptions": {
+    "strict": true,
+    // Named here, because the tests have generated files of their own.
+    "rootDirs": [".", "./.svelte-kit/types"],
+    "types": ["$app/types", "node"]
+  },
+  "include": ["src", "vite.config.ts", "vite.config.test.ts"]
+}

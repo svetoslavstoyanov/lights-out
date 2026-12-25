@@ -24,28 +24,35 @@ This file only adds working instructions. It does not repeat the constitution.
 
 ## Commands
 
-Feature 001 fills in this table. Until then, ask instead of guessing.
 Whenever a command changes, update this table in the same pull request.
 
-Feature 001 also adds to `.claude/settings.json`: a hook that formats each edited file, a `Stop` hook that runs the fast checks before a session may finish, and a deny rule for the generated API code folder.
+`.claude/settings.json` has a hook that refuses commits on `develop` and `main`, a hook that formats each edited file, a `Stop` hook that runs the fast checks before a session may finish, and a deny rule for the generated API code folder.
 
 The commands must also work in a fresh worktree, because parallel agents use them:
 - Install works there without manual steps. Gitignored files a worktree needs are listed in `.worktreeinclude`.
 - Two worktrees can run the app and tests at once: ports and database names come from settings, not fixed values.
 
+Put temporary notes, logs, screenshots and exported designs in `.tmp/` of your checkout, not in `/tmp`. Git and the checks ignore it.
+
 | Task | Command |
 |---|---|
-| Install everything | |
-| Start everything | |
-| Run all checks | |
-| Unit tests | |
-| One unit test file | |
-| API tests | |
-| One API test | |
-| Browser tests | |
-| One browser test file | |
-| Generate the API client | |
-| Database: add, apply, reset changes | |
+| Install everything | `node scripts/setup.ts` |
+| Start everything | `vp run start` |
+| Stop the local services, keep the data | `vp run stop` |
+| Run all checks | `vp run verify` |
+| One group of checks, as in one pull request job | `vp run verify:web`, `verify:api`, `verify:browser`, `verify:tooling`, `verify:generated` or `verify:secrets` |
+| Fast checks, without Docker | `vp run verify:fast` |
+| Fix formatting | `vp run format` |
+| Unit tests | `vp run test:unit` |
+| One unit test file | `vp run test:unit <file>` |
+| API tests | `vp run test:api` |
+| One API test | `vp run test:api --test <name>` |
+| All browser tests, with the slow ones of the commands | `vp run test:e2e` |
+| Tests of the app's pages only, about one minute | `vp run test:e2e browser outage` |
+| One browser test file | `vp run test:e2e <file>` |
+| Generate the API client, token CSS, test language and licence texts | `vp run generate` |
+| Database: add, apply, reset changes | `vp run db:add <Name>`, `vp run db:apply`, `vp run db:reset` |
+| Empty `.tmp/`, the folder for temporary files | `vp run clean` |
 | Update Addy's skills | `bash scripts/install-addy-skills.sh <commit>` |
 
 ## How a feature is built
@@ -62,7 +69,6 @@ The commands must also work in a fresh worktree, because parallel agents use the
    - Tasks marked `[P]` do not depend on each other. Run them in parallel, each agent in its own worktree (`isolation: "worktree"`). The agent runs "Install everything" there first.
    - Tasks without `[P]` run one at a time in the main checkout. Read-only work, such as a review or a QA check, may run alongside anything.
    - When a worktree agent finishes, merge its branch into the feature branch in task order, run the fast checks, then remove the worktree and its branch. If a merge conflicts, abort it and run that task again in the main checkout.
-   - Until "Install everything" has a command, run only one agent that changes files at a time.
 5. When all tasks are done, ask `qa` for a full test run and a browser check against the Penpot design, then ask `code-reviewer` for a review.
    - Every bug QA finds first becomes a failing automated test written by QA, then a fix task for the owner.
 6. Problems become new tasks for the owning agent. Repeat steps 4 and 5 until QA and the reviewer find nothing serious.

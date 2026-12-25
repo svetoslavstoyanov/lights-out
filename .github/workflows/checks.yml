@@ -1,0 +1,131 @@
+# The checks of a pull request, described in specs/001-project-setup/plan.md. The first six jobs run
+# the same commands as `vp run verify` does on a developer's computer.
+name: checks
+
+on:
+  pull_request:
+    branches: [develop, main]
+    # `edited` too, because a pull request that changes its base from develop to main keeps the
+    # results it has, and `release-source` would never look at the new base.
+    types: [opened, synchronize, reopened, edited]
+
+permissions:
+  contents: read
+
+# A new commit makes the older run of the same pull request useless.
+concurrency:
+  group: checks-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  web:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - &checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # From the makers of Vite+. It installs `vp`, and the versions of Node and pnpm that the
+      # project names. The dependencies are left to our own setup command.
+      - &vite-plus
+        uses: voidzero-dev/setup-vp@f73b5bad028718b08aaee25279c97aecd73644b3 # v1.23.2
+        with:
+          run-install: false
+          cache: true
+      - &nuget
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('apps/api/**/packages.lock.json', 'apps/api/.config/dotnet-tools.json') }}
+      # The .NET SDK and Docker are already on the runner. The test browser has no cache, because
+      # Playwright found that restoring one takes as long as the download.
+      - &setup
+        run: node scripts/setup.ts
+      - run: vp run verify:web
+
+  api:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - *checkout
+      - *vite-plus
+      - *nuget
+      - *setup
+      - run: vp run verify:api
+
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - *checkout
+      - *vite-plus
+      - *nuget
+      - *setup
+      - run: vp run verify:browser
+      - if: failure()
+        uses: &upload actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: browser-report
+          # Hidden files, such as .env, are left out by default.
+          path: &reports |
+            tests/e2e/playwright-report
+            tests/e2e/test-results
+          retention-days: 7
+          # Without this, a second attempt could not store its report under the same name.
+          overwrite: true
+
+  tooling:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      # Every part shows its own failures.
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3]
+    steps:
+      - *checkout
+      - *vite-plus
+      - *nuget
+      - *setup
+      - run: vp run verify:tooling --shard=${{ matrix.part }}/3
+      - if: failure()
+        uses: *upload
+        with:
+          name: tooling-report-${{ matrix.part }}
+          path: *reports
+          retention-days: 7
+          overwrite: true
+
+  generated:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - *checkout
+      - *vite-plus
+      - *nuget
+      - *setup
+      - run: vp run verify:generated
+
+  secrets:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # The whole history, because a removed secret is still public.
+          fetch-depth: 0
+      # Without packages: Gitleaks runs from its container.
+      - uses: voidzero-dev/setup-vp@f73b5bad028718b08aaee25279c97aecd73644b3 # v1.23.2
+        with:
+          run-install: false
+      - run: vp run verify:secrets
+
+  # Needs no setup: the script uses only Node, which the runner has.
+  release-source:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - *checkout
+      - run: node scripts/release-source.ts

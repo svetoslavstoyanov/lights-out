@@ -1,0 +1,24 @@
+packages:
+  - apps/*
+  - packages/*
+  - tests/e2e
+
+# Exact versions only. Shared versions are listed once in the catalog.
+savePrefix: ""
+catalogMode: prefer
+
+catalog:
+  "@inlang/paraglide-js": 3.5.1
+  "@inlang/plugin-message-format": 4.6.4
+  "@sveltejs/vite-plugin-svelte": 7.4.0
+  "@types/node": 26.6.12
+  svelte: 5.63.0
+  svelte-check: 4.8.2
+  typescript: 6.0.3
+  vite: npm:@voidzero-dev/vite-plus-core@8.4.4001
+  vite-plus: 1.11.1
+  zod: 4.6.7
+
+# Every tool that asks for Vite gets the one inside Vite+.
+overrides:
+  vite@*: "catalog:"

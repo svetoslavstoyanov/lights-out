@@ -1,0 +1,58 @@
+import { API_INTERNAL_URL } from "$app/env/private";
+import { APP_VERSION } from "$app/env/public";
+import { createApiClient, getStatus, toResult } from "@lights-out/api-client";
+import type { PartState } from "@lights-out/ui/status";
+import { formatDateTime } from "#lib/dates.ts";
+import { getLocale } from "#lib/paraglide/runtime.js";
+import { describeError } from "#lib/server/errors.ts";
+import type { PageServerLoadEvent } from "./$types";
+
+/** The three states in specs/001-project-setup/data-model.md, with what each says about the parts. */
+interface StatusPage {
+  state: "working" | "databaseDown" | "serviceUnavailable";
+  api: PartState;
+  database: PartState;
+  version: string;
+  /** Missing when the service is unavailable, because no report arrived. */
+  lastChecked?: { dateTime: string; value: string };
+}
+
+export async function load({ locals, setHeaders }: PageServerLoadEvent): Promise<StatusPage> {
+  // An old report would say nothing about now.
+  setHeaders({ "cache-control": "no-store" });
+
+  const client = createApiClient({
+    baseUrl: API_INTERNAL_URL,
+    headers: { traceparent: locals.traceparent },
+    timeout: 3000,
+  });
+  const { data: report, error, reason } = await toResult(getStatus({ client }));
+
+  if (error) {
+    // The visitor is not told why. The status of the API and the kind of error are safe to log.
+    const { traceId } = locals;
+    console.log(
+      JSON.stringify({ traceId, apiStatus: error.status, errors: describeError(reason) }),
+    );
+    return {
+      state: "serviceUnavailable",
+      api: "unavailable",
+      database: "unknown",
+      version: APP_VERSION,
+    };
+  }
+
+  const isWorking = report.database === "ok";
+  const checkedAt = new Date(report.checkedAt);
+  return {
+    state: isWorking ? "working" : "databaseDown",
+    api: "working",
+    database: isWorking ? "working" : "unavailable",
+    version: report.version,
+    lastChecked: {
+      dateTime: checkedAt.toISOString(),
+      // Only here and not in the browser, so that both show the same text.
+      value: formatDateTime(checkedAt, getLocale()),
+    },
+  };
+}

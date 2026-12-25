@@ -1,0 +1,40 @@
+/*
+ * Exo 2 has digits of equal width, but its "4" is up to 0.8% too narrow in most weights.
+ * These faces draw only the "4", from the same file, and widen it to the width of the others.
+ * Weights below 400 have more such digits and are not corrected.
+ */
+@font-face {
+  font-family: "Exo 2 Four";
+  font-weight: 400 500;
+  font-display: swap;
+  src: url("@fontsource-variable/exo-2/files/exo-2-latin-wght-normal.woff2") format("woff2");
+  unicode-range: U+34;
+  size-adjust: 100.813%;
+}
+
+@font-face {
+  font-family: "Exo 2 Four";
+  font-weight: 600;
+  font-display: swap;
+  src: url("@fontsource-variable/exo-2/files/exo-2-latin-wght-normal.woff2") format("woff2");
+  unicode-range: U+34;
+  size-adjust: 100.649%;
+}
+
+@font-face {
+  font-family: "Exo 2 Four";
+  font-weight: 700;
+  font-display: swap;
+  src: url("@fontsource-variable/exo-2/files/exo-2-latin-wght-normal.woff2") format("woff2");
+  unicode-range: U+34;
+  size-adjust: 100.324%;
+}
+
+@font-face {
+  font-family: "Exo 2 Four";
+  font-weight: 800 900;
+  font-display: swap;
+  src: url("@fontsource-variable/exo-2/files/exo-2-latin-wght-normal.woff2") format("woff2");
+  unicode-range: U+34;
+  size-adjust: 100.081%;
+}

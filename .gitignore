@@ -7,3 +7,24 @@
 CLAUDE.local.md
 .claude/settings.local.json
 .claude/worktrees/
+
+# Ports and names of this checkout
+.instance.env
+
+# Notes, logs, screenshots and exported designs. `vp run clean` empties it.
+.tmp/
+
+# Installed packages and build output
+node_modules/
+.svelte-kit/
+apps/web/src/lib/paraglide/
+apps/web/project.inlang/cache/
+apps/web/build/
+bin/
+obj/
+
+# Test reports
+coverage/
+playwright-report/
+test-results/
+TestResults/
