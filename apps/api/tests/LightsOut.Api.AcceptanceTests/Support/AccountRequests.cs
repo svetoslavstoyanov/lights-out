@@ -1,0 +1,102 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+
+namespace LightsOut.Api.AcceptanceTests.Support;
+
+/// <summary>The current versions of the terms and privacy policy, as the API expects them.</summary>
+public static class Terms
+{
+    // The example of data-model.md. T023 and T027 decide the real value.
+    public const string Version = "2026-12-25";
+}
+
+/// <summary>What one visitor types into the sign-up form.</summary>
+public sealed record SignUpDetails(string Email, string Password, string DisplayName)
+{
+    /// <summary>Valid details that no other test uses.</summary>
+    public static SignUpDetails New() => New(TestData.NewEmail());
+
+    /// <summary>A new name and password for this address.</summary>
+    public static SignUpDetails New(string email) =>
+        new(email, $"pw-{Guid.NewGuid():N}", $"P{Guid.NewGuid().ToString("N")[..15]}");
+}
+
+/// <summary>The requests of contracts/openapi.yaml, as a client sends them.</summary>
+public static class AccountRequests
+{
+    public const string ConfirmEmailPage = "/confirm-email";
+
+    public static Task<HttpResponseMessage> SignUpAsync(this HttpClient client, SignUpDetails details) =>
+        client.PostAsync(
+            "/api/v1/accounts",
+            new
+            {
+                email = details.Email,
+                password = details.Password,
+                displayName = details.DisplayName,
+                language = "en",
+                isAtLeast16 = true,
+                termsVersion = Terms.Version,
+                privacyVersion = Terms.Version,
+            });
+
+    public static Task<HttpResponseMessage> RequestConfirmationEmailAsync(this HttpClient client, string email) =>
+        client.PostAsync("/api/v1/confirmation-emails", new { email });
+
+    public static Task<HttpResponseMessage> ConfirmEmailAsync(this HttpClient client, string token, string password) =>
+        client.PostAsync("/api/v1/email-confirmations", new { token, password });
+
+    /// <summary>
+    /// Signs up from a new connection, expects the usual answer and returns the confirmation email
+    /// that follows. The address must not have got an email before.
+    /// </summary>
+    public static async Task<Email> SignUpAndWaitForEmailAsync(this TestHost host, SignUpDetails details)
+    {
+        using var client = host.Connect();
+        using var response = await client.SignUpAsync(details);
+        Assert.Equal(HttpStatusCode.Accepted, response.StatusCode);
+        return (await host.Mail.WaitForAsync(details.Email))[0];
+    }
+
+    /// <summary>
+    /// Everything of an answer that a caller could compare to learn something: status, headers and
+    /// body, without what is new in every answer.
+    /// </summary>
+    public static async Task<string> WholeAnswerAsync(this HttpResponseMessage response)
+    {
+        var headers = response.Headers.Concat(response.Content.Headers)
+            .Where(header => header.Key is not ("Date" or "traceparent"))
+            .OrderBy(header => header.Key, StringComparer.Ordinal)
+            .Select(header => $"{header.Key}: {string.Join(", ", header.Value)}");
+        var body = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        if (body.Length > 0 && JsonNode.Parse(body) is JsonObject error)
+        {
+            error.Remove("traceId");
+            body = error.ToJsonString();
+        }
+
+        return $"{(int)response.StatusCode}\n{string.Join('\n', headers)}\n\n{body}";
+    }
+
+    /// <summary>
+    /// Checks a refusal by a limit for one connection, as contracts/errors.md describes it, and
+    /// returns the seconds until the next try.
+    /// </summary>
+    public static async Task<int> AssertTooManyRequestsAsync(this HttpResponseMessage response)
+    {
+        Assert.Equal(HttpStatusCode.TooManyRequests, response.StatusCode);
+        Assert.True(response.Headers.CacheControl?.NoStore, "the answer has no Cache-Control: no-store");
+        var error = await response.Content.ReadFromJsonAsync<JsonElement>(TestContext.Current.CancellationToken);
+        Assert.Equal("too_many_requests", error.GetProperty("code").GetString());
+        Assert.Equal(429, error.GetProperty("status").GetInt32());
+        var seconds = error.GetProperty("retryAfter").GetInt32();
+        Assert.True(seconds >= 1, $"retryAfter is {seconds}");
+        Assert.Equal(TimeSpan.FromSeconds(seconds), response.Headers.RetryAfter?.Delta);
+        return seconds;
+    }
+
+    private static Task<HttpResponseMessage> PostAsync(this HttpClient client, string path, object body) =>
+        client.PostAsJsonAsync(new Uri(path, UriKind.Relative), body, TestContext.Current.CancellationToken);
+}
