@@ -20,7 +20,9 @@ public sealed class ApiSettings
     [ConfigurationKeyName("ConnectionStrings:Database"), Display(Name = "ConnectionStrings__Database"), Required]
     public string DatabaseConnection { get; init; } = "";
 
-    /// <summary>Where emails are handed over, such as smtp://127.0.0.1:1025.</summary>
+    /// <summary>
+    /// Where emails are handed over, such as smtp://127.0.0.1:1025 or smtps://name:password@mail.example.
+    /// </summary>
     [ConfigurationKeyName("SMTP_URL"), Display(Name = "SMTP_URL"), Required]
     public string SmtpUrl { get; init; } = "";
 

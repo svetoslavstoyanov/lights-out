@@ -79,14 +79,23 @@ public sealed class EmailSenderTests : IAsyncDisposable
     }
 
     [Theory]
-    [InlineData("a%40b:p%3Aw%2F%25", "\0a@b\0p:w/%")]
-    [InlineData("only-a-name", "\0only-a-name\0")]
-    public async Task TheUserNameAndPasswordAreDecoded(string user, string login)
+    [InlineData("smtps://a%40b:p%3Aw%2F%25@mail.example", "a@b", "p:w/%")]
+    [InlineData("smtp://only-a-name@mail.example:587", "only-a-name", "")]
+    public void TheUserNameAndPasswordAreDecoded(string url, string name, string password)
     {
-        await SendAsync($"smtp://{user}@127.0.0.1:{_server.Port}");
+        var login = EmailSender.LoginOf(new Uri(url));
 
-        Assert.Equal(login, Assert.Single(_server.Logins));
-        Assert.Single(_server.Accepted);
+        Assert.Equal((name, password), (login?.UserName, login?.Password));
+    }
+
+    // The local mail server has no encryption either, but it asks for no password.
+    [Fact]
+    public async Task APasswordIsNeverSentToAServerWithoutEncryption()
+    {
+        await Assert.ThrowsAsync<NotSupportedException>(() => SendAsync($"smtp://name:password@127.0.0.1:{_server.Port}"));
+
+        Assert.Empty(_server.Logins);
+        Assert.Empty(_server.Tries);
     }
 
     [Fact]

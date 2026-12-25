@@ -1,3 +1,4 @@
+using System.Net;
 using System.Text;
 using System.Text.RegularExpressions;
 using LightsOut.Api.Accounts;
@@ -32,17 +33,19 @@ public sealed partial class EmailSender(IOptions<ApiSettings> settings, EmailTex
 
         using var client = new SmtpClient();
         var server = new Uri(settings.Value.SmtpUrl);
+        var login = LoginOf(server);
         await client.ConnectAsync(
             server.IdnHost,
             // With 0, MailKit takes the usual port.
             Math.Max(server.Port, 0),
-            server.Scheme == "smtps" ? SecureSocketOptions.SslOnConnect : SecureSocketOptions.StartTlsWhenAvailable,
+            server.Scheme == "smtps" ? SecureSocketOptions.SslOnConnect
+                // A password never travels without encryption. It fails if the server has none.
+                : login is not null ? SecureSocketOptions.StartTls
+                : SecureSocketOptions.StartTlsWhenAvailable,
             limit.Token);
-        if (server.UserInfo.Length > 0)
+        if (login is not null)
         {
-            var login = server.UserInfo.Split(':', 2);
-            await client.AuthenticateAsync(
-                Uri.UnescapeDataString(login[0]), Uri.UnescapeDataString(login.ElementAtOrDefault(1) ?? ""), limit.Token);
+            await client.AuthenticateAsync(login, limit.Token);
         }
 
         await client.SendAsync(new SmtpSendRequest(message), limit.Token);
@@ -55,6 +58,18 @@ public sealed partial class EmailSender(IOptions<ApiSettings> settings, EmailTex
         {
             // Only politeness. The email is already with the server.
         }
+    }
+
+    /// <summary>The user name and password in SMTP_URL, if it has them.</summary>
+    public static NetworkCredential? LoginOf(Uri server)
+    {
+        if (server.UserInfo.Length == 0)
+        {
+            return null;
+        }
+
+        var parts = server.UserInfo.Split(':', 2);
+        return new(Uri.UnescapeDataString(parts[0]), Uri.UnescapeDataString(parts.ElementAtOrDefault(1) ?? ""));
     }
 
     private MimeMessage Write(EmailKind kind, Account to, IReadOnlyDictionary<string, string> values)

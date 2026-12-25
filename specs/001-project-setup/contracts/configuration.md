@@ -72,6 +72,8 @@ The browser tests always use the default limits.
 
 The project's scripts make `API_INTERNAL_URL`, `SMTP_URL`, `WEB_URL`, the database connection string `ConnectionStrings__Database` and `APP_VERSION`. The version comes from the root `package.json`. The API does not start without the last four.
 
+`SMTP_URL` starts with `smtp://` or `smtps://` and may have a user name and password, URL-encoded. With `smtp://` and a user name, the API sends nothing unless the server offers encryption with STARTTLS, so production should use `smtps://` or a server with STARTTLS.
+
 `WEB_URL` is the address that players use, without a path or a slash at its end: `http://localhost:<WEB_PORT>` in development, and `http://127.0.0.1:<port>` for each web server of the browser tests, which also gets it as `ORIGIN`. The API uses it for email links and to decide whether the cookie is secure. The web app uses it for the header that requires HTTPS.
 
 `PRODUCT_NAME`, `SUPPORT_EMAIL` and `APP_VERSION` are public in the web app: every browser receives them. All other settings stay on the server. None is fixed in the build, so the same build runs in every environment.
