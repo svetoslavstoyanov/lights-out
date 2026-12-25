@@ -18,6 +18,7 @@ export const getErrorMessage = (code: string): string => (messages.get(code) ?? 
 
 /**
  * The text that SvelteKit wants in every error. Its own plain page shows it when not even the layout
- * can be shown. It says nothing, so that no text of an error can reach a visitor.
+ * can be shown. It is on purpose not from the translation files, because that page must work when
+ * everything else fails. It is always the same, so that no text of an error can reach a visitor.
  */
-export const errorMessage = "Error";
+export const errorMessage = "Something went wrong";

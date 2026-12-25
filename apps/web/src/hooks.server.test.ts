@@ -179,7 +179,7 @@ it.each(caught)("gives the error page the trace ID of %s, and no text of it", (_
 
   // SvelteKit fills in what is missing, so the text must be there. The status stays.
   expect(handleError({ ...input, event })).toEqual({
-    message: "Error",
+    message: "Something went wrong",
     traceId: event.locals.traceId,
   });
 });

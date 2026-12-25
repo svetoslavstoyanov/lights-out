@@ -304,7 +304,7 @@ The product name and support address are settings, not messages. The address is 
 
 - The product name, support address and version are public settings, and the layout reads them in a universal `+layout.ts`. With a server `load` there, SvelteKit would ask the unreachable server again for the error page and end at the browser's own offline page.
 - `handleError` gives the error page what it needs through `App.Error`: the server adds the trace ID, and `hooks.client.ts` the code `service_unavailable` when the web app cannot be reached. Neither passes on a message text. The page never shows SvelteKit's own `message`, because an answer from a proxy skips both hooks.
-- When not even the layout can be rendered, SvelteKit's own plain `error.html` stays as it is.
+- When not even the layout can be rendered, SvelteKit's own plain `error.html` shows the fixed text "Something went wrong". This one text is on purpose not from the translation files (FR-011), because the page must work when everything else fails.
 
 **Browser icon**
 
