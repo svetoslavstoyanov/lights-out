@@ -5,7 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
 import type { PageServerLoadEvent } from "./$types";
 import { load } from "./+page.server.ts";
 
-const settings = vi.hoisted(() => ({ API_INTERNAL_URL: "" }));
+const settings = vi.hoisted(() => ({ API_INTERNAL_URL: "", WEB_URL: "https://example.com" }));
 vi.mock("$app/env/private", () => settings);
 vi.mock("$app/env/public", () => ({ APP_VERSION: "1.0.0-web" }));
 
@@ -44,7 +44,8 @@ const answerJson = (body: unknown, status = 200) =>
 async function visit() {
   const locals = createTrace();
   const setHeaders = vi.fn();
-  const data = await load({ locals, setHeaders } as unknown as PageServerLoadEvent);
+  const event = { locals, setHeaders, cookies: new Map(), getClientAddress: () => "192.0.2.1" };
+  const data = await load(event as unknown as PageServerLoadEvent);
   return { data, locals, setHeaders, lines: log.mock.calls.map(([line]) => JSON.parse(line)) };
 }
 
@@ -83,16 +84,16 @@ it("shows a report with an unavailable database", async () => {
   });
 });
 
-it("sends the trace of the request to the API", async () => {
+it("sends the trace of the request and the visitor's address to the API", async () => {
   const seen: unknown[] = [];
   await answer((request, response) => {
-    seen.push(request.headers.traceparent);
+    seen.push(request.headers.traceparent, request.headers["x-forwarded-for"]);
     response.end(JSON.stringify(report));
   });
 
   const { locals } = await visit();
 
-  expect(seen).toEqual([locals.traceparent]);
+  expect(seen).toEqual([locals.traceparent, "192.0.2.1"]);
 });
 
 it("keeps the browser from storing the answer", async () => {
