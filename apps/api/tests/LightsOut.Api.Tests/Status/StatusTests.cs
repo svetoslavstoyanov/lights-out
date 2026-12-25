@@ -3,6 +3,8 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Net.Sockets;
 using System.Text.Json;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using Testcontainers.PostgreSql;
 
@@ -46,6 +48,19 @@ public class StatusTests
         var reason = ReasonIn(api.Logs);
         Assert.Contains("System.Net.Sockets.SocketException", reason, StringComparison.Ordinal);
         Assert.Contains("DatabaseCheck.cs:line", reason, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task TheTimeOfTheCheckComesFromTheTimeProvider()
+    {
+        await using var api = new TestApi();
+        await using var later = api.WithWebHostBuilder(builder =>
+            builder.ConfigureTestServices(services => services.AddSingleton<TimeProvider>(new StoppedClock())));
+        using var client = later.CreateClient();
+
+        var report = await GetReportAsync(client);
+
+        Assert.Equal(StoppedClock.Now, report.GetProperty("checkedAt").GetDateTimeOffset());
     }
 
     [Fact]
@@ -107,5 +122,12 @@ public class StatusTests
             api.Logs.Lines,
             line => !line.Contains("Microsoft.Hosting.Lifetime", StringComparison.Ordinal));
         Assert.Contains("/api/v1/status", line, StringComparison.Ordinal);
+    }
+
+    private sealed class StoppedClock : TimeProvider
+    {
+        public static readonly DateTimeOffset Now = new(2030, 1, 2, 3, 4, 5, TimeSpan.Zero);
+
+        public override DateTimeOffset GetUtcNow() => Now;
     }
 }

@@ -15,6 +15,7 @@ builder.AddLogs();
 builder.Services.AddApiErrors();
 builder.Services.AddApiSettings(ApiSettingsExtensions.IsDocumentBuild);
 builder.Services.AddApiDocument();
+builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddPasswords();
 builder.Services.AddDbContextFactory<AppDbContext>((services, options) =>
     options

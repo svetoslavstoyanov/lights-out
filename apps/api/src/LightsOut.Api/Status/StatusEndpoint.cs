@@ -34,6 +34,7 @@ public static class StatusEndpoint
     private static async Task<Ok<StatusReport>> GetStatusAsync(
         DatabaseCheck databaseCheck,
         IOptions<ApiSettings> settings,
+        TimeProvider time,
         HttpResponse response)
     {
         var database = await databaseCheck.RunAsync();
@@ -42,6 +43,6 @@ public static class StatusEndpoint
             ComponentState.Ok,
             database,
             settings.Value.AppVersion,
-            DateTimeOffset.UtcNow));
+            time.GetUtcNow()));
     }
 }
