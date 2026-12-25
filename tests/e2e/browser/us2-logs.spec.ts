@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { setTimeout as sleep } from "node:timers/promises";
 import { expect } from "@playwright/test";
 import { reserveStacks, startApp, type App } from "../support/app.ts";
+import { connectionHeaders } from "../support/connection.ts";
 import { test } from "../support/prepared.ts";
 
 // FR-013, with the logs as plan.md describes them: JSON lines with method, route, status,
@@ -72,7 +73,12 @@ async function logsSince(app: App, from: number): Promise<string> {
 const made = (kind: string) => `qa-${kind}-${randomUUID().slice(0, 8)}`;
 
 const get = async (url: string, init?: RequestInit) => {
-  const response = await fetch(url, { signal: AbortSignal.timeout(15_000), ...init });
+  const response = await fetch(url, {
+    signal: AbortSignal.timeout(15_000),
+    ...init,
+    // As a proxy would set it. The web server of the test copy needs it.
+    headers: { ...connectionHeaders(), ...init?.headers },
+  });
   await response.arrayBuffer();
   return response.status;
 };

@@ -1,4 +1,4 @@
-import { test } from "@playwright/test";
+import { test } from "../support/connection.ts";
 import { expectNoAccessibilityViolations } from "../support/accessibility.ts";
 
 // An example for the page tests. It uses a page in memory, so no app has to run.

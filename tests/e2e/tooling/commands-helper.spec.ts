@@ -24,3 +24,21 @@ test("the first and the last line of a long output are both kept", async () => {
     expect(output.includes(line), `"${line}" is in the output`).toBe(true);
   }
 });
+
+// A clone's tests expect the normal limits and no trusted network, whatever this checkout has set.
+test("the limits and the trusted network of this checkout do not reach a clone", () => {
+  const names = ["LIMIT_LOGINS", "LIMIT_RESET_EMAILS_PER_ADDRESS", "TRUSTED_NETWORK"];
+  const before = names.map((name) => [name, process.env[name]] as const);
+  try {
+    for (const name of names) process.env[name] = "set-here";
+
+    const env = cleanEnvironment();
+
+    expect(names.filter((name) => name in env)).toEqual([]);
+  } finally {
+    for (const [name, value] of before) {
+      if (value === undefined) delete process.env[name];
+      else process.env[name] = value;
+    }
+  }
+});
