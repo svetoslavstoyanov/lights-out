@@ -34,7 +34,7 @@ it.each([
   "Importing a module script failed.",
 ])("marks a lost connection, which the browser describes as %j", (message) => {
   expect(handleError({ kind: "unknown", error: new TypeError(message), event })).toEqual({
-    message: "Error",
+    message: "Something went wrong",
     code: "service_unavailable",
   });
 });
@@ -44,12 +44,14 @@ it.each([
   ["another kind of error with the same text", new Error("Failed to fetch")],
   ["something that is not an error", "Failed to fetch"],
 ])("does not call %s a lost connection", (_, error) => {
-  expect(handleError({ kind: "unknown", error, event })).toEqual({ message: "Error" });
+  expect(handleError({ kind: "unknown", error, event })).toEqual({
+    message: "Something went wrong",
+  });
 });
 
 it("passes on no text of an error of a page", () => {
   const error = { status: 403, message: "hidden7f3a" };
-  expect(handleError({ kind: "app", error, event })).toEqual({ message: "Error" });
+  expect(handleError({ kind: "app", error, event })).toEqual({ message: "Something went wrong" });
 });
 
 it("writes nothing in the browser's console, except during development", () => {
