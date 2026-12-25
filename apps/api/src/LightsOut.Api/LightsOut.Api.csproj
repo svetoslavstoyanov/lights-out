@@ -9,6 +9,8 @@
   <ItemGroup>
     <!-- Where it comes from: Passwords/common-passwords.md -->
     <EmbeddedResource Include="Passwords/common-passwords.txt" LogicalName="common-passwords.txt" />
+    <!-- The texts of the emails. -->
+    <EmbeddedResource Include="../../../web/messages/*.json" LogicalName="messages/%(Filename)" WithCulture="false" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="MailKit" />

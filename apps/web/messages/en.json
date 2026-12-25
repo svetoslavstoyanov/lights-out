@@ -42,5 +42,6 @@
   "error_internal_error": "Something went wrong on our side. Please try again in a moment.",
   "error_request_failed": "That did not work. Please try again.",
   "error_service_unavailable": "We cannot be reached right now. Please try again in a moment.",
-  "error_unexpected_response": "Something went wrong on the way to you. Please try again in a moment."
+  "error_unexpected_response": "Something went wrong on the way to you. Please try again in a moment.",
+  "email_footer": "{productName}\n{productDomain}\nQuestions or problems? {supportEmail}"
 }
