@@ -166,7 +166,7 @@ Tests of commands and tooling live in `tests/e2e/tooling/`, tests of pages in `t
 
 ### Check User Story 3
 
-- [ ] T054 [QA] [US3] With a person's agreement, open the draft pull requests from quickstart.md section 5, confirm that the named job fails and merging is blocked (US3-AS4), then close them; record the results in `specs/001-project-setup/quickstart.md`
+- [X] T054 [QA] [US3] With a person's agreement, open the draft pull requests from quickstart.md section 5, confirm that the named job fails and merging is blocked (US3-AS4), then close them; record the results in `specs/001-project-setup/quickstart.md`
 
 **Checkpoint**: A broken change cannot be merged
 
