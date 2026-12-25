@@ -11,7 +11,7 @@ Each row is one Spec Kit feature with its own spec, plan, tasks and pull request
 | # | Feature | What becomes possible | Depends on |
 |---|---|---|---|
 | 001 | Project setup | Start, test and check the whole project from an empty repository | - |
-| 002 | Accounts | Sign up and log in by email or Google, and manage a profile | 001 |
+| 002 | Accounts | Sign up and log in by email or Google, and manage a profile; the web app also gets security headers | 001 |
 | 003 | Game data | Browse teams, drivers, the 2026 calendar and circuits | 001 |
 | 004 | Admin | Manage users and all game data | 002, 003 |
 | 005 | Start a season | Choose a driver, join that driver's team and see its budget | 002, 003 |
