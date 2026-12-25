@@ -49,6 +49,11 @@ It counts a first visit: scripts, styles, images and the fonts for basic Latin l
 2. Open Chrome's own Task Manager with Shift+Esc, or in the Chrome menu under "More tools".
 3. Read "Memory footprint" in the row of the tab. This is not the column "JavaScript memory", which is only a part of it.
 
+| Date | Page | Memory footprint |
+|---|---|---|
+| 2026-12-25 | `/` | 36 MB |
+| 2026-12-25 | `/status` | 45 MB |
+
 **3. Pull request checks.** On GitHub, open the "checks" run of the pull request and read its total duration. Nothing fails at 10 minutes. The time limits of the jobs in `.github/workflows/checks.yml` are longer, and only stop a job that hangs.
 
 **4. First download before driving.** Feature 006 decides how to measure it.
