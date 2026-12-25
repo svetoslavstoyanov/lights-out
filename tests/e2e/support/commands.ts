@@ -111,6 +111,10 @@ export function endPrograms(folder?: string): void {
   for (const id of [...chosen.map((pid) => -pid), ...ids]) send(id, "SIGKILL");
 }
 
+// How many characters of a program's output are kept. A test searches all of it, and a command with
+// many failures prints hundreds of thousands. The limit is only for a program that never stops.
+const kept = 10_000_000;
+
 export function start(
   cwd: string,
   command: string,
@@ -130,9 +134,9 @@ export function start(
   let output = "";
   let errors = "";
   for (const stream of [child.stdout, child.stderr]) {
-    stream.on("data", (chunk) => (output = (output + chunk).slice(-200_000)));
+    stream.on("data", (chunk) => (output = (output + chunk).slice(-kept)));
   }
-  child.stderr.on("data", (chunk) => (errors = (errors + chunk).slice(-200_000)));
+  child.stderr.on("data", (chunk) => (errors = (errors + chunk).slice(-kept)));
   child.stdin.on("error", () => {});
   child.stdin.end(input ?? "");
 
