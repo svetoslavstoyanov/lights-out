@@ -271,9 +271,9 @@ Tests of commands and tooling live in `tests/e2e/tooling/`, tests of pages in `t
 - [X] T097 [DEV] [P] Add the ignored folder `.tmp/` for temporary notes, logs and screenshots, which no check reads, and `vp run clean` in `scripts/clean.ts`, which can only empty that folder, with unit tests in `scripts/clean.test.ts`; name both in `CLAUDE.md`, `README.md` and `contracts/commands.md`
 - [X] T079 [DEV] Make `spec.md`, `contracts/openapi.yaml` and the diagrams in `specs/001-project-setup/` match the finished code
 - [ ] T080 [QA] Do a full test run, go through all of `specs/001-project-setup/quickstart.md`, and measure page memory on the reference laptop; list which parts of SC-007 still need a person on Windows and macOS
-- [ ] T098 [DEV] [P] Show the fixed text "Something went wrong" instead of "Error" on SvelteKit's own plain page, which appears only when not even the layout can be shown, in `apps/web/src/lib/errors.ts` with a unit test; the user decided that this text needs no translation
-- [ ] T099 [QA] Give each agent in `.claude/agents/` a list of only the tools it needs (FR-019): QA first writes the failing test in `tests/e2e/tooling/us5-agents.spec.ts`, then the main session changes the agent files as the user approved
-- [ ] T100 [QA] Divide the tests of `verify:tooling` evenly over its three parts, because all of `us3-problems.spec.ts` runs in the second one and could pass the limit of 10 minutes (SC-003)
+- [X] T098 [DEV] [P] Show the fixed text "Something went wrong" instead of "Error" on SvelteKit's own plain page, which appears only when not even the layout can be shown, in `apps/web/src/lib/errors.ts` with a unit test; the user decided that this text needs no translation
+- [X] T099 [QA] Give each agent in `.claude/agents/` a list of only the tools it needs (FR-019): QA first writes the failing test in `tests/e2e/tooling/us5-agents.spec.ts`, then the main session changes the agent files as the user approved
+- [X] T100 [QA] Divide the tests of `verify:tooling` evenly over its three parts, because all of `us3-problems.spec.ts` runs in the second one and could pass the limit of 10 minutes (SC-003)
 
 After T080, the main session asks `code-reviewer` for a review. Its findings become new tasks for their owners.
 

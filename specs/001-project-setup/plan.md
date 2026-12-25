@@ -42,7 +42,7 @@ Checked before research and again after the design. No violations.
 | IV. A Simulation We Can Verify | Not applicable | No simulation yet. |
 | V. Performance Is a Feature | Pass | The reference laptop and limits are recorded in `docs/performance.md`. CI checks page download size from now on. |
 | VI. The Server Protects Shared Data | Pass | No protected data yet. Gitleaks checks for secrets. Request rules will be defined on server models only. |
-| VII. Ready for Every Language and Player | Pass | Paraglide from the first text, a hidden test language, and API errors with codes only. |
+| VII. Ready for Every Language and Player | Pass, with one exception in [Complexity Tracking](#complexity-tracking) | Paraglide from the first text, a hidden test language, and API errors with codes only. |
 | VIII. Our Own Identity | Pass | Product name, domain and support address are one setting each. |
 | Technology and Structure | Pass | TanStack, SignalR, Rapier and Three.js wait for the first feature that needs them. |
 
@@ -400,4 +400,6 @@ Not added yet: `tailwind-variants`, `clsx` and `tailwind-merge` (with the first 
 
 ## Complexity Tracking
 
-No constitution violations to justify.
+| Exception | Why it is needed | Simpler option that was rejected |
+|---|---|---|
+| Principle VII: the text "Something went wrong" on SvelteKit's own plain error page is fixed in `apps/web/src/lib/errors.ts` | The page appears only when not even the layout can be shown. It must work when everything else fails, so it depends on nothing. | A message from the translation files. It would follow the rule, but it needs the translation code while the app is already failing. |
