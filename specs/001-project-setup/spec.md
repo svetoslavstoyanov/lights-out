@@ -143,7 +143,7 @@ flowchart LR
 - **FR-002**: The simulation and 3D packages MUST NOT be created yet. Feature 006 adds them.
 - **FR-003**: One documented command MUST install dependencies, and one MUST start the web app, API, database and test mail server.
 - **FR-004**: Separate documented commands MUST exist to run all checks, run each kind of test, generate the API client, and create, apply and reset database changes.
-- **FR-005**: All tools and dependencies MUST have locked versions.
+- **FR-005**: All dependencies, container images and GitHub actions MUST have locked versions. Node, pnpm and .NET MUST have a fixed main version, which setup checks. Git, Docker and the `vp` command only need to be installed.
 - **FR-006**: Settings MUST come from environment values, with a documented example file that contains no real secrets.
 - **FR-007**: The product name, domain and support address MUST each be set in one place.
 
