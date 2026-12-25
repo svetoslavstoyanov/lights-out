@@ -11,6 +11,9 @@ CLAUDE.local.md
 # Ports and names of this checkout
 .instance.env
 
+# Notes, logs, screenshots and exported designs. `vp run clean` empties it.
+.tmp/
+
 # Installed packages and build output
 node_modules/
 .svelte-kit/
