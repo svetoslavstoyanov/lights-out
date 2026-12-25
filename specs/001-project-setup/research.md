@@ -2,14 +2,14 @@
 
 **Date**: 2026-12-24 | **Plan**: [plan.md](./plan.md)
 
-Versions were read from the npm, NuGet, Node.js, Docker Hub and GitHub registries on this date. Points marked **To prove** rest on reasoning or incomplete documentation and are tested by an early task.
+Versions were read from the npm, NuGet, Node.js, Docker Hub and GitHub registries on this date. Points marked **Proven by** first rested on reasoning or incomplete documentation, and now have a test.
 
 ## 1. Runtime versions
 
 - **Decision**: Node 26 LTS (26.15.1), pnpm 12.30.1, .NET 10 with 10.0.x packages, PostgreSQL 18.7.
 - **Rationale**: Node 26 is the newest LTS line and is inside Vite+'s supported range. The constitution fixes .NET 10, so packages stay on their newest 10.0 release although 11 exists.
 - **Alternatives considered**: Node 24 is also LTS but ends sooner. .NET 11 would need a constitution change.
-- **Note**: The PostgreSQL 18 image keeps its data in a different folder than 17. The volume is mounted at `/var/lib/postgresql`. **To prove** by the restart test in User Story 1.
+- **Note**: The PostgreSQL 18 image keeps its data in a different folder than 17. The volume is mounted at `/var/lib/postgresql`. **Proven by** the restart test in `tests/e2e/tooling/us1-database.spec.ts`.
 - **Sources**: [Node.js releases](https://nodejs.org/dist/index.json), [vite-plus on npm](https://www.npmjs.com/package/vite-plus), [postgres image](https://hub.docker.com/_/postgres)
 
 ## 2. Frontend toolchain
@@ -28,7 +28,7 @@ Versions were read from the npm, NuGet, Node.js, Docker Hub and GitHub registrie
 - **Rationale**: `typescript-eslint` 8.77 accepts TypeScript below 6.1 only. `svelte-check` calls its TypeScript 7 support experimental. Vite+ bundles tsrs, a Rust port of the TypeScript 7 checker, so turning it on would check the same code with two different compilers.
 - **Alternatives considered**: TypeScript 7.1 is faster, but this project is small and would lose ESLint for TypeScript inside Svelte files.
 - **Look again when**: `typescript-eslint` supports 7.
-- **Sources**: [typescript-eslint on npm](https://www.npmjs.com/package/typescript-eslint), [svelte-check readme](https://unpkg.com/svelte-check@4.8.1/README.md)
+- **Sources**: [typescript-eslint on npm](https://www.npmjs.com/package/typescript-eslint), [svelte-check readme](https://unpkg.com/svelte-check@4.8.2/README.md)
 
 ## 4. Commands
 
@@ -72,7 +72,7 @@ Versions were read from the npm, NuGet, Node.js, Docker Hub and GitHub registrie
 - **Decision**: `application/problem+json` with `status`, `code`, `traceId` and optional `errors`. The standard `title` and `detail` texts are removed.
 - **Rationale**: The format is a known standard and ASP.NET Core can fill it for exceptions, empty error answers and validation in one place. Removing the texts makes it impossible to show them to players by accident.
 - **Alternatives considered**: A completely custom format would need its own handling in each of those places.
-- **To prove**: Validation errors pass through the same customisation. An integration test covers it with a test-only endpoint.
+- **Proven by** `ApiErrorTests.cs`, with endpoints that exist only in the test: validation errors pass through the same customisation.
 - **Sources**: [Handle errors in APIs](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/error-handling-api?view=aspnetcore-10.0), [Minimal APIs](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/minimal-apis?view=aspnetcore-10.0)
 
 ## 10. Status answer

@@ -28,7 +28,7 @@ Open the printed web address and go to `/status`. Use the container name shown b
 | Open the page | API and database work, and a version is shown |
 | Stop the PostgreSQL container and refresh | The database is unavailable, with a clear message; the rest still works |
 | Start the container and refresh | Everything works again |
-| Stop only the API process and refresh | The page loads and says that the service is unavailable |
+| Stop only the process `LightsOut.Api`, not `dotnet watch`, and refresh | The page loads and says that the service is unavailable |
 
 Then find one request's trace ID in the web log. The same ID is in the API log.
 
@@ -85,7 +85,7 @@ In a new session, ask how to run the tests and which rules apply to the API clie
 - Change the main colour in `packages/tokens/tokens.json` and run `vp run generate`. Every component using it changes.
 - Headings use Exo 2 and body text uses Sofia Sans, and the browser loads both from the app, not from Google.
 - The page is readable in light and dark mode, and can be used with only a keyboard.
-- With `ENABLE_TEST_LANGUAGE=true` and the test language chosen, every text has accents. With `false`, the page stays in English.
+- With `ENABLE_TEST_LANGUAGE=true` and the cookie `PARAGLIDE_LOCALE=en-XA`, every text has accents. With `false`, the page stays in English.
 - `vp run test:e2e browser outage` reports no WCAG 2.2 AA problems.
 
 ## 10. Other systems (SC-007)

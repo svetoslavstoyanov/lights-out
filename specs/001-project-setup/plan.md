@@ -26,7 +26,7 @@ PostgreSQL and the mail server run in Docker Compose. During development, the we
 
 **Constraints**: Settings come from the environment; no fixed ports or database names; no text for players in code or API answers; WCAG 2.2 AA
 
-**Scale/Scope**: One page, one endpoint, two apps, three packages
+**Scale/Scope**: Two pages (start and status), one endpoint, two apps, three packages
 
 No open `NEEDS CLARIFICATION` items remain.
 
@@ -74,12 +74,15 @@ specs/001-project-setup/
 ```text
 .
 ├── package.json, pnpm-workspace.yaml, pnpm-lock.yaml, .node-version
-├── vite.config.ts               # format and lint rules for the workspace
+├── vite.config.ts               # format, lint and unit test settings for the workspace
 ├── eslint.config.js             # Svelte files only
+├── tsconfig.json                # types of scripts and browser tests
 ├── compose.yaml                 # PostgreSQL and Mailpit
 ├── .env.example                 # every setting, no real secrets
+├── .worktreeinclude             # ignored files that a new worktree gets
 ├── .github/workflows/checks.yml
-├── scripts/                     # Node scripts written in TypeScript
+├── .mcp.json, .claude/          # tools, agents, skills and hooks of Claude Code
+├── scripts/                     # Node scripts written in TypeScript, and two for Bash
 │   ├── setup.ts                 # installs everything
 │   ├── start.ts                 # starts everything
 │   ├── instance.ts              # ports and names for this checkout
@@ -89,16 +92,23 @@ specs/001-project-setup/
 │   ├── services.ts              # Docker Compose
 │   ├── database.ts              # add, apply and reset database changes
 │   ├── clean.ts                 # empties .tmp/, the folder for temporary files
+│   ├── test-api.ts              # API tests
 │   ├── test-e2e.ts              # browser tests with their own app
-│   ├── generate.ts              # OpenAPI file, client, tokens, test language
+│   ├── generate.ts              # OpenAPI file, client, tokens, test language, licence texts
 │   ├── test-language.ts         # makes en-XA from English
+│   ├── notices.ts, licences/    # licence texts of the code that players receive
 │   ├── verify.ts                # all checks, or one group
+│   ├── outdated.ts              # finds outdated generated files
+│   ├── colours.ts               # finds colours written directly in components
 │   ├── page-size.ts             # download limits
-│   └── release-source.ts        # only develop may go into main
+│   ├── release-source.ts        # only develop may go into main
+│   ├── verify-setup.sh          # checks the tools and files that agents need
+│   └── install-addy-skills.sh   # updates the copied skills
 ├── apps/
 │   ├── api/
 │   │   ├── LightsOut.slnx, global.json
 │   │   ├── Directory.Build.props, Directory.Packages.props
+│   │   ├── .config/dotnet-tools.json
 │   │   ├── openapi/v1.json      # written by the build, committed
 │   │   ├── src/LightsOut.Api/
 │   │   │   ├── Program.cs
@@ -106,25 +116,29 @@ specs/001-project-setup/
 │   │   │   ├── Errors/          # shared error format and codes
 │   │   │   ├── Settings/        # settings checked at startup
 │   │   │   ├── Logging/         # JSON logs with trace IDs
+│   │   │   ├── OpenApi/         # what the OpenAPI file says
 │   │   │   └── Data/            # DbContext and Migrations/
 │   │   └── tests/
 │   │       ├── LightsOut.Api.Tests/            # developer
 │   │       └── LightsOut.Api.AcceptanceTests/  # QA
 │   └── web/
 │       ├── project.inlang/, messages/en.json, messages/en-XA.json
+│       ├── static/              # browser icon and licence texts
 │       └── src/
 │           ├── env.ts           # declared and validated settings
 │           ├── hooks.server.ts  # language, request ID, logs
-│           ├── lib/             # API access, error texts, languages
-│           └── routes/          # base layout and status page
+│           ├── hooks.client.ts  # recognises a lost connection
+│           ├── lib/             # dates, error texts, languages, refreshing
+│           │   └── server/      # trace IDs, errors for the log
+│           └── routes/          # base layout, error page, start page and status page
 ├── packages/
 │   ├── api-client/              # src/generated/ plus a small fetch setup
-│   ├── tokens/                  # tokens.json and the CSS made from it
-│   └── ui/                      # shadcn-svelte components
+│   ├── tokens/                  # tokens.json, build.ts and the CSS it makes
+│   └── ui/                      # components, on the base styles of shadcn-svelte
 ├── tests/e2e/                   # Playwright: tooling/, browser/, outage/
 └── docs/
-    ├── performance.md
-    └── decisions/               # 0001 per-checkout settings, 0002 TypeScript 6, 0003 merge rules
+    ├── roadmap.md, performance.md, licences.md
+    └── decisions/               # 0001 per-checkout settings, 0002 TypeScript 6; T053 adds 0003 merge rules
 ```
 
 **Structure Decision**: This is the constitution's structure without `packages/sim` and `packages/engine`, which feature 006 adds (FR-002). API code is grouped by feature in one project. More .NET projects would add layers with nothing to separate yet.
@@ -146,13 +160,13 @@ sequenceDiagram
   D-->>A: Result or failure
   A-->>W: 200 status report
   W-->>B: Page with translated text
-  Note over W,A: No answer in 3 s: the page still loads and says the service is unavailable
+  Note over W,A: No usable answer in 3 s: the page still loads and says the service is unavailable
 ```
 
 - The status page loads its data in `+page.server.ts`. The API's address is a private setting.
 - In development, Vite forwards the browser's `/api` requests to the API, so the browser sees one origin.
 - The web server starts a new W3C trace ID for each request, sends it to the API and writes it in its own log lines. An API error returns the same ID.
-- Logs go to standard output as JSON, one line for each request, with the fields `method`, `route`, `status`, `durationMs` and `traceId`. The API may keep them inside the `State` object of .NET's own JSON format. The route is the pattern, such as `/status`, never the address with its values. Headers, bodies and query strings are never logged.
+- Logs go to standard output as JSON, one line for each request, with the fields `method`, `route`, `status`, `durationMs` and `traceId`. The API keeps them inside the `State` object of .NET's own JSON format. The route is the pattern, such as `/status`, never the address with its values. Headers, bodies and query strings are never logged.
 - An unexpected error in the web app adds one line with its trace ID, its name and the places in the code. Its message stays out, because it may repeat an address or a token. When the status page gets no usable report, the same kind of line gives the reason, with the API's status as `apiStatus` if it answered.
 - An unexpected failure in the API adds one line with its trace ID, and the names and places in the code of the exception and its causes, never their messages, in every environment. An unavailable database is logged the same way, with PostgreSQL's error code if there is one. When a query fails, EF Core may add one line with the SQL, but without its values.
 - During development, SvelteKit prints each address and the full error in the terminal as well. That helps debugging, stays on the developer's own computer, and never happens in a production build.
@@ -209,7 +223,7 @@ The design is on the page **Status page** in the Penpot file `lights-out`. It sh
 
 - The content is one column, at most 640 px wide. At 320 px the details and button stack, and the button fills the width. A long state moves below the name of its part.
 - The button uses `primary`, at 85% on hover, and `secondary` while busy. The focus ring is 2 px of `ring` with a 2 px gap.
-- Icons are from [Lucide](https://lucide.dev) 1.96.0, under the ISC licence, with some from Feather under MIT: `circle-check`, `circle-x`, `circle-question-mark`, `triangle-alert`, `refresh-cw` and `loader-circle`. T040 adds `@lucide/svelte`, the icon set of shadcn-svelte, so that nobody draws or maintains icons by hand, and records it in `docs/licences.md`.
+- Icons are from [Lucide](https://lucide.dev) 1.96.0, under the ISC licence, with some from Feather under MIT: `circle-check`, `circle-x`, `circle-question-mark`, `triangle-alert`, `refresh-cw` and `loader-circle`. They come from the package `@lucide/svelte`, the icon set of shadcn-svelte, so that nobody draws or maintains icons by hand.
 
 ### Base page
 
@@ -221,11 +235,12 @@ The design is on the page **Base page** in the Penpot file `lights-out`. It show
 | `layout_support` | Questions or problems? | Footer, before the support address |
 | `layout_licences` | Licences | Footer, a link after the support address to `/licences/third-party.txt` |
 | `layout_version` | Version {version} | Footer |
+| `home_title` | Welcome to {productName} | `h1` of the start page |
 | `error_page_title` | {title} - {productName} | Browser title of an error page |
 | `error_page_not_found_title` | Page not found | `h1`, unknown page |
-| `error_not_found` (exists) | We could not find what you are looking for. | Text, unknown page |
+| `error_not_found` | We could not find what you are looking for. | Text, unknown page |
 | `error_page_unexpected_title` | This page cannot be shown | `h1`, unexpected error |
-| `error_internal_error` (exists) | Something went wrong on our side. Please try again in a moment. | Text, unexpected error |
+| `error_internal_error` | Something went wrong on our side. Please try again in a moment. | Text, unexpected error |
 | `error_page_reference` | If you write to us, please add this reference: | Before the trace ID |
 | `error_page_connection_title` | No connection | `h1`, lost connection |
 | `error_page_connection_text` | We cannot be reached right now. Please check your internet connection and try again. | Text, lost connection |
@@ -243,7 +258,7 @@ The product name and support address are settings, not messages. The address is 
 - The header holds one link to `/` with the mark, which is hidden from screen readers, and the product name. The product name is not a heading.
 - The skip link is the first thing that Tab reaches and is visible only with focus. It lies over the header, 8 px from the top, and looks like the main button. It leads to `main`, which has an `id` and `tabindex="-1"`.
 - One visually hidden element with `role="status"` belongs to the layout and is always there, empty at first. It stands outside `main`. Pages write their announcements into it, so there is never a second one.
-- These parts move out of the status page: `main` with its outer spacing, the hidden status element, and the product name in its data. Its `h1`, introduction, message, parts, details with version, and button stay.
+- The status page has only its own content: `h1`, introduction, message, parts, details with version, and button. `main` with its outer spacing, the hidden status element and the product name come from the layout.
 
 **Sizes**
 
@@ -303,10 +318,11 @@ The product name and support address are settings, not messages. The address is 
 
 | Kind | Where | Owner | How it stays separate |
 |---|---|---|---|
-| Web unit | Next to the code | the code's owner | No network |
+| Unit tests of the web app, packages and scripts | Next to the code | the code's owner | No network |
 | API unit and integration | `LightsOut.Api.Tests` | developer | Testcontainers picks a free port |
 | API acceptance | `LightsOut.Api.AcceptanceTests` | QA | Testcontainers picks a free port |
-| Browser and accessibility | `tests/e2e` | QA | Own Compose project and test ports for each checkout |
+| Commands, setup and checks | `tests/e2e/tooling` | QA | Mostly temporary copies of the project with their own ports |
+| Browser and accessibility | `tests/e2e/browser` and `outage` | QA | Own Compose project and test ports for each checkout |
 
 - Browser tests run against their own copy of the stack, so stopping its database never touches the developer's. Tests that stop a service run alone, after the others.
 - The stopped-API test uses a second web server whose API address has nothing listening. The test language is off there, which also proves that it can be refused.
@@ -314,32 +330,32 @@ The product name and support address are settings, not messages. The address is 
 
 ### Checks on pull requests
 
-This feature writes the GitHub Actions workflow `.github/workflows/checks.yml`. Its eight jobs run at the same time. Each job calls the documented local command.
+This feature writes the GitHub Actions workflow `.github/workflows/checks.yml`. Its eight jobs run at the same time. The first six call the documented command `vp run verify:<job>`.
 
 | Job | Catches |
 |---|---|
-| `web` | Format, lint, types, unit tests, build and page size |
+| `web` | Format, lint, colours written directly in components, types, unit tests, build and page size |
 | `api` | Format, analyzer warnings, build, tests with a real database |
 | `browser` | Browser and accessibility tests of the pages, also with a stopped service |
 | `tooling` | Tests of the commands, setup and these checks. They are slow, because they install and start copies of the project, so three runners each take a part: `vp run verify:tooling --shard=1/3` to `3/3`. |
-| `generated` | Outdated API client, tokens or test language, and database model changes without a migration |
+| `generated` | Outdated OpenAPI file, API client, tokens, test language or licence texts, and database model changes without a migration |
 | `secrets` | Secrets, using Gitleaks |
 | `platforms` | Setup, unit tests and builds on Windows and macOS |
 | `release-source` | A pull request into `main` from any branch except `develop` |
 
-After every job has passed once, they become required checks in the existing GitHub ruleset for `develop` and `main`, and branches must be up to date before merging. That last rule is what exposes two conflicting database changes. You already agreed to this change to the ruleset.
+After every job has passed once, they become required checks in the existing GitHub ruleset for `develop` and `main`, and branches must be up to date before merging. That last rule is what exposes two conflicting database changes. A person confirms this change to the ruleset first.
 
 ### Claude Code
 
-Agents, skills and tools already exist: Chrome DevTools and Penpot in `.mcp.json`, and GitHub through the `gh` command with each person's own login. This feature adds what depends on the commands:
+The agents and skills are in `.claude/`, with a hook that refuses commits on `develop` and `main`. Their tools are Chrome DevTools and Penpot in `.mcp.json`, and GitHub through the `gh` command with each person's own login. This feature adds what depends on the commands:
 
 - the filled command table in `CLAUDE.md`
 - a hook that formats each edited file, and a `Stop` hook that runs the fast checks
 - a deny rule for edits in `packages/api-client/src/generated/`
 
-Both hooks are Node scripts in `.claude/hooks/` that read Claude Code's JSON from standard input ([documentation](https://code.claude.com/docs/en/hooks)):
+The hooks for formatting and checks are Node scripts in `.claude/hooks/` that read Claude Code's JSON from standard input ([documentation](https://code.claude.com/docs/en/hooks)):
 
-- **`format-file.ts`** runs after an edited or written file (`tool_input.file_path`) and formats only that file, with the project's own formatters. Files outside the project, generated files, files that Git ignores and unknown types stay as they are. It never blocks: a file that cannot be formatted, for example because it is half written, ends with exit code 0. All worktrees of this repository belong to the project too, also those of agents in `.claude/worktrees/`, although Git ignores that folder: a file there is formatted with the settings of its own worktree.
+- **`format-file.ts`** runs after an edited or written file (`tool_input.file_path`) and formats only that file, with the project's own formatters; in C# files, only the white space. Files outside the project, generated files, files that Git ignores and unknown types stay as they are. It never blocks: a file that cannot be formatted, for example because it is half written, ends with exit code 0. All worktrees of this repository belong to the project too, also those of agents in `.claude/worktrees/`, although Git ignores that folder: a file there is formatted with the settings of its own worktree.
 - **`fast-checks.ts`** runs when the main session wants to finish. It runs `vp run verify:fast`. When that fails, it ends with exit code 2 and the end of the output on standard error, so Claude continues and can fix it.
   - With `stop_hook_active`, it ends with 0 at once, so it can never cause an endless loop.
   - While another agent of the session still works (`background_tasks` has an entry of type `subagent`, `teammate` or `workflow`), it ends with 0 at once, because the work is not finished and the agent uses the same folders.
@@ -353,14 +369,13 @@ Exact versions are locked in `pnpm-lock.yaml`, `Directory.Packages.props` and Nu
 
 | Dependency | Why it is needed |
 |---|---|
-| `vite-plus` 1.11.1 | The constitution's frontend toolchain: Vite, Vitest, Oxlint, Oxfmt and tasks |
+| `vite-plus` 1.11.1 | The constitution's frontend toolchain: Vite, Vitest, Oxlint, Oxfmt and tasks. `vite` stands for the Vite inside it, `@voidzero-dev/vite-plus-core`. |
 | `svelte`, `@sveltejs/kit` 3.7.0, `@sveltejs/adapter-node` 6.0.8 | Web app |
 | `@sveltejs/vite-plugin-svelte` 7.4.0, `@types/node` 26.6.12 | Required by SvelteKit, and Node types for the scripts; both come with the SvelteKit template |
 | `typescript` 6.0.3, `svelte-check` 4.8.2 | Type checks, including `.svelte` files |
 | `eslint` 10, `eslint-plugin-svelte`, `typescript-eslint` | Svelte rules that Oxlint does not have |
 | `tailwindcss` and `@tailwindcss/vite` 4.3.5, `shadcn-svelte` 1.8.2 | Component base from the constitution; the Vite plugin turns the classes into CSS during the build |
-| `tailwind-variants`, `clsx`, `tailwind-merge` | Variants and class names in shadcn-svelte components; added with the first component that uses them |
-| `@lucide/svelte` 1.96.0 | Icons of the status page and later screens, the set that shadcn-svelte uses; ISC, some icons MIT; added with T040 |
+| `@lucide/svelte` 1.96.0 | Icons of the status page and later screens, the set that shadcn-svelte uses; ISC, some icons MIT |
 | `@fontsource-variable/exo-2`, `@fontsource-variable/sofia-sans` 5.3.1 | Free fonts from Google Fonts, served by our own app. Their licence (OFL 1.1) is recorded in `docs/licences.md` before use. |
 | `@inlang/paraglide-js` 3.5.1, `@inlang/plugin-message-format` 4.6.4 | Translations. The plugin reads the message files; without it, Paraglide downloads the same plugin from a CDN during each build. |
 | `@hey-api/openapi-ts` 0.99.0, `zod` 4 | Generated client and validation rules |
@@ -371,16 +386,16 @@ Exact versions are locked in `pnpm-lock.yaml`, `Directory.Packages.props` and Nu
 | `xunit.v3`, `Testcontainers.PostgreSql`, `Microsoft.AspNetCore.Mvc.Testing` | API tests with a real database |
 | PostgreSQL 18.7, Mailpit 1.35.1, Gitleaks 8.30.1 (containers) | Database, local mail, secret check |
 
-Not added yet: TanStack (002, with the first form), an email library (002, with the first email), OpenTelemetry (trace IDs already work without it).
+Not added yet: `tailwind-variants`, `clsx` and `tailwind-merge` (with the first component copied from shadcn-svelte that uses them), TanStack (002, with the first form), an email library (002, with the first email), OpenTelemetry (trace IDs already work without it).
 
 ## Risks
 
 | Risk | Answer |
 |---|---|
-| The Vite+ check guide does not mention `.svelte` files | The first task tries `vp check` on one badly formatted and one faulty component. If formatting is missing, Prettier with its Svelte plugin formats only those files. |
+| By default, `vp check` skips the format of `.svelte` files without saying so | `fmt.svelte` is on in `vite.config.ts`. ESLint and `svelte-check` find the Svelte mistakes that Oxlint does not. |
 | Hey API is below 1.0 and may change between minor versions | The exact version is locked and its output is committed, so an update shows as a diff. |
 | Building the OpenAPI file runs the API's startup code | Checks of required settings are skipped in that mode. The build must work without a database. |
-| The web server does not compress the HTML of pages that it makes on request | Small today, about 7 KB. The proxy of the first deployment must compress it, before data pages send large tables. |
+| The web server does not compress the HTML of pages that it makes on request | Small today, 5 to 10 KB. The proxy of the first deployment must compress it, before data pages send large tables. |
 | Hosted Windows and macOS runners cannot run this Linux container stack | CI proves setup, unit tests and builds there. Someone must run the quickstart once on each system before SC-007 is fully proven. |
 
 ## Complexity Tracking
