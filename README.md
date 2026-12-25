@@ -58,7 +58,7 @@ Each task in `tasks.md` names its owner. The agents are defined in [`.claude/age
 
 In `/speckit-implement`, the main session gives each task to its agent. You can also ask for one task yourself: "Use the developer agent for T073 in `specs/001-project-setup/tasks.md`."
 
-Two hooks in [`.claude/settings.json`](.claude/settings.json) help every session. One formats each file that Claude edits. The other runs `vp run verify:fast` before Claude finishes. When a check fails, Claude continues and fixes it.
+Three hooks in [`.claude/settings.json`](.claude/settings.json) help every session. One refuses commits on `develop` and `main`. One formats each file that Claude edits. The last one runs `vp run verify:fast` before Claude finishes. When a check fails, Claude continues and fixes it.
 
 The agents use selected skills from [Addy Osmani's agent-skills](https://github.com/addyosmani/agent-skills), copied into `.claude/skills`.
 

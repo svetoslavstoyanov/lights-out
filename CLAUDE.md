@@ -26,7 +26,7 @@ This file only adds working instructions. It does not repeat the constitution.
 
 Whenever a command changes, update this table in the same pull request.
 
-`.claude/settings.json` has a hook that formats each edited file, a `Stop` hook that runs the fast checks before a session may finish, and a deny rule for the generated API code folder.
+`.claude/settings.json` has a hook that refuses commits on `develop` and `main`, a hook that formats each edited file, a `Stop` hook that runs the fast checks before a session may finish, and a deny rule for the generated API code folder.
 
 The commands must also work in a fresh worktree, because parallel agents use them:
 - Install works there without manual steps. Gitignored files a worktree needs are listed in `.worktreeinclude`.
@@ -50,7 +50,7 @@ Put temporary notes, logs, screenshots and exported designs in `.tmp/` of your c
 | All browser tests, with the slow ones of the commands | `vp run test:e2e` |
 | Tests of the app's pages only, about one minute | `vp run test:e2e browser outage` |
 | One browser test file | `vp run test:e2e <file>` |
-| Generate the API client | `vp run generate` |
+| Generate the API client, token CSS, test language and licence texts | `vp run generate` |
 | Database: add, apply, reset changes | `vp run db:add <Name>`, `vp run db:apply`, `vp run db:reset` |
 | Empty `.tmp/`, the folder for temporary files | `vp run clean` |
 | Update Addy's skills | `bash scripts/install-addy-skills.sh <commit>` |
