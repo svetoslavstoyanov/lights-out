@@ -1,15 +1,17 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join } from "node:path";
-import { expect } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import { repositoryRoot } from "../support/commands.ts";
-// None of these tests needs the clone, so none gets one. They use this `test` anyway, so that
-// `--shard` counts them like the others that need no clone (see us3-workflow.spec.ts).
-import { test } from "../support/prepared.ts";
 
 // What AI agents read before they work: the instructions, the agents, the tools and the tasks. The
 // tests read the structure of these files, such as tables, front matter and task lines, so that
 // their wording can change.
+//
+// None of these tests needs the clone, so they use Playwright's own `test`. That also places them
+// for `--shard` (see us3-workflow.spec.ts): before the files that use the clone. With these quick
+// tests there, the second of the three parts ends inside us3-problems.spec.ts, and the third takes
+// the rest of that slow file.
 
 // The YAML parser that the API client's generator already brings. It has no types of its own.
 const yaml = createRequire(import.meta.url)("js-yaml") as { load(text: string): unknown };

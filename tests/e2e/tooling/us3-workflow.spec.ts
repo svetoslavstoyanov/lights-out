@@ -10,9 +10,11 @@ import {
   run,
   type Result,
 } from "../support/commands.ts";
-// Also for the tests that need no clone, which then get none. Playwright gives each part of
-// `--shard` the same number of tests, in an order that starts with the tests without this fixture.
-// With these quick ones among them, the first part would hold hardly anything slow.
+// Also for the tests that need no clone, which then get none. `--shard` cuts the list of tests into
+// parts with about the same number of tests, not the same duration. A file stays in one part,
+// except in parallel mode. The list has the files that use Playwright's own `test` first, then
+// those that use this one, each group by file name. So this import, the file names and the number
+// of tests decide which part a test runs in. `--list --shard=1/3` shows it.
 import { test } from "../support/prepared.ts";
 import {
   andRestore,

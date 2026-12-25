@@ -152,7 +152,8 @@ async function catches(clone: TemporaryClone, command: string, problem: Problem)
 }
 
 // Each test restores its clone, and every worker has its own, so they need not wait for each other.
-// It also lets `--shard` divide this slow file between two parts.
+// It also lets `--shard` divide this slow file, but only where one part ends inside it (see
+// us5-agents.spec.ts).
 test.describe.configure({ mode: "parallel" });
 
 test.beforeEach(() => test.setTimeout(20 * 60_000));
