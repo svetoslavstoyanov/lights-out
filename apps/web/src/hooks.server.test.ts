@@ -1,5 +1,5 @@
 import type { RequestEvent } from "@sveltejs/kit";
-import type { ResolveOptions } from "@sveltejs/kit/hooks";
+import type { CaughtError, ResolveOptions } from "@sveltejs/kit/hooks";
 import { getLocale } from "#lib/paraglide/runtime.js";
 import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
 import { handle, handleError } from "./hooks.server.ts";
@@ -161,4 +161,25 @@ it("writes nothing more about a page that does not exist", () => {
   handleError({ kind: "framework", error, event: visit({ route: null }) });
 
   expect(lines()).toEqual([]);
+});
+
+const caught: [string, CaughtError][] = [
+  ["an unexpected error", { kind: "unknown", error: new TypeError("hidden7f3a") }],
+  [
+    "a page that does not exist",
+    { kind: "framework", error: { status: 404, message: "hidden7f3a" } },
+  ],
+  ["a wrong method", { kind: "framework", error: { status: 405, message: "hidden7f3a" } }],
+  ["an error of a page", { kind: "app", error: { status: 403, message: "hidden7f3a" } }],
+];
+
+it.each(caught)("gives the error page the trace ID of %s, and no text of it", (_, input) => {
+  const event = visit();
+  event.locals.traceId = "4bf92f3577b34da6a3ce929d0e0e4736";
+
+  // SvelteKit fills in what is missing, so the text must be there. The status stays.
+  expect(handleError({ ...input, event })).toEqual({
+    message: "Error",
+    traceId: event.locals.traceId,
+  });
 });

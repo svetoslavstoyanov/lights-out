@@ -15,3 +15,9 @@ export const messages = new Map<string, () => string>([
 
 /** What a player reads about an error, in their language. A code without a message has a general one. */
 export const getErrorMessage = (code: string): string => (messages.get(code) ?? m.error_unknown)();
+
+/**
+ * The text that SvelteKit wants in every error. Its own plain page shows it when not even the layout
+ * can be shown. It says nothing, so that no text of an error can reach a visitor.
+ */
+export const errorMessage = "Error";
