@@ -181,8 +181,10 @@ for (const [kind, problem] of [
 test("US3-AS2 SC-004 a button without a name fails verify:browser", async ({ prepared }) => {
   await andRestore(prepared, async () => {
     // After the page's content, so that only the accessibility check can object to it.
-    edit(prepared.path, "apps/web/src/routes/status/+page.svelte", (text) =>
-      text.replace("</main>", '</main>\n\n<button type="button"></button>'),
+    edit(
+      prepared.path,
+      "apps/web/src/routes/status/+page.svelte",
+      (text) => `${text}\n<button type="button"></button>\n`,
     );
     await commit(prepared, "a button without a name");
 
