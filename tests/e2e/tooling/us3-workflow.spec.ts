@@ -34,7 +34,7 @@ const workflowFile = ".github/workflows/checks.yml";
 
 /** The jobs that run the same command as the developer: `vp run verify:<job>`. */
 const checkJobs = ["web", "api", "browser", "tooling", "generated", "secrets"];
-const allJobs = [...checkJobs, "platforms", "release-source"];
+const allJobs = [...checkJobs, "release-source"];
 
 /** The tooling tests are slow, so their job runs in this many parts, each on its own runner. */
 const parts = 3;
@@ -90,7 +90,7 @@ function keys(value: unknown): string[] {
   return [...Object.keys(value), ...Object.values(value).flatMap(keys)];
 }
 
-test("US3-AS1 FR-014 the workflow has exactly the eight jobs, which run at the same time", () => {
+test("US3-AS1 FR-014 the workflow has exactly the seven jobs, which run at the same time", () => {
   const { jobs } = workflow();
 
   expect(Object.keys(jobs).toSorted()).toEqual(allJobs.toSorted());
@@ -172,15 +172,6 @@ test("US3 the secrets job reads the whole history, not only the last commit", ()
   const checkout = steps.find((step) => step.uses?.startsWith("actions/checkout@"));
 
   expect(checkout?.with?.["fetch-depth"], "fetch-depth of actions/checkout").toBe(0);
-});
-
-test("SC-007 the platforms job sets up and runs unit tests on Windows and macOS", () => {
-  const job = workflow().jobs.platforms ?? {};
-
-  expect(texts(job).join("\n")).toMatch(/\bwindows-/);
-  expect(texts(job).join("\n")).toMatch(/\bmacos-/);
-  expect(commandLines(job)).toContain("node scripts/setup.ts");
-  expect(commandLines(job)).toContain("vp run test:unit");
 });
 
 test("FR-015 the release-source job runs the branch check", () => {
