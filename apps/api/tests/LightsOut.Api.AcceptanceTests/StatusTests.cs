@@ -149,7 +149,8 @@ public class StatusTests
 
     private static async Task<PostgreSqlContainer> StartPostgresAsync()
     {
-        var postgres = new PostgreSqlBuilder("postgres:18.7")
+        var postgres = new PostgreSqlBuilder(
+            "postgres:18.7@sha256:5bf055c7e002b432aea71501b03b09c53097f68e4456a87529efb48637fae579")
             .WithUsername(DatabaseUser)
             .WithPassword(DatabasePassword)
             .WithDatabase(DatabaseName)
