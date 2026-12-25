@@ -96,7 +96,7 @@ Lights Out is a browser racing game about open-wheel racing: practice, qualifyin
 | Backend | C# on .NET 10 (LTS), REST with OpenAPI, SignalR for live data |
 | Database | PostgreSQL |
 | Telemetry | Summaries in PostgreSQL, detailed data as compressed files in object storage |
-| Accounts | ASP.NET Core Identity with email and Google login, using secure cookies |
+| Accounts | ASP.NET Core Identity with email login, using secure cookies |
 | Frontend tools | Node LTS, pnpm, Vite+, `svelte-check`, ESLint for Svelte files |
 | Tests | Vitest, Playwright, xUnit |
 | Design | Penpot |
@@ -163,4 +163,4 @@ Agents may write and review code. They may not merge, deploy to production or ch
 - Every plan includes a check against these principles. An exception must be written down with its reason and the simpler option that was rejected.
 - Changes are made by pull request with a version bump: MAJOR for removing or redefining a principle, MINOR for adding one, PATCH for wording.
 
-**Version**: 1.3.0 | **Ratified**: 2026-12-20 | **Last Amended**: 2026-12-24
+**Version**: 1.3.1 | **Ratified**: 2026-12-20 | **Last Amended**: 2026-12-25
