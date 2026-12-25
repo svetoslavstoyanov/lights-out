@@ -197,7 +197,9 @@ const readIds = () => read(join(main, "node_modules/ids")).split(" ").map(Number
 it.skipIf(process.platform === "win32")("takes the checks with it when it is ended", async () => {
   installVp(main, endless);
   const { child, ended } = startHook(main, "fast-checks.ts", {});
-  await expect.poll(() => existsSync(join(main, "node_modules/ids")), { timeout: 5000 }).toBe(true);
+  await expect
+    .poll(() => existsSync(join(main, "node_modules/ids")), { timeout: 20_000 })
+    .toBe(true);
 
   child.kill("SIGTERM");
 

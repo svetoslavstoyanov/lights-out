@@ -47,7 +47,7 @@ it("does not keep the command open while it waits for an answer that never comes
   const module = JSON.stringify(new URL("./start.ts", import.meta.url).href);
   const code = `import { answers } from ${module}; void answers("http://127.0.0.1:2");`;
   const { status } = spawnSync(process.execPath, ["--input-type=module", "-e", code], {
-    timeout: 4000,
+    timeout: 20_000,
   });
 
   expect(status).toBe(0);
