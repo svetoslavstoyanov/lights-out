@@ -1,4 +1,5 @@
 // Runs the API tests: vp run test:api [--test <part of a test name>]
+// It prints the logs of failed tests only. Those of all tests: vp run test:api --output Detailed
 import { spawnSync } from "node:child_process";
 import { join } from "node:path";
 
