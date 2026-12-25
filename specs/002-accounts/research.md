@@ -58,6 +58,11 @@ Versions were read from npm, NuGet and GitHub on this date. **To prove** marks a
 ## 6. Sending email
 
 - **Decision**: `MailKit` 5.2.0 (MIT) sends plain text emails. Requests put a job into a queue in memory, and a background service looks up the account, makes the link and sends the email. It tries three times within about a minute.
+- **Details**:
+  - Emails are sent one at a time, in order. One try takes at most 10 seconds. An email that failed waits 10 and then 20 seconds beside the queue, so that one address with a problem does not hold up the others.
+  - Each try starts from the beginning and looks up the account again, because it may have changed.
+  - When the mail server refuses an email for good (an SMTP answer from 500 on), there is no other try.
+  - The queue holds at most 10,000 jobs, so that a flood cannot fill the memory. When it is full, a request gets the usual answer, and the log has a line about the lost email.
 - **Rationale**: Microsoft advises against its own `SmtpClient` and names MailKit. A request only adds a job, so its answer takes the same time with and without an account. Plain text works in every email program and needs no separate design.
 - **Limit**: A restart loses emails that wait in the queue. The spec accepts this, because the player can ask again. A normal stop first sends what is waiting, within the time that .NET allows.
 - **Alternatives considered**: A queue in the database survives a restart, but would store working links. HTML emails can follow later without changing the API.
