@@ -12,7 +12,9 @@
     "./card": "./src/card.svelte",
     "./icons": "./src/icons.ts",
     "./link": "./src/link.svelte",
+    "./mark": "./src/mark.svelte",
     "./message": "./src/message.svelte",
+    "./page-title": "./src/page-title.svelte",
     "./status": "./src/status/index.ts",
     "./styles.css": "./src/styles.css"
   },

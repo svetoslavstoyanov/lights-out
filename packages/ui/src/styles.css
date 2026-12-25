@@ -87,6 +87,11 @@
     @apply font-heading;
   }
 
+  /* Not reached with Tab, but by the skip link or after a change of the page. */
+  [tabindex="-1"]:focus-visible {
+    @apply outline-2 outline-offset-2;
+  }
+
   table {
     @apply tabular-nums;
   }
