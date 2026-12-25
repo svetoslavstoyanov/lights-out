@@ -1,0 +1,125 @@
+# Research: Accounts
+
+**Date**: 2026-12-25 | **Plan**: [plan.md](./plan.md)
+
+Versions were read from npm, NuGet and GitHub on this date. **To prove** marks a point that rests on reasoning or on source code instead of documentation. The task that builds it proves it with a test.
+
+## 1. Accounts library
+
+- **Decision**: ASP.NET Core Identity through `AddIdentityCore<Account>` and `IdentityUserContext`, from `Microsoft.AspNetCore.Identity.EntityFrameworkCore` 10.0.16. Identity's `UserName` holds the display name. Unique database indexes protect both the display name and the email address.
+- **Rationale**: The constitution names Identity. It brings case-insensitive names and addresses, checks for names and passwords, and storage. Its `UserName` is already unique and has a list of allowed characters. Its check for a unique email address runs before saving, so only a database index stops two sign-ups at the same moment.
+- **Not used**: Identity's sign-in, lockout and email tokens, for the reasons in 2, 4 and 5. Roles come with 003.
+- **Alternatives considered**: Identity's ready-made API endpoints (`MapIdentityApi`) have their own addresses, answers and texts, which do not fit our error format or the spec.
+- **Sources**: [Configure Identity](https://learn.microsoft.com/en-us/aspnet/core/security/authentication/identity-configuration?view=aspnetcore-10.0), [Identity model](https://learn.microsoft.com/en-us/aspnet/core/security/authentication/customize-identity-model?view=aspnetcore-10.0)
+
+## 2. Sessions
+
+- **Decision**: A login creates a random 256-bit key. The cookie holds the key, and the database holds only its SHA-256 hash with the time of the last activity. A small ASP.NET Core authentication handler looks it up on every request.
+- **Rationale**:
+  - Logging out or resetting a password deletes rows, so the sessions end at once, in every tab.
+  - The server decides when a session ends. The cookie never needs to be renewed, so pages do not have to pass new cookies on.
+  - A copy of the database does not contain usable keys.
+  - A mobile app can later send the same kind of key in a header.
+- **Alternatives considered**:
+  - ASP.NET Core's cookie sign-in keeps the whole login inside the cookie, so logging out does not stop a copied cookie. Storing it on the server needs its own store class and saved encryption keys. Its sliding expiry renews only after half the time has passed, so a session could end after 7 days without activity instead of 14.
+  - JSON Web Tokens have the same problem with logging out.
+- **Detail**: Activity is written at most once a minute. A session can therefore end up to one minute early.
+- **Sources**: [Session management, OWASP](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html), [Authentication handlers](https://learn.microsoft.com/en-us/aspnet/core/security/authentication/?view=aspnetcore-10.0)
+
+## 3. Password hashing
+
+- **Decision**: Argon2id with 19 MiB of memory, 2 passes and 1 lane, through `NSec.Cryptography` 26.4.0 (MIT, uses libsodium). It replaces Identity's hasher. At most as many hashes run at once as the computer has processors.
+- **Rationale**: This is OWASP's first choice with its minimum settings, and the only option measured here that is both strong enough and fast enough for SC-002. The limit on parallel work keeps memory low: about 150 MB instead of almost 1 GB for 50 logins.
+- **Measured** on the reference laptop, 50 hashes started at the same moment:
+
+| Method | One hash | 95% done after |
+|---|---|---|
+| PBKDF2-SHA512, 100,000 rounds (Identity's default) | 56 ms | 980 ms |
+| PBKDF2-SHA512, 220,000 rounds (OWASP's advice) | 128 ms | 1,945 ms |
+| Argon2id, 19 MiB, 2 passes, 8 at a time | 13 ms | 310 ms |
+
+- **Alternatives considered**: Identity's default needs no package, but is weaker than OWASP advises and leaves no time for the rest of the login. The advised number of rounds breaks SC-002.
+- **Detail**: The stored text names the method and its settings, so they can be raised later. A login then replaces the old hash.
+- **Sources**: [Password storage, OWASP](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html), [NSec.Cryptography](https://www.nuget.org/packages/NSec.Cryptography/26.4.0)
+
+## 4. Locking login
+
+- **Decision**: Our own table with one row for each email address that had a failed login, also for addresses without an account. The key is a hash of the address. An attempt is counted **before** the password is checked, and the row is removed after a successful login or a reset.
+- **Rationale**: Identity can only lock accounts that exist, which would reveal them (FR-011). Counting first stops someone from sending many guesses at the same moment. A login for an unknown address checks the password against a fixed hash, so it takes about as long.
+- **Alternatives considered**: Counting in memory is simpler, but every restart would unlock everything.
+- **Sources**: [Authentication, OWASP](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html)
+
+## 5. Email links
+
+- **Decision**: A random 256-bit token in the link and its SHA-256 hash in our own table. A link is used with one database update that succeeds only once.
+- **Rationale**: The spec needs links that work once, of which only the newest works, and a page that says why a link failed. Identity's tokens keep no record, so they cannot tell a used link from an expired or replaced one.
+- **Sources**: [Forgot password, OWASP](https://cheatsheetseries.owasp.org/cheatsheets/Forgot_Password_Cheat_Sheet.html)
+
+## 6. Sending email
+
+- **Decision**: `MailKit` 5.2.0 (MIT) sends plain text emails. Requests put a job into a queue in memory, and a background service looks up the account, makes the link and sends the email. It tries three times within about a minute.
+- **Rationale**: Microsoft advises against its own `SmtpClient` and names MailKit. A request only adds a job, so its answer takes the same time with and without an account. Plain text works in every email program and needs no separate design.
+- **Limit**: A restart loses emails that wait in the queue. The spec accepts this, because the player can ask again. A normal stop first sends what is waiting, within the time that .NET allows.
+- **Alternatives considered**: A queue in the database survives a restart, but would store working links. HTML emails can follow later without changing the API.
+- **Sources**: [SmtpClient](https://learn.microsoft.com/en-us/dotnet/api/system.net.mail.smtpclient?view=net-10.0), [Hosted services](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/host/hosted-services?view=aspnetcore-10.0)
+
+## 7. Email texts
+
+- **Decision**: The texts are in `apps/web/messages/`, with keys that start with `email_`. The API's build includes those files.
+- **Rationale**: One place for all translations, so a new language needs no code change (principle VII). The web app's build leaves out texts that no page uses.
+- **To prove**: The test that builds the web app shows that no `email_` text reaches the browser.
+
+## 8. Limits for each connection
+
+- **Decision**: ASP.NET Core's rate limiter with sliding windows, one group each for login attempts, sign-ups and email requests. The two limits of emails to one address, for resets and for all others, use the same library inside the email code. All counters are in memory.
+- **Rationale**: It is part of .NET. One API process is planned, so shared counters are not needed. After a restart the counters start again, which is acceptable because the login lock is in the database.
+- **Details**:
+  - The status for a refused request is 503 by default, so it is set to 429.
+  - An IPv6 connection counts by its first 64 bits, because one home usually has that whole range.
+  - .NET 10 calls the setting for trusted networks `KnownIPNetworks`. The documentation page still shows the old name, which is marked as obsolete.
+- **To prove**: The sliding window reports when to try again. The documentation does not say so for .NET 10.
+- **Sources**: [Rate limiting](https://learn.microsoft.com/en-us/aspnet/core/performance/rate-limit?view=aspnetcore-10.0), [Proxies](https://learn.microsoft.com/en-us/aspnet/core/host-and-deploy/proxy-load-balancer?view=aspnetcore-10.0)
+
+## 9. The visitor's address
+
+- **Decision**: The web server passes the visitor's IP address to the API in `X-Forwarded-For`. The API accepts that header only from trusted addresses, by default only from the same computer.
+- **Rationale**: All requests reach the API through the web server, so without this every player would share one limit.
+- **Later**: The first deployment has to set `ADDRESS_HEADER` and `XFF_DEPTH` for its proxy, and the API's trusted network. Otherwise all players share one limit, or visitors can fake their address.
+- **Sources**: [adapter-node](https://svelte.dev/docs/kit/adapter-node)
+
+## 10. Forms
+
+- **Decision**: SvelteKit form actions, which work without JavaScript. TanStack Form 1.33.6 (MIT) adds checks while typing, with the generated Zod rules.
+- **Rationale**: With form actions, the web server talks to the API and the session key never reaches page scripts (FR-012). SvelteKit recommends remote functions for new work, but they are still experimental. The constitution names TanStack for forms.
+- **To prove**: TanStack Form's Svelte pages do not mention SvelteKit's form actions, server errors or use without JavaScript. Its source has `setErrorMap` with an entry `onServer`. The sign-up form comes first and proves the combination.
+- **Alternatives considered**: Plain forms with only the server's checks are simpler and would meet the spec. That needs an exception to the constitution, so it is the fallback if the first form shows problems.
+- **Sources**: [Form actions](https://svelte.dev/docs/kit/form-actions), [Remote functions](https://svelte.dev/docs/kit/remote-functions), [TanStack Form validation](https://tanstack.com/form/latest/docs/framework/svelte/guides/validation)
+
+## 11. Requests from other websites
+
+- **Decision**: SvelteKit's own origin check protects the forms. The session cookie is `HttpOnly` and `SameSite=Lax`, and over HTTPS also `Secure` with the name prefix `__Host-`. The API accepts only JSON bodies.
+- **Detail**: SvelteKit skips the origin check during development, so its test runs against the production build.
+- **Sources**: [SvelteKit configuration](https://svelte.dev/docs/kit/configuration), [Set-Cookie](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Set-Cookie)
+
+## 12. Browser protection
+
+- **Decision**: SvelteKit creates the content security policy with a new random value (nonce) for each page. `hooks.server.ts` adds the other headers to every answer, and a strict policy to answers that have none. The values are in [contracts/web.md](./contracts/web.md).
+- **Details**:
+  - **Referrer**: `same-origin`. OWASP suggests `no-referrer` for reset pages, but browsers then send `Origin: null` with a form, and SvelteKit would refuse our own forms. `same-origin` also sends nothing to other websites.
+  - **Styles**: Style attributes are allowed, because `app.html` and SvelteKit itself use them. Scripts have no such exception.
+  - **The plain error page**: SvelteKit makes it without a policy, so the hook adds one.
+  - **Not covered**: Files that the Node server sends directly, such as scripts, fonts and licence texts, do not pass through the hook. They are not pages. The first deployment can add headers to them in its proxy.
+- **Sources**: [SvelteKit configuration](https://svelte.dev/docs/kit/configuration), [Hooks](https://svelte.dev/docs/kit/hooks), [Referrer-Policy](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Referrer-Policy), [Permissions-Policy](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Permissions-Policy)
+
+## 13. Common passwords
+
+- **Decision**: The entries with at least 12 characters from `xato-net-10-million-passwords-1000000.txt` in SecLists 2026.2 (MIT). That is about 46,000 of 1,000,000. The API's build includes the file, and upper and lower case are ignored.
+- **Rationale**: Shorter passwords are refused anyway. The file works offline and sends nothing to anyone.
+- **Alternatives considered**: The list of the British NCSC has only 1,212 entries that are long enough. The Have I Been Pwned service knows far more passwords, but login would depend on another website.
+- **Sources**: [SecLists](https://github.com/danielmiessler/SecLists/tree/2026.2/Passwords/Common-Credentials)
+
+## 14. Email in browser tests
+
+- **Decision**: The test copy of the app starts its own Mailpit. Docker chooses its two ports, and the start script asks Docker for them.
+- **Rationale**: Each checkout has a block of ten ports and only one is free. Larger blocks would change the ports of every existing checkout.
+- **To prove**: Docker Compose accepts `0` as a port in the existing `compose.yaml`.

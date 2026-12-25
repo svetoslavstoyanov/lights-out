@@ -1,0 +1,134 @@
+# Data Model: Accounts
+
+All times are in UTC. "Hash" means SHA-256 of a random key or of a normalised email address, except for passwords, which use Argon2id.
+
+```mermaid
+erDiagram
+  Account ||--o{ Session : has
+  Account ||--o{ EmailLink : has
+  Account |o--o{ SecurityRecord : "may have"
+  Account {
+    uuid id PK
+    text displayName UK
+    text email UK
+    text passwordHash
+    text language
+    boolean emailConfirmed
+    timestamp signedUpAt
+    timestamp termsAcceptedAt
+    text termsVersion
+    text privacyVersion
+  }
+  Session {
+    bytes keyHash PK
+    uuid accountId FK
+    boolean stayLoggedIn
+    timestamp startedAt
+    timestamp lastActivityAt
+  }
+  EmailLink {
+    uuid id PK
+    uuid accountId FK
+    text purpose
+    bytes tokenHash UK
+    timestamp createdAt
+    timestamp expiresAt
+    timestamp usedAt
+    timestamp replacedAt
+  }
+  LoginAttempts {
+    bytes emailHash PK
+    timestamps attempts
+    timestamp lockedUntil
+  }
+  SecurityRecord {
+    bigint id PK
+    text type
+    timestamp at
+    inet ipAddress
+    uuid accountId FK
+  }
+```
+
+## Account
+
+| Field | Rules |
+|---|---|
+| `displayName` | 3 to 20 characters: A-Z, a-z, 0-9, and single `-` or `_` between them. Unique, ignoring case. Identity's `UserName`. |
+| `email` | At most 254 characters. Spaces around it are removed. Unique, ignoring case. |
+| `passwordHash` | From a password of 12 to 128 characters that is not on the list of common passwords, ignoring case |
+| `language` | A language of the message files, from the page used to sign up. Otherwise `en`. |
+| `signedUpAt` | Set again when someone signs up again with an unconfirmed address |
+| `termsAcceptedAt`, `termsVersion`, `privacyVersion` | Always present. The versions are dates such as `2026-12-25` and must be the current ones. |
+
+- The confirmation of the minimum age is required for sign-up. It is not stored separately, because no account exists without it.
+- Identity adds its own columns and three empty tables, for claims, tokens and outside logins. Nothing uses them yet.
+
+### States
+
+"Locked" is not stored in the account. It is the state of the email address in `LoginAttempts`, so it works the same without an account.
+
+```mermaid
+stateDiagram-v2
+  [*] --> Unconfirmed: Sign up
+  Unconfirmed --> Unconfirmed: Sign up again
+  Unconfirmed --> Confirmed: Confirm with link and password, or reset password
+  Unconfirmed --> [*]: 7 days after the latest sign-up
+```
+
+## Session
+
+- Valid while `lastActivityAt` is less than 24 hours old, or 14 days with `stayLoggedIn`.
+- `lastActivityAt` is updated when it is more than one minute old.
+- Logging out deletes one session. A password reset deletes all sessions of the account.
+
+## Email link
+
+`purpose` is `confirmEmail` (24 hours) or `resetPassword` (1 hour).
+
+| State | When |
+|---|---|
+| `valid` | None of the others |
+| `used` | `usedAt` is set |
+| `replaced` | `replacedAt` is set, because a newer link was made, someone signed up again, or a reset confirmed the account |
+| `expired` | `expiresAt` has passed |
+| `unknown` | No row has this token |
+
+- The first matching row from `used` to `expired` counts.
+- A wrong password on the confirmation page does not use the link.
+
+## Login attempts
+
+1. Remove attempts older than 15 minutes.
+2. If `lockedUntil` is in the future, or 5 attempts are already there, refuse with `login_locked`.
+3. Add this attempt and save, all in one transaction with the row locked.
+4. Check the password.
+5. If it is right, delete the row. If it was the fifth wrong one, set `lockedUntil` to 15 minutes from now and empty the list.
+
+- The right password for an unconfirmed account also deletes the row.
+- A refused attempt does not make the lock longer.
+- Confirming an email address uses the same steps, and a password reset deletes the row.
+
+## Security record
+
+| Type | When |
+|---|---|
+| `signedUp` | An account was created or replaced |
+| `emailConfirmed` | Through a link or a reset |
+| `loggedIn`, `loginFailed`, `loggedOut` | As named; a wrong password while confirming is also `loginFailed` |
+| `loginLocked` | The lock started |
+| `passwordReset` | A new password was set |
+| `limitReached` | The first refused request of a group and connection in each window, so that a flood does not fill the table |
+
+- `accountId` is empty for an unknown address and after the account is deleted. The address that was typed is never stored.
+- There is no page for these records. They are read directly in the database.
+
+## Cleaning up
+
+A background service runs at the start and then every hour. It deletes:
+
+- unconfirmed accounts 7 days after `signedUpAt`
+- security records after 90 days
+- sessions that have ended
+- links 7 days after they expired
+- login attempts without a lock or a recent attempt

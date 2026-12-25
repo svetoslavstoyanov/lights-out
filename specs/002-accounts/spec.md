@@ -19,6 +19,7 @@
 - Q: Should the player have to enter their password on the confirmation page, as well as pressing the button? → A: Yes, the password chosen at sign-up. Wrong passwords count towards the login lock.
 - Q: What should happen when someone asks for a password reset for an account that isn't confirmed yet? → A: A normal reset email is sent, and setting the new password also confirms the account.
 - Q: How many sign-up, login and email requests should be allowed before the system tells someone to wait? → A: Per connection (IP address), 30 login attempts per 15 minutes, 10 sign-ups per hour and 10 email requests per hour. At most 3 emails per hour go to one address. The numbers can be changed in settings.
+- Q: Should password reset emails share the limit of 3 per hour with the other emails to one address? → A: No, they have their own limit of 3 per hour, so that sign-ups by a stranger cannot block a reset.
 - Q: Which characters may a display name contain? → A: Letters A-Z, digits, and single hyphens or underscores between them. No spaces.
 - Q: What should be stored when a visitor accepts the terms and privacy policy at sign-up? → A: The date and the version of each document.
 - Q: When should a session end if the player did not select "Stay logged in" but leaves the browser open? → A: After 24 hours without activity.
@@ -88,7 +89,7 @@ A player who forgot their password receives a link by email and sets a new one.
 - Several confirmation or reset emails are requested: only the newest link works.
 - An email program opens links automatically: a link alone does not complete the action, and the player must submit a form with a password: the current one to confirm, or a new one to reset.
 - Two people choose the same display name at the same moment: only one succeeds, and the other sees a clear message.
-- Too many emails are requested for one address: the usual message appears, no email is sent, and the newest link already sent keeps working.
+- Too many emails are requested for one address: the usual message appears, no email is sent, and the newest link already sent keeps working. Too many sign-ups with an address do not stop its password reset emails.
 - Email addresses differ only in upper and lower case: they count as the same address.
 - A login return address points to another website: it is ignored, and the player goes to the home page.
 - Another website tries to show the login page inside its own page: the browser refuses.
@@ -126,7 +127,7 @@ stateDiagram-v2
 - **FR-009**: The system MUST lock password login for an email address for 15 minutes after 5 failed attempts within 15 minutes. This applies in the same way, with the same message, to addresses without an account. Password reset keeps working.
 - **FR-010**: The system MUST limit repeated requests. The numbers MUST be adjustable in settings, with these defaults:
   - from one connection (IP address): 30 login attempts per 15 minutes, 10 sign-ups per hour, and 10 requests per hour for a confirmation or reset email. Over the limit, the person is told when to try again.
-  - to one email address: 3 emails per hour, whatever their type. Over the limit, the usual message appears, but no email is sent, no account data changes and earlier links keep working. The notice that a password changed is always sent and does not count.
+  - to one email address: 3 password reset emails per hour, and separately 3 other emails per hour. Over a limit, the usual message appears, but no email is sent, no account data changes and earlier links keep working. The notice that a password changed is always sent and does not count.
 - **FR-011**: Sign-up, login and reset messages MUST NOT reveal whether an email address has an account.
 - **FR-012**: Page scripts MUST NOT be able to read login credentials or session keys.
 
