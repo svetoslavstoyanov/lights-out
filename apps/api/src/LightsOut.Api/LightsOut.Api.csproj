@@ -7,6 +7,10 @@
     <OpenApiGenerateDocumentsOptions>--file-name v1</OpenApiGenerateDocumentsOptions>
   </PropertyGroup>
   <ItemGroup>
+    <!-- Where it comes from: Passwords/common-passwords.md -->
+    <EmbeddedResource Include="Passwords/common-passwords.txt" LogicalName="common-passwords.txt" />
+  </ItemGroup>
+  <ItemGroup>
     <PackageReference Include="MailKit" />
     <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" />

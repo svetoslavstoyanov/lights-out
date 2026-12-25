@@ -2,6 +2,7 @@ using LightsOut.Api.Data;
 using LightsOut.Api.Errors;
 using LightsOut.Api.Logging;
 using LightsOut.Api.OpenApi;
+using LightsOut.Api.Passwords;
 using LightsOut.Api.Settings;
 using LightsOut.Api.Status;
 using Microsoft.EntityFrameworkCore;
@@ -14,6 +15,7 @@ builder.AddLogs();
 builder.Services.AddApiErrors();
 builder.Services.AddApiSettings(ApiSettingsExtensions.IsDocumentBuild);
 builder.Services.AddApiDocument();
+builder.Services.AddPasswords();
 builder.Services.AddDbContextFactory<AppDbContext>((services, options) =>
     options
         .UseNpgsql(services.GetRequiredService<IOptions<ApiSettings>>().Value.DatabaseConnection)
