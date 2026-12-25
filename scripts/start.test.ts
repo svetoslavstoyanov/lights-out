@@ -40,6 +40,17 @@ it("gives the test mode its own names and ports", () => {
     API_PORT: "5081",
     POSTGRES_PORT: "54321",
     ENABLE_TEST_LANGUAGE: "true",
+    // The address that the browser tests open, because a form is accepted only from there.
+    WEB_URL: "http://127.0.0.1:5174",
+  });
+});
+
+it("keeps the normal limits in the test mode, also when a developer has set others", () => {
+  const limits = { LIMIT_LOGINS: "1", LIMIT_SIGN_UPS: "999" };
+
+  expect(toTestSettings({ ...settings, ...limits })).toMatchObject({
+    LIMIT_LOGINS: undefined,
+    LIMIT_SIGN_UPS: undefined,
   });
 });
 

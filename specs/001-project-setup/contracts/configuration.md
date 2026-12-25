@@ -28,6 +28,19 @@ The project's scripts read the files and pass the values to each program. Setup 
 | `POSTGRES_USER`, `POSTGRES_PASSWORD` | API, Compose | Local database login, not a real secret |
 | `ENABLE_TEST_LANGUAGE` | web | Allows `en-XA`; false in the example, true on the main browser test server and false on the second one |
 
+These are optional, so an older `.env` keeps working. A limit is a whole number of at least 1.
+
+| Setting | Used by | Default | Meaning |
+|---|---|---|---|
+| `LIMIT_LOGINS` | API | 30 | Login attempts from one connection in 15 minutes, together with confirmations |
+| `LIMIT_SIGN_UPS` | API | 10 | Sign-ups from one connection in one hour |
+| `LIMIT_EMAIL_REQUESTS` | API | 10 | Requests for a confirmation or reset email from one connection in one hour |
+| `LIMIT_RESET_EMAILS_PER_ADDRESS` | API | 3 | Emails to one address in one hour after password reset requests, also "Finish signing up" |
+| `LIMIT_OTHER_EMAILS_PER_ADDRESS` | API | 3 | All other emails to one address in one hour, without the notice of a changed password |
+| `TRUSTED_NETWORK` | API | None | A network, besides this computer, that may tell the API the visitor's address, such as `172.16.0.0/12` |
+
+The browser tests always use the default limits.
+
 ## Settings for each checkout
 
 | Setting | Main checkout or clone | Worktree, or `INSTANCE_PORT_BASE` is set |
@@ -55,7 +68,9 @@ The project's scripts read the files and pass the values to each program. Setup 
 
 ## Values made from the settings
 
-The project's scripts make `API_INTERNAL_URL`, `SMTP_URL`, the database connection string `ConnectionStrings__Database` and `APP_VERSION`. The version comes from the root `package.json`.
+The project's scripts make `API_INTERNAL_URL`, `SMTP_URL`, `WEB_URL`, the database connection string `ConnectionStrings__Database` and `APP_VERSION`. The version comes from the root `package.json`. The API does not start without the last four.
+
+`WEB_URL` is the address that players use, without a path or a slash at its end: `http://localhost:<WEB_PORT>` in development, and `http://127.0.0.1:<port>` for each web server of the browser tests, which also gets it as `ORIGIN`. The API uses it for email links and to decide whether the cookie is secure. The web app uses it for the header that requires HTTPS.
 
 `PRODUCT_NAME`, `SUPPORT_EMAIL` and `APP_VERSION` are public in the web app: every browser receives them. All other settings stay on the server. None is fixed in the build, so the same build runs in every environment.
 
@@ -64,7 +79,7 @@ The project's scripts make `API_INTERNAL_URL`, `SMTP_URL`, the database connecti
 Setup checks tools and versions. Start also checks that Docker runs, the settings and the ports.
 
 - Node 26, pnpm 12 and the .NET 10 SDK are needed, in any release of those versions. For git, Vite+ and Docker, only their presence is checked.
-- `ENABLE_TEST_LANGUAGE` is `true` or `false`, `SUPPORT_EMAIL` is an email address, and ports are whole numbers.
+- `ENABLE_TEST_LANGUAGE` is `true` or `false`, `SUPPORT_EMAIL` is an email address, ports are whole numbers, and `TRUSTED_NETWORK` is a network with the length of its prefix. An optional setting that is there must have a value.
 - A port held by this checkout's own services does not count as in use.
 - A port is in use when another program has it on `127.0.0.1` or on `::1`, because a browser may look up `localhost` as either. A computer without IPv6 checks only `127.0.0.1`.
 - PostgreSQL keeps the login it was first started with. `db:reset` therefore replaces the whole storage of this checkout's development database, so it also works after the login in `.env` has changed.

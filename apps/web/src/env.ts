@@ -29,5 +29,14 @@ export const variables = defineEnvVars({
     schema: setting(z.url("Must be a web address"), ""),
     description: "Address at which the web server reaches the API",
   },
+  WEB_URL: {
+    schema: setting(
+      z.string().refine((value) => /^https?:/.test(value) && URL.parse(value)?.origin === value, {
+        error: "Must be a web address without a path",
+      }),
+      "",
+    ),
+    description: "Address of the website that players use",
+  },
   APP_VERSION: { public: true, schema: setting(text, ""), description: "Version of the app" },
 });

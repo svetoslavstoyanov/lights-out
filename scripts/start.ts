@@ -7,7 +7,7 @@ import { applyChanges, removeDatabase } from "./database.ts";
 import { isPortFree } from "./instance.ts";
 import { atEnd, run, runCommand, startProgram, type Program } from "./programs.ts";
 import { compose, readPublishedPorts, requireDocker, stopServices } from "./services.ts";
-import { deriveSettings, loadAppSettings, root } from "./settings.ts";
+import { deriveSettings, limitNames, loadAppSettings, root } from "./settings.ts";
 import { findToolProblems } from "./tools.ts";
 
 const web = join(root, "apps/web");
@@ -32,17 +32,25 @@ export async function findPortProblems(
   return (await Promise.all(problems)).flat();
 }
 
+const toLocalUrl = (port: string | undefined) => `http://127.0.0.1:${port}`;
+
 /** The same settings with the names and ports of the test mode, so both modes can run at once. */
 export function toTestSettings(settings: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
   const changed = {
     ...settings,
+    // The tests expect the normal ones, whatever a developer has set.
+    ...Object.fromEntries(limitNames.map((name) => [name, undefined])),
     INSTANCE_NAME: `${settings.INSTANCE_NAME}-test`,
     WEB_PORT: settings.TEST_WEB_PORT,
     API_PORT: settings.TEST_API_PORT,
     POSTGRES_PORT: settings.TEST_POSTGRES_PORT,
     ENABLE_TEST_LANGUAGE: "true",
   };
-  return deriveSettings(changed, settings.APP_VERSION!);
+  return {
+    ...deriveSettings(changed, settings.APP_VERSION!),
+    // The tests open this address, and a form is accepted only from the one in the settings.
+    WEB_URL: toLocalUrl(settings.TEST_WEB_PORT),
+  };
 }
 
 /**
@@ -117,7 +125,7 @@ async function startDevelopment(): Promise<void> {
   await Promise.race([ready, ended]);
   console.log(`
 Everything is running. Ctrl+C stops the web app and the API.
-  Web app  http://localhost:${settings.WEB_PORT}
+  Web app  ${settings.WEB_URL}
   API      http://localhost:${settings.API_PORT}
   Mail     http://localhost:${settings.MAIL_WEB_PORT}
 `);
@@ -157,7 +165,8 @@ export async function startTestMode(): Promise<{ ended: Promise<never> }> {
         ...settings,
         HOST: "127.0.0.1",
         PORT: port,
-        ORIGIN: `http://127.0.0.1:${port}`,
+        ORIGIN: toLocalUrl(port),
+        WEB_URL: toLocalUrl(port),
         ...changes,
       },
     });

@@ -51,6 +51,23 @@ it("accepts the example file, which has every shared setting", () => {
   expect(settings.WEB_PORT).toBe("5173");
 });
 
+it("needs no limits and no trusted network, which the API knows or can do without", () => {
+  const settings = loadSettings(root, {});
+
+  expect(Object.keys(settings).filter((name) => /^(LIMIT_|TRUSTED_)/.test(name))).toEqual([]);
+});
+
+it.each([
+  ["LIMIT_LOGINS", "1"],
+  ["LIMIT_OTHER_EMAILS_PER_ADDRESS", "1000"],
+  ["TRUSTED_NETWORK", "172.16.0.0/12"],
+  ["TRUSTED_NETWORK", "fd00::/8"],
+])("accepts %s=%s", (name, value) => {
+  add(".env", `${name}=${value}`);
+
+  expect(loadSettings(root, {})[name]).toBe(value);
+});
+
 it("prefers the environment, then .instance.env, then .env.local, then .env", () => {
   add(".env", "A=env\nB=env\nC=env\nD=env");
   write(".env.local", "B=local\nC=local\nD=local\n");
@@ -85,11 +102,25 @@ it.each([
   [".instance.env", "WEB_PORT", "80hidden", "a port, a whole number from 1 to 65535"],
   [".instance.env", "WEB_PORT", "80.5", "a port, a whole number from 1 to 65535"],
   [".instance.env", "TEST_OFFLINE_WEB_PORT", "65536", "a port, a whole number from 1 to 65535"],
+  [".env", "LIMIT_LOGINS", "00", "a whole number of at least 1"],
+  [".env", "LIMIT_SIGN_UPS", "-77", "a whole number of at least 1"],
+  [".env", "LIMIT_EMAIL_REQUESTS", "7.5", "a whole number of at least 1"],
+  [".env", "LIMIT_RESET_EMAILS_PER_ADDRESS", "hidden", "a whole number of at least 1"],
+  [".env", "LIMIT_OTHER_EMAILS_PER_ADDRESS", "7 hidden", "a whole number of at least 1"],
+  [".env", "TRUSTED_NETWORK", "hidden/8", "a network, such as 172.16.0.0/12"],
+  [".env", "TRUSTED_NETWORK", "10.7.0.0", "a network, such as 172.16.0.0/12"],
+  [".env", "TRUSTED_NETWORK", "10.7.0.0/33", "a network, such as 172.16.0.0/12"],
 ])("in %s, refuses %s=%s without printing the value", (file, name, value, rule) => {
   add(file, `${name}="${value}"`);
 
   expect(problems()).toContain(`${name} must be ${rule}. Change it in ${file}.`);
   expect(problems()).not.toContain(value);
+});
+
+it("refuses an optional setting without a value", () => {
+  add(".env", "LIMIT_LOGINS=");
+
+  expect(problems()).toContain("LIMIT_LOGINS is missing. Set it in .env.");
 });
 
 it("names the place that a wrong value really comes from", () => {
@@ -108,6 +139,7 @@ it("makes the settings of the apps from the others", () => {
     PRODUCT_NAME: "Lights Out",
     API_INTERNAL_URL: "http://127.0.0.1:5080",
     SMTP_URL: "smtp://127.0.0.1:10250",
+    WEB_URL: "http://localhost:5173",
     APP_VERSION: "1.2.3",
     ConnectionStrings__Database:
       'Host=127.0.0.1;Port=54320;Database="lights_out_abcd1234";Username="lights_out";Password="local-only"',

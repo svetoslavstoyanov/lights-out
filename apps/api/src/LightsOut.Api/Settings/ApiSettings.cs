@@ -19,4 +19,39 @@ public sealed class ApiSettings
 
     [ConfigurationKeyName("ConnectionStrings:Database"), Display(Name = "ConnectionStrings__Database"), Required]
     public string DatabaseConnection { get; init; } = "";
+
+    /// <summary>Where emails are handed over, such as smtp://127.0.0.1:1025.</summary>
+    [ConfigurationKeyName("SMTP_URL"), Display(Name = "SMTP_URL"), Required]
+    public string SmtpUrl { get; init; } = "";
+
+    /// <summary>The address of the website that players use, without a path or a slash at its end.</summary>
+    [ConfigurationKeyName("WEB_URL"), Display(Name = "WEB_URL"), Required]
+    public string WebUrl { get; init; } = "";
+
+    /// <summary>Login attempts and confirmations from one connection in 15 minutes.</summary>
+    [ConfigurationKeyName("LIMIT_LOGINS"), Display(Name = "LIMIT_LOGINS"), Range(1, int.MaxValue)]
+    public int LimitLogins { get; init; } = 30;
+
+    /// <summary>Sign-ups from one connection in one hour.</summary>
+    [ConfigurationKeyName("LIMIT_SIGN_UPS"), Display(Name = "LIMIT_SIGN_UPS"), Range(1, int.MaxValue)]
+    public int LimitSignUps { get; init; } = 10;
+
+    /// <summary>Requests for an email from one connection in one hour.</summary>
+    [ConfigurationKeyName("LIMIT_EMAIL_REQUESTS"), Display(Name = "LIMIT_EMAIL_REQUESTS"), Range(1, int.MaxValue)]
+    public int LimitEmailRequests { get; init; } = 10;
+
+    /// <summary>Emails to one address in one hour after password reset requests.</summary>
+    [ConfigurationKeyName("LIMIT_RESET_EMAILS_PER_ADDRESS"), Display(Name = "LIMIT_RESET_EMAILS_PER_ADDRESS"), Range(1, int.MaxValue)]
+    public int LimitResetEmailsPerAddress { get; init; } = 3;
+
+    /// <summary>All other emails to one address in one hour, without the notice of a changed password.</summary>
+    [ConfigurationKeyName("LIMIT_OTHER_EMAILS_PER_ADDRESS"), Display(Name = "LIMIT_OTHER_EMAILS_PER_ADDRESS"), Range(1, int.MaxValue)]
+    public int LimitOtherEmailsPerAddress { get; init; } = 3;
+
+    /// <summary>
+    /// A network, such as 172.16.0.0/12, that may tell the API the visitor's address. This computer
+    /// always may.
+    /// </summary>
+    [ConfigurationKeyName("TRUSTED_NETWORK")]
+    public string? TrustedNetwork { get; init; }
 }

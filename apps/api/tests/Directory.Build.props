@@ -6,5 +6,6 @@
       xUnit drops what no test wrote, such as the logs of an API that a fixture starts for several tests.
     -->
     <AssemblyAttribute Include="Xunit.CaptureConsoleAttribute" />
+    <Compile Include="$(MSBuildThisFileDirectory)HostSettings.cs" />
   </ItemGroup>
 </Project>
