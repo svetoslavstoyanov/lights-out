@@ -50,6 +50,8 @@ erDiagram
   }
 ```
 
+The tables are `Accounts`, `EmailLinks`, `LoginAttempts` and `SecurityRecords`. Their columns have the names above with a capital first letter, except `UserName` for `displayName`. Unique values that ignore case are compared in Identity's columns `NormalizedUserName` and `NormalizedEmail`.
+
 ## Account
 
 | Field | Rules |

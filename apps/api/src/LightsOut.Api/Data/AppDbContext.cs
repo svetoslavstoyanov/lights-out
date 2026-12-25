@@ -1,4 +1,5 @@
 using LightsOut.Api.Accounts;
+using LightsOut.Api.Security;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
@@ -7,6 +8,12 @@ namespace LightsOut.Api.Data;
 /// <summary>The database. Identity calls the accounts <c>Users</c>.</summary>
 public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityUserContext<Account, Guid>(options)
 {
+    public DbSet<EmailLink> EmailLinks => Set<EmailLink>();
+
+    public DbSet<LoginAttempts> LoginAttempts => Set<LoginAttempts>();
+
+    public DbSet<SecurityRecord> SecurityRecords => Set<SecurityRecord>();
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
@@ -21,6 +28,20 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityUser
             account.Property(one => one.PasswordHash).IsRequired();
             // Identity checks this too, but two sign-ups at the same moment would both pass.
             account.HasIndex(one => one.NormalizedEmail).IsUnique();
+        });
+        builder.Entity<EmailLink>(link =>
+        {
+            link.Property(one => one.Purpose).HasConversion<CamelCaseName<EmailLinkPurpose>>();
+            link.HasIndex(one => one.TokenHash).IsUnique();
+            link.HasOne<Account>().WithMany().HasForeignKey(one => one.AccountId).OnDelete(DeleteBehavior.Cascade);
+        });
+        builder.Entity<LoginAttempts>().HasKey(one => one.EmailHash);
+        builder.Entity<SecurityRecord>(record =>
+        {
+            record.Property(one => one.Type).HasConversion<CamelCaseName<SecurityRecordType>>();
+            // For the cleanup, because this table can grow large.
+            record.HasIndex(one => one.At);
+            record.HasOne<Account>().WithMany().HasForeignKey(one => one.AccountId).OnDelete(DeleteBehavior.SetNull);
         });
     }
 }
