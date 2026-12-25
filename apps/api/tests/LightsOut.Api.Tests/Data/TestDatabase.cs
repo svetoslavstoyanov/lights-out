@@ -17,10 +17,13 @@ public sealed class TestDatabase : IAsyncLifetime
 
     public IServiceProvider Services => _api!.Services;
 
+    /// <summary>For another API with this database, such as one with its own settings.</summary>
+    public int Port => new NpgsqlConnectionStringBuilder(_postgres.GetConnectionString()).Port;
+
     public async ValueTask InitializeAsync()
     {
         await _postgres.StartAsync();
-        _api = new TestApi(new NpgsqlConnectionStringBuilder(_postgres.GetConnectionString()).Port);
+        _api = new TestApi(Port);
         await using var database = Open();
         await database.Database.MigrateAsync();
     }

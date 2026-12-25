@@ -19,6 +19,7 @@ builder.Services.AddApiSettings(ApiSettingsExtensions.IsDocumentBuild);
 builder.Services.AddApiDocument();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddVisitorAddress();
+builder.Services.AddConnectionLimits();
 builder.Services.AddPasswords();
 builder.Services.AddAccounts();
 builder.Services.AddDbContextFactory<AppDbContext>((services, options) =>
