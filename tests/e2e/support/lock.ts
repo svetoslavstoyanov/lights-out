@@ -1,6 +1,7 @@
 import { mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
 
 // Locks between test processes, also between two test runs on one computer.
 const root = join(tmpdir(), "lights-out-test-locks");
@@ -20,6 +21,19 @@ function isAbandoned(lock: string): boolean {
   }
 }
 
+// Only the holder of the guard removes an abandoned lock, so what it has just looked at cannot be
+// replaced by a new lock before it removes it. The guard is SQLite's lock on a file, which the
+// operating system frees when a process ends, so it is never left behind.
+function removeIfAbandoned(lock: string): void {
+  const guard = new DatabaseSync(join(root, "guard.sqlite"), { timeout: 60_000 });
+  try {
+    guard.exec("BEGIN EXCLUSIVE");
+    if (isAbandoned(lock)) rmSync(lock, { recursive: true, force: true });
+  } finally {
+    guard.close();
+  }
+}
+
 /** Takes the lock and returns how to release it, or nothing when another process has it. */
 export function tryLock(name: string): (() => void) | undefined {
   mkdirSync(root, { recursive: true });
@@ -29,7 +43,7 @@ export function tryLock(name: string): (() => void) | undefined {
     mkdirSync(lock);
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
-    if (isAbandoned(lock)) release();
+    removeIfAbandoned(lock);
     return undefined;
   }
   writeFileSync(join(lock, "owner"), String(process.pid));
