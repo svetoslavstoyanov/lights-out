@@ -58,21 +58,37 @@ Put temporary notes, logs, screenshots and exported designs in `.tmp/` of your c
 ## How a feature is built
 
 1. `/speckit-specify` writes the spec. A human approves it.
+   - Keep a feature small: about 30 to 40 tasks. If the spec looks bigger, suggest how to split it before the human approves it.
 2. `/speckit-plan` writes the plan.
    - Use `source-driven-development` for every library, version and framework choice, with links in `research.md`.
    - Use `api-and-interface-design` for everything in `contracts/`.
 3. `/speckit-tasks` writes `tasks.md`.
    - The structure comes from `.specify/templates/overrides/tasks-template.md`: an owner on every task (`[QA]`, `[DESIGN]` or `[DEV]`), and for each user story design, then automated acceptance tests, then build, then a QA check. Tests are never optional.
+   - With more than 40 tasks, stop and suggest how to split the feature. A human decides.
    - Change the task order or format in that template, not here.
 4. `/speckit-implement` builds it.
    - Give each task to the agent named by its owner. The main session coordinates and does not write product code itself.
    - Tasks marked `[P]` do not depend on each other. Run them in parallel, each agent in its own worktree (`isolation: "worktree"`). The agent runs "Install everything" there first.
    - Tasks without `[P]` run one at a time in the main checkout. Read-only work, such as a review or a QA check, may run alongside anything.
    - When a worktree agent finishes, merge its branch into the feature branch in task order, run the fast checks, then remove the worktree and its branch. If a merge conflicts, abort it and run that task again in the main checkout.
+   - After each user story, show the human what QA found missing or unclear in the spec, and settle it before the next story starts.
+   - When the first user story passes its check, ask the human once for permission to push this feature's branch, open its draft pull request into `develop` and push later work to it. Then push after each story and fix failed checks before the next one.
 5. When all tasks are done, ask `qa` for a full test run and a browser check against the Penpot design, then ask `code-reviewer` for a review.
    - Every bug QA finds first becomes a failing automated test written by QA, then a fix task for the owner.
 6. Problems become new tasks for the owning agent. Repeat steps 4 and 5 until QA and the reviewer find nothing serious.
 7. A human reads the pull request and merges it.
+
+## Rules for every agent
+
+These apply to an agent that was given a task, not to the main session. A task may allow more only by saying that the human agreed to it.
+
+- Do not push, and change nothing on GitHub.
+- Do not tick tasks in `tasks.md`. The main session does that after its review.
+- Never read or print `.env.local`, with any tool or command.
+- Remove only the files, containers, volumes and programs that your own work created. The local services of the main checkout hold the human's development data.
+- Do not run `vp run clean`. Other agents may still need their files in `.tmp/`.
+- If you changed files, commit them before you report, and name your branch and commits.
+- Report what you did not test, and what you are not sure about.
 
 ## Who changes which files
 

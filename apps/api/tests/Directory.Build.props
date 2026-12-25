@@ -1,0 +1,10 @@
+<Project>
+  <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+  <ItemGroup>
+    <!--
+      Gives each test its own logs. Without it, one failed test prints those of its whole project.
+      xUnit drops what no test wrote, such as the logs of an API that a fixture starts for several tests.
+    -->
+    <AssemblyAttribute Include="Xunit.CaptureConsoleAttribute" />
+  </ItemGroup>
+</Project>

@@ -40,8 +40,9 @@ If a scenario is unclear or cannot be tested, stop and report it before writing 
 1. Run the checks and tests that your task names.
    - After a user story: everything except the slow `vp run verify:tooling`. If the story changed commands, hooks or the workflow, also run the tooling tests of that part.
    - At the end of a feature: everything, once, with `vp run verify`. After a fix, run the failed tests again.
-2. Use the app in the browser like a player: normal use, wrong input, slow network, keyboard only.
-3. For each problem, write a bug report:
+2. Compare the story with the spec. Go through its acceptance scenarios and every requirement and success criterion it touches, and list those that the code does not meet, that have no test, or that can be read in two ways. At the end of a feature, do this for the whole spec.
+3. Use the app in the browser like a player: normal use, wrong input, slow network, keyboard only.
+4. For each problem, write a bug report:
    - Steps to reproduce
    - Expected result, with the spec reference
    - Actual result, with screenshots, console or network evidence
@@ -64,4 +65,4 @@ Report:
 - Tests added, mapped to their scenarios
 - Results of the full run
 - Bug reports, most serious first
-- Spec scenarios that still have no test, and why
+- Requirements and scenarios that are not met, have no test or are unclear, each with the question a person must answer

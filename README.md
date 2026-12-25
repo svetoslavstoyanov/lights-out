@@ -156,6 +156,7 @@ All commands run from the repository root. The project is developed and tested o
 | Fix formatting | `vp run format` |
 | Unit tests, or one file | `vp run test:unit`, `vp run test:unit <file>` |
 | API tests, or one test | `vp run test:api`, `vp run test:api --test <name>` |
+| API tests with the logs of every test, not only of failed ones | `vp run test:api --output Detailed` |
 | Tests of the app's pages, about one minute | `vp run test:e2e browser outage` |
 | All browser tests with the slow ones of the commands, or one file | `vp run test:e2e`, `vp run test:e2e <file>` |
 | Generate the API client, token CSS, test language and licence texts | `vp run generate` |
