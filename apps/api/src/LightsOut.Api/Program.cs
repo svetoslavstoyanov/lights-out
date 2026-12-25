@@ -6,6 +6,7 @@ using LightsOut.Api.Logging;
 using LightsOut.Api.OpenApi;
 using LightsOut.Api.Passwords;
 using LightsOut.Api.Security;
+using LightsOut.Api.Sessions;
 using LightsOut.Api.Settings;
 using LightsOut.Api.Status;
 using Microsoft.EntityFrameworkCore;
@@ -24,6 +25,7 @@ builder.Services.AddConnectionLimits();
 builder.Services.AddEmails();
 builder.Services.AddPasswords();
 builder.Services.AddAccounts();
+builder.Services.AddSessions();
 builder.Services.AddDbContextFactory<AppDbContext>((services, options) =>
     options
         .UseNpgsql(services.GetRequiredService<IOptions<ApiSettings>>().Value.DatabaseConnection)
@@ -36,6 +38,9 @@ var app = builder.Build();
 app.UseVisitorAddress();
 app.UseRequestLog();
 app.UseApiErrors();
-app.MapStatus();
+app.UseSessions();
+
+var api = app.MapApiGroup();
+api.MapStatus();
 
 app.Run();

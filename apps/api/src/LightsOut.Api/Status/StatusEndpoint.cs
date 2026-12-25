@@ -10,7 +10,8 @@ namespace LightsOut.Api.Status;
 public static class StatusEndpoint
 {
     public static void MapStatus(this IEndpointRouteBuilder app) =>
-        app.MapGet("/api/v1/status", GetStatusAsync)
+        app.MapGet("/status", GetStatusAsync)
+            .AllowAnonymous()
             .WithName("getStatus")
             .WithSummary("Report whether the API and database work")
             .WithTags("Status")

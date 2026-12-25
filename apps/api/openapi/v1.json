@@ -118,6 +118,13 @@
           }
         }
       }
+    },
+    "securitySchemes": {
+      "session": {
+        "type": "apiKey",
+        "name": "session",
+        "in": "cookie"
+      }
     }
   },
   "tags": [

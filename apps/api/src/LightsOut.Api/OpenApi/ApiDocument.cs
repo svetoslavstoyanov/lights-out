@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using LightsOut.Api.Sessions;
 using Microsoft.OpenApi;
 
 namespace LightsOut.Api.OpenApi;
@@ -15,6 +16,25 @@ public static class ApiDocument
             options.AddDocumentTransformer((document, _, _) =>
             {
                 document.Info = new OpenApiInfo { Title = "Game API", Version = "v1" };
+                document.AddComponent(SessionHandler.Name, new OpenApiSecurityScheme
+                {
+                    Type = SecuritySchemeType.ApiKey,
+                    In = ParameterLocation.Cookie,
+                    Name = "session",
+                });
+                return Task.CompletedTask;
+            });
+            options.AddOperationTransformer((operation, context, _) =>
+            {
+                if (SessionServices.NeedsSession(context.Description.ActionDescriptor.EndpointMetadata))
+                {
+                    operation.Security =
+                    [
+                        new() { [new OpenApiSecuritySchemeReference(SessionHandler.Name, context.Document)] = [] },
+                    ];
+                    operation.Responses!["401"].Description = "not_logged_in";
+                }
+
                 return Task.CompletedTask;
             });
             options.AddSchemaTransformer((schema, context, _) =>
