@@ -17,6 +17,10 @@ export type ApiError = {
     errors?: {
         [key: string]: Array<string>;
     };
+    /**
+     * Seconds until the next try. Only with status 429.
+     */
+    retryAfter?: number;
 };
 
 export type ComponentState = 'ok' | 'unavailable';

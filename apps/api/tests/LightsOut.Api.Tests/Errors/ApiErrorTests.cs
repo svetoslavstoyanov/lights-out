@@ -3,6 +3,7 @@ using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using LightsOut.Api.Errors;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
@@ -57,6 +58,12 @@ public class ApiErrorTests
                         ([MinLength(3, ErrorMessage = "too_short")] string name, Team team) => Results.NoContent());
                     endpoints.MapPost("/drivers", (List<Driver> drivers) => Results.NoContent());
                     endpoints.MapGet("/count", ([Range(1, 10)] int maxCount) => Results.NoContent());
+                    endpoints.MapGet("/refused", () => ApiErrors.Problem(401, "invalid_credentials"));
+                    // As code without an endpoint of its own does it, such as a limit for all of them.
+                    endpoints.MapGet("/limited/{seconds}", (double seconds, HttpContext context) =>
+                        ApiErrors.TooManyRequests("login_locked", TimeSpan.FromSeconds(seconds)).ExecuteAsync(context));
+                    endpoints.MapPost("/taken", (Team team) => ApiErrors.InvalidFields(
+                        (nameof(Team.Name), "taken"), (nameof(Team.HomeBase), "outdated")));
                     endpoints.MapGet("/fails/{id}", string (string id) =>
                         throw new InvalidOperationException(id, new FormatException(id)));
                     endpoints.MapGet("/fails-late/{id}", async (string id, HttpResponse response) =>
@@ -141,6 +148,42 @@ public class ApiErrorTests
 
         Assert.Equal(400, (int)response.StatusCode);
         Assert.Equal(Error(400, "bad_request"), body);
+    }
+
+    [Fact]
+    public async Task AnEndpointChoosesTheCode()
+    {
+        var (response, body) = await SendAsync(HttpMethod.Get, "/refused");
+
+        Assert.Equal(401, (int)response.StatusCode);
+        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.ToString());
+        Assert.Equal(Error(401, "invalid_credentials"), body);
+        Assert.Null(response.Headers.RetryAfter);
+    }
+
+    [Fact]
+    public async Task AnEndpointChoosesTheCodesOfFields()
+    {
+        var (response, body) = await SendAsync(HttpMethod.Post, "/taken", "{}");
+
+        Assert.Equal(400, (int)response.StatusCode);
+        Assert.Equal(
+            Error(400, "validation_failed", ""","errors":{"name":["taken"],"base":["outdated"]}"""), body);
+    }
+
+    [Theory]
+    [InlineData("900", 900)]
+    // Rounded up, because a caller who comes back too early is refused again.
+    [InlineData("1.2", 2)]
+    [InlineData("0", 1)]
+    [InlineData("-5", 1)]
+    public async Task ALimitTellsTheSecondsToWaitInTheHeaderAndTheBody(string wait, int seconds)
+    {
+        var (response, body) = await SendAsync(HttpMethod.Get, $"/limited/{wait}");
+
+        Assert.Equal(429, (int)response.StatusCode);
+        Assert.Equal([$"{seconds}"], response.Headers.GetValues("Retry-After"));
+        Assert.Equal(Error(429, "login_locked", $$""","retryAfter":{{seconds}}"""), body);
     }
 
     [Fact]
