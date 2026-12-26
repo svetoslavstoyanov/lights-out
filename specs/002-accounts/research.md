@@ -99,7 +99,15 @@ Versions were read from npm, NuGet and GitHub on this date. **To prove** marks a
 
 - **Decision**: SvelteKit form actions, which work without JavaScript. TanStack Form 1.33.6 (MIT) adds checks while typing, with the generated Zod rules.
 - **Rationale**: With form actions, the web server talks to the API and the session key never reaches page scripts (FR-012). SvelteKit recommends remote functions for new work, but they are still experimental. The constitution names TanStack for forms.
-- **To prove**: TanStack Form's Svelte pages do not mention SvelteKit's form actions, server errors or use without JavaScript. Its source has `setErrorMap` with an entry `onServer`. The sign-up form comes first and proves the combination.
+- **Proved with `/sign-up` on 2026-12-27**: They work well together, so the fallback is not needed. TanStack's guide for Svelte says nothing about form actions, server errors or use without JavaScript, so most of this comes from its source, version 1.33.6. An update of the package needs a look at `action-form.test.ts` and the browser tests. `createActionForm` in `apps/web/src/lib/action-form.svelte.ts` hides all of it from the pages:
+  - **Sending**: SvelteKit's `enhance` waits for our function, which lets TanStack check all fields and cancels if one is wrong. TanStack sends nothing itself. `canSubmitWhenInvalid` is on, because otherwise the first try checks nothing when one field already has an error.
+  - **When a field is checked**: TanStack's own logic drops the errors of the server in all fields as soon as one field changes, or when a field is left without a change. The option `validationLogic` replaces it with the rules of plan.md.
+  - **Errors of the server**: They go into `onServer` of each field with `setFieldMeta`. This also works while the server makes the page, so the page is the same without JavaScript.
+  - **Text typed before the scripts have loaded**: TanStack's fields for Svelte notice changes only after the page has started, and emptied the inputs. Our helper reads TanStack's store itself.
+  - **The mouse**: An error that appears when a field is left moves the button while the mouse is pressed, and the click is lost. The check waits until the mouse is released.
+  - **Zod and the security policy**: Zod tries to create code when a rule for an object is made. The browser blocks and reports this, so `@lights-out/api-client/rules` turns it off (`jitless`).
+  - **Lost connection to the web server**: SvelteKit would show the error page. The form shows a message instead and keeps everything, also the password.
+  - **Size**: `/sign-up` has 90 KB of JavaScript with its plain look. The limit is 150 KB, and `/status` has 53 KB.
 - **Alternatives considered**: Plain forms with only the server's checks are simpler and would meet the spec. That needs an exception to the constitution, so it is the fallback if the first form shows problems.
 - **Sources**: [Form actions](https://svelte.dev/docs/kit/form-actions), [Remote functions](https://svelte.dev/docs/kit/remote-functions), [TanStack Form validation](https://tanstack.com/form/latest/docs/framework/svelte/guides/validation)
 
