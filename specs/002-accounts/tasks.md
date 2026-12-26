@@ -75,7 +75,7 @@
 
 ### Design for User Story 1
 
-- [ ] T017 [DESIGN] [US1] Design in Penpot, with all texts and states: `/sign-up`, `/sign-up/sent`, `/confirm-email` (form, wrong password, locked, and each reason why a link fails), `/confirm-email/new`, `/log-in` after confirming, the layout of `/terms` and `/privacy`, the account link in the header and the new footer links; add the message tables, also for the two emails of this story, to `specs/002-accounts/plan.md`
+- [X] T017 [DESIGN] [US1] Design in Penpot, with all texts and states: `/sign-up`, `/sign-up/sent`, `/confirm-email` (form, wrong password, locked, and each reason why a link fails), `/confirm-email/new`, `/log-in` after confirming, the layout of `/terms` and `/privacy`, the account link in the header and the new footer links; add the message tables, also for the two emails of this story, to `specs/002-accounts/plan.md`
 
 ### Acceptance tests for User Story 1 (REQUIRED)
 
