@@ -104,17 +104,10 @@ public sealed class SignUps(
     /// <summary>Holds the name as an unconfirmed account would. The account itself does not change.</summary>
     private async Task ReserveNameAsync(Guid accountId, string name)
     {
-        var now = time.GetUtcNow();
-        if (await database.ReservedNames.FindAsync(accountId) is { } reserved)
-        {
-            reserved.NormalizedName = name;
-            reserved.ReservedAt = now;
-        }
-        else
-        {
-            database.ReservedNames.Add(new ReservedName { AccountId = accountId, NormalizedName = name, ReservedAt = now });
-        }
-
+        // Not an update, because the cleanup may delete the old row at the same moment.
+        await database.ReservedNames.Where(one => one.AccountId == accountId).ExecuteDeleteAsync();
+        database.ReservedNames.Add(
+            new ReservedName { AccountId = accountId, NormalizedName = name, ReservedAt = time.GetUtcNow() });
         await database.SaveChangesAsync();
     }
 

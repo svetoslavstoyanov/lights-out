@@ -334,6 +334,25 @@ public sealed class SignUpTests : IClassFixture<TestDatabase>, IAsyncDisposable
         Assert.NotNull(await ReservedAsync(after));
     }
 
+    // The cleanup deletes the name that the address holds while a sign-up for it is on its way.
+    [Fact]
+    public async Task ASignUpHoldsItsNameAlsoWhenTheCleanupDeletesTheOldOneMeanwhile()
+    {
+        var owner = await SaveConfirmedAsync();
+        Assert.Equal("accepted", await SignUpAsync(owner.Email!, NewName()));
+        var name = NewName();
+        await using var data = _database.Open();
+        await using var cleanup = await data.Database.BeginTransactionAsync(Cancel);
+        await data.ReservedNames.Where(one => one.AccountId == owner.Id).ExecuteDeleteAsync(Cancel);
+
+        var signUp = SignUpAsync(owner.Email!, name);
+        await UntilOneWaitsAsync();
+        await cleanup.CommitAsync(Cancel);
+
+        Assert.Equal("accepted", await signUp);
+        Assert.Equal(name.ToUpperInvariant(), (await ReservedAsync(owner))!.NormalizedName);
+    }
+
     private async Task UntilOneWaitsAsync()
     {
         await using var connection = new NpgsqlConnection(_database.Open().Database.GetConnectionString());
