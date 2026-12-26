@@ -84,6 +84,7 @@ const parts: Record<string, (args: string[]) => Step[]> = {
     { name: "unit tests", run: vp("run", "test:unit") },
     { name: "build", run: vp("run", "@lights-out/web#build") },
     { name: "page size", run: node("scripts/page-size.ts"), needs: "build" },
+    { name: "email texts", run: node("scripts/email-texts.ts"), needs: "build" },
   ],
   api: () => [
     { name: "format", run: dotnet("format", "--verify-no-changes") },
