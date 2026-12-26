@@ -107,6 +107,7 @@ stateDiagram-v2
 
 - The first matching row from `used` to `expired` counts.
 - A wrong password on the confirmation page does not use the link.
+- Using a link also marks the other open links of the account with the same purpose as used. Such a link exists while its email is on its way.
 - Only confirmed accounts get a link with `resetPassword`.
 
 ## Login attempts
