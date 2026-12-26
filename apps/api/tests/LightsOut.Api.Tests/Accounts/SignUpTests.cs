@@ -149,10 +149,13 @@ public sealed class SignUpTests : IClassFixture<TestDatabase>, IAsyncDisposable
         var email = NewEmail();
         Assert.Equal("accepted", await SignUpAsync(email, NewName()));
         var first = (await AccountAsync(email))!;
+        // The emails have links too, for a moment, because no mail server answers here.
+        var link = Guid.NewGuid();
         await using (var data = _database.Open())
         {
             data.EmailLinks.Add(new EmailLink
             {
+                Id = link,
                 AccountId = first.Id,
                 Purpose = EmailLinkPurpose.ConfirmEmail,
                 TokenHash = Guid.NewGuid().ToByteArray(),
@@ -177,7 +180,7 @@ public sealed class SignUpTests : IClassFixture<TestDatabase>, IAsyncDisposable
         Assert.NotEqual(first.PasswordHash, second.PasswordHash);
         Assert.Equal([SecurityRecordType.SignedUp, SecurityRecordType.SignedUp], await RecordsAsync(first.Id));
         await using var after = _database.Open();
-        Assert.Equal(_clock.GetUtcNow(), (await after.EmailLinks.SingleAsync(one => one.AccountId == first.Id, Cancel)).ReplacedAt);
+        Assert.Equal(_clock.GetUtcNow(), (await after.EmailLinks.SingleAsync(one => one.Id == link, Cancel)).ReplacedAt);
     }
 
     [Fact]
