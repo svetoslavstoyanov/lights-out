@@ -46,6 +46,19 @@ describe("at rest", () => {
   });
 });
 
+describe("that sends a form", () => {
+  it("does so without JavaScript and needs no action", () => {
+    expect(show({ type: "submit", onclick: undefined })).toMatch(/<button[^>]* type="submit"/);
+  });
+
+  it("looks and says the same while busy", () => {
+    const busy = { busy: true, busyLabel: "Saving" };
+    expect(show({ type: "submit", ...busy })).toBe(
+      show(busy).replace('type="button"', 'type="submit"'),
+    );
+  });
+});
+
 describe("disabled", () => {
   it.each(["main", "second"] as const)("the look %s has a dashed border", (look) => {
     const markup = show({ look, disabled: true });
