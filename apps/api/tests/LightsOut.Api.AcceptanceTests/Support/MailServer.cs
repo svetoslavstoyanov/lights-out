@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Net;
 using System.Net.Sockets;
 
@@ -37,6 +38,20 @@ public sealed class MailServer : IAsyncDisposable
     /// <summary>How often the API has connected, also while broken.</summary>
     public int Connections => Volatile.Read(ref connections);
 
+    /// <summary>
+    /// Waits until the API has connected this often, at most 30 seconds. Each of these connections
+    /// keeps the behaviour that it met, also if <see cref="Behaviour"/> changes now.
+    /// </summary>
+    public async Task WaitForConnectionAsync(int count)
+    {
+        var waited = Stopwatch.StartNew();
+        while (Connections < count)
+        {
+            Assert.True(waited.Elapsed < TimeSpan.FromSeconds(30), $"{Connections} of {count} connections were made");
+            await Task.Delay(20, TestContext.Current.CancellationToken);
+        }
+    }
+
     internal string Url => $"smtp://127.0.0.1:{((IPEndPoint)listener.LocalEndpoint).Port}";
 
     public async ValueTask DisposeAsync()
@@ -60,8 +75,10 @@ public sealed class MailServer : IAsyncDisposable
             while (true)
             {
                 var caller = await listener.AcceptTcpClientAsync(stopped.Token);
+                // Read before the count, which WaitForConnectionAsync watches.
+                var state = Behaviour;
                 Interlocked.Increment(ref connections);
-                open.Add(ServeAsync(caller, Behaviour, host, port, stopped.Token));
+                open.Add(ServeAsync(caller, state, host, port, stopped.Token));
             }
         }
         catch (OperationCanceledException)

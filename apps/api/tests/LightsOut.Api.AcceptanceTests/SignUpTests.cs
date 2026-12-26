@@ -1045,6 +1045,7 @@ public class SignUpWithoutEmailTests(TestServices services)
         using var usual = await client.SignUpAsync(working);
         await SignUpCalls.AssertAcceptedAsync(usual);
         await host.Mail.WaitForAsync(working.Email);
+        var connections = host.MailServer.Connections;
         host.MailServer.Behaviour = broken;
         var details = SignUpDetails.New();
         var waited = Stopwatch.StartNew();
@@ -1056,7 +1057,10 @@ public class SignUpWithoutEmailTests(TestServices services)
         await SignUpCalls.AssertAcceptedAsync(response);
         Assert.Equal(await usual.WholeAnswerAsync(), await response.WholeAnswerAsync());
 
-        // The account was kept, so the player can ask for the email again.
+        // The account was kept, so the player can ask for the email again. The repair waits until the
+        // first try has met the broken server. Else both emails go out, and the second replaces the
+        // link of the first.
+        await host.MailServer.WaitForConnectionAsync(connections + 1);
         host.MailServer.Behaviour = MailServer.State.Working;
         using var again = await client.RequestConfirmationEmailAsync(details.Email);
         Assert.Equal(HttpStatusCode.Accepted, again.StatusCode);
