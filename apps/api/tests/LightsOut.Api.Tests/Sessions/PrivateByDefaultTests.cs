@@ -21,7 +21,7 @@ public sealed class PrivateByDefaultTests : IAsyncDisposable
     private const string TraceId = "4bf92f3577b34da6a3ce929d0e0e4736";
 
     /// <summary>A new public endpoint is added here on purpose, after a look at what it shows.</summary>
-    private static readonly string[] PublicEndpoints = ["GET /api/v1/status"];
+    private static readonly string[] PublicEndpoints = ["GET /api/v1/status", "POST /api/v1/accounts"];
 
     private readonly TestApi _api = new();
     private readonly WebApplicationFactory<Program> _app;

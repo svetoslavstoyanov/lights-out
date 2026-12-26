@@ -36,6 +36,34 @@ public class OpenApiTests
                 .GetProperty("$ref").GetString());
     }
 
+    // The rules of the browser are generated from these.
+    [Fact]
+    public void TheSignUpOperationIsDescribedWithTheRulesOfItsFields()
+    {
+        var document = ReadDocument();
+        var operation = document.GetProperty("paths").GetProperty("/api/v1/accounts").GetProperty("post");
+
+        Assert.Equal("signUp", operation.GetProperty("operationId").GetString());
+        Assert.True(operation.GetProperty("requestBody").GetProperty("required").GetBoolean());
+        var answers = operation.GetProperty("responses");
+        Assert.Equal(["202", "400", "429", "500"], answers.EnumerateObject().Select(answer => answer.Name).Order(StringComparer.Ordinal));
+        Assert.True(answers.GetProperty("429").GetProperty("headers").TryGetProperty("Retry-After", out _));
+        var request = document.GetProperty("components").GetProperty("schemas").GetProperty("SignUpRequest");
+        Assert.Equal(
+            ["email", "password", "displayName", "language", "isAtLeast16", "termsVersion", "privacyVersion"],
+            request.GetProperty("required").EnumerateArray().Select(one => one.GetString()));
+        var fields = request.GetProperty("properties");
+        Assert.All(fields.EnumerateObject(), field =>
+            Assert.Equal(field.Name == "isAtLeast16" ? "boolean" : "string", field.Value.GetProperty("type").ToString()));
+        Assert.Equal(("email", 254), (fields.GetProperty("email").GetProperty("format").GetString(), LimitOf("email", "maxLength")));
+        Assert.Equal((12, 128), (LimitOf("password", "minLength"), LimitOf("password", "maxLength")));
+        Assert.Equal((3, 20), (LimitOf("displayName", "minLength"), LimitOf("displayName", "maxLength")));
+        Assert.Equal("^[ -~]+$", fields.GetProperty("password").GetProperty("pattern").GetString());
+        Assert.Equal("^[A-Za-z0-9]+([-_][A-Za-z0-9]+)*$", fields.GetProperty("displayName").GetProperty("pattern").GetString());
+
+        int LimitOf(string field, string name) => fields.GetProperty(field).GetProperty(name).GetInt32();
+    }
+
     // Only declared answers reach the generated client.
     [Fact]
     public void EveryOperationDeclaresItsErrorAnswers()

@@ -1,4 +1,6 @@
+using System.ComponentModel.DataAnnotations;
 using System.Text.Json.Serialization;
+using LightsOut.Api.Accounts;
 using LightsOut.Api.Sessions;
 using Microsoft.OpenApi;
 
@@ -46,11 +48,17 @@ public static class ApiDocument
                 }
 
                 // A field that is left out when it is null is never sent as null.
-                var ignore = context.JsonPropertyInfo?.AttributeProvider?
-                    .GetCustomAttributes(typeof(JsonIgnoreAttribute), inherit: false);
-                if (ignore is [JsonIgnoreAttribute { Condition: JsonIgnoreCondition.WhenWritingNull }])
+                // A required field can be null in C#, but the check refuses it.
+                var attributes = context.JsonPropertyInfo?.AttributeProvider?.GetCustomAttributes(inherit: false) ?? [];
+                if (attributes.Any(one =>
+                    one is JsonIgnoreAttribute { Condition: JsonIgnoreCondition.WhenWritingNull } or RequiredAttribute))
                 {
                     schema.Type &= ~JsonSchemaType.Null;
+                }
+
+                if (attributes.Any(one => one is EmailFormatAttribute))
+                {
+                    schema.Format = "email";
                 }
 
                 return Task.CompletedTask;

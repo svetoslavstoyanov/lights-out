@@ -4,6 +4,7 @@ using System.Net.Sockets;
 using LightsOut.Api.Errors;
 using LightsOut.Api.Settings;
 using Microsoft.Extensions.Options;
+using Microsoft.OpenApi;
 
 namespace LightsOut.Api.Security;
 
@@ -36,6 +37,20 @@ public static class ConnectionLimitExtensions
         this RouteHandlerBuilder endpoint, Func<ConnectionLimits, Limit> choose) =>
         endpoint
             .Produces<ApiError>(StatusCodes.Status429TooManyRequests, MediaTypeNames.Application.ProblemJson)
+            .AddOpenApiOperationTransformer((operation, _, _) =>
+            {
+                var refusal = (OpenApiResponse)operation.Responses!["429"];
+                refusal.Description = "too_many_requests";
+                refusal.Headers = new Dictionary<string, IOpenApiHeader>
+                {
+                    ["Retry-After"] = new OpenApiHeader
+                    {
+                        Description = "Seconds until the next try",
+                        Schema = new OpenApiSchema { Type = JsonSchemaType.String },
+                    },
+                };
+                return Task.CompletedTask;
+            })
             .AddEndpointFilter(async (context, next) =>
             {
                 var http = context.HttpContext;
