@@ -34,7 +34,7 @@ The list has the direct dependencies, not the packages that these bring with the
 | `shadcn-svelte` | MIT | Base styles for components, as part of our CSS | Players |
 | `@tanstack/svelte-form` | MIT | Checks in forms while typing | Players, server |
 | `@sveltejs/adapter-node` | MIT | Runs the web app with Node | Server |
-| `zod` | MIT | Checks settings and API answers | Server |
+| `zod` | MIT | Checks settings, API answers and forms | Players, server |
 | `@inlang/plugin-message-format` | MIT | Reads the translation files during the build | Development |
 | `@sveltejs/vite-plugin-svelte` | MIT | Builds Svelte components | Development |
 | `@tailwindcss/vite` | MIT | Builds the CSS | Development |
