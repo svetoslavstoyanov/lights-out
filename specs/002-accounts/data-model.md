@@ -121,6 +121,8 @@ stateDiagram-v2
 - A login with the right password for an unconfirmed account counts as a wrong one, so that the lock does not reveal the account. Confirming the address with the right password deletes the row.
 - A refused attempt does not make the lock longer.
 - Confirming an email address uses the same steps, and a password reset deletes the row.
+- If the link stops working while the right password is checked, because another request used it, the answer is the code of the link and the row is still deleted. If a new sign-up replaced the password meanwhile, the attempt keeps counting.
+- Whoever locks an account and its row here locks the account first.
 
 ## Security record
 
