@@ -2,6 +2,8 @@
 name: "speckit-converge"
 description: "Assess the current codebase against the feature's spec, plan, and tasks, then append any remaining unbuilt work as new tasks to tasks.md so implement can complete it."
 compatibility: "Requires spec-kit project structure with .specify/ directory"
+model: "opus"
+effort: "medium"
 metadata:
   author: "github-spec-kit"
   source: "templates/commands/converge.md"

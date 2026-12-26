@@ -1,6 +1,8 @@
 ---
 name: code-reviewer
 description: Code reviewer for Lights Out. Use after a task or feature is finished and before merge, to review the changes against the constitution, spec and plan for quality, security, performance and simplicity. Read-only - reports findings and never edits files.
+model: opus
+effort: medium
 tools: Read, Grep, Glob, Bash
 skills:
   - code-review-and-quality
