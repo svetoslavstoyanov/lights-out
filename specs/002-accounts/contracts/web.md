@@ -15,7 +15,7 @@
 | `/terms`, `/privacy` | The drafts, with their version | |
 
 - Every form works without JavaScript.
-- A failed form keeps everything except passwords.
+- A failed form keeps everything except passwords. If the terms or privacy policy have changed meanwhile, it also clears their check mark, because the visitor has not accepted the new version.
 - `/account` without a valid session leads to `/log-in?next=/account`.
 - `next` is used only when it is an address of this website. Everything else leads to `/`.
 - The header has a link to `/account` on every page. It is the same for everyone, because the layout must work without the server. A visitor who is not logged in arrives at the login page.
