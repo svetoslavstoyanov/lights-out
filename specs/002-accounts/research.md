@@ -117,7 +117,9 @@ Versions were read from npm, NuGet and GitHub on this date. **To prove** marks a
   - **Styles**: Style attributes are allowed, because `app.html` and SvelteKit itself use them. Scripts have no such exception.
   - **The plain error page**: SvelteKit makes it without a policy, so the hook adds one.
   - **Not covered**: Files that the Node server sends directly, such as scripts, fonts and licence texts, do not pass through the hook. They are not pages. The first deployment can add headers to them in its proxy.
-  - **Also not covered**: SvelteKit answers two requests before the hook runs: an address with a slash at the end (an empty redirect) and a form sent from another website (a short plain text with status 403). They are not pages either, and have nothing to run or to click. Redirects of our own code do pass through the hook.
+  - **Also not covered**: SvelteKit gives some answers before the hook runs, such as the empty redirect for an address with a slash at the end, and the short plain text for a form sent from another website or an unknown file under `/_app`. They are not pages either, and have nothing to run or to click. Redirects of our own code do pass through the hook.
+  - **An error in the hook itself**: SvelteKit then makes its plain error page after the hook, without our headers. Errors in pages and in their data are caught before that, so their error pages are protected.
+  - **`bluetooth`**: Chromium on Linux writes a warning that it does not know this name. It blocks nothing, and browsers that know the name follow it.
 - **Sources**: [SvelteKit configuration](https://svelte.dev/docs/kit/configuration), [Hooks](https://svelte.dev/docs/kit/hooks), [Referrer-Policy](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Referrer-Policy), [Permissions-Policy](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Permissions-Policy)
 
 ## 13. Common passwords

@@ -60,7 +60,7 @@
 > It has no user story in the spec, so its tasks have no story label. It comes before the new pages, so that each of them is built under these rules.
 
 - [X] T014 [QA] Test FR-019 and SC-007 in `tests/e2e/browser/protection.spec.ts`: every header of `contracts/web.md` on a page, an unknown page and an unexpected error; a new nonce for each page; an added script does not run; another website cannot show the login address in a frame; and no page reports blocked content, with a list of pages that later stories extend
-- [ ] T015 [DEV] Set the content security policy in `apps/web/vite.config.ts`, and add the other headers in `apps/web/src/lib/server/headers.ts` and `apps/web/src/hooks.server.ts`; unit tests cover SvelteKit's plain error page, a redirect and `Strict-Transport-Security` with and without HTTPS
+- [X] T015 [DEV] Set the content security policy in `apps/web/vite.config.ts`, and add the other headers in `apps/web/src/lib/server/headers.ts` and `apps/web/src/hooks.server.ts`; unit tests cover SvelteKit's plain error page, a redirect and `Strict-Transport-Security` with and without HTTPS
 - [ ] T016 [QA] Run all tests except the slow `verify:tooling`, open every page in the browser with the console visible, and turn each problem into a failing test in `tests/e2e/browser/protection.spec.ts`
 
 **Checkpoint**: All existing pages work with the protection on
