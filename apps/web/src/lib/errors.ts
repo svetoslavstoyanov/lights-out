@@ -14,7 +14,6 @@ export const messages = new Map<string, () => string>([
   ["unexpected_response", m.error_unexpected_response],
   ["invalid_credentials", m.error_invalid_credentials],
   ["not_logged_in", m.error_not_logged_in],
-  ["email_not_confirmed", m.error_email_not_confirmed],
   ["login_locked", m.error_login_locked],
   ["too_many_requests", m.error_too_many_requests],
   ["wrong_password", m.error_wrong_password],
