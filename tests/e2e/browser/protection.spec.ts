@@ -2,8 +2,20 @@ import { once } from "node:events";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import type { Page, Response } from "@playwright/test";
+import {
+  button,
+  confirmWith,
+  emailField,
+  fillSignUp,
+  heading,
+  newDetails,
+  open,
+  signUpForLink,
+  text,
+} from "../support/accounts.ts";
 import { expect, test } from "../support/connection.ts";
-import { openStatus, refreshButton } from "../support/status.ts";
+import { linkTo, waitForEmails } from "../support/mail.ts";
+import { openStatus, productName, refreshButton } from "../support/status.ts";
 
 // The browser protection of specs/002-accounts: FR-019 and SC-007, with the values of "Headers of
 // every page" in contracts/web.md.
@@ -15,6 +27,14 @@ const pages: [path: string, status: number][] = [
   ["/", 200],
   ["/status", 200],
   [unknownPath, 404],
+  ["/sign-up", 200],
+  ["/sign-up/sent", 200],
+  ["/confirm-email", 200],
+  ["/confirm-email/new", 200],
+  ["/log-in", 200],
+  ["/log-in?done=confirmed", 200],
+  ["/terms", 200],
+  ["/privacy", 200],
 ];
 
 // ---------------------------------------------------------------------------------------------
@@ -72,9 +92,12 @@ async function headerValues(answer: Answer, name: string): Promise<string[]> {
     .map((header) => header.value);
 }
 
-async function expectProtectionHeaders(answer: Answer) {
+async function expectProtectionHeaders(
+  answer: Answer,
+  policy: Record<string, string> = pagePolicy,
+) {
   const policies = await headerValues(answer, "content-security-policy");
-  expect.soft(policies.map(parts), "Content-Security-Policy, sent once").toEqual([pagePolicy]);
+  expect.soft(policies.map(parts), "Content-Security-Policy, sent once").toEqual([policy]);
   for (const [name, value] of Object.entries(otherHeaders)) {
     expect.soft(await headerValues(answer, name), name).toEqual([value]);
   }
@@ -129,6 +152,72 @@ test("FR-019 each page gets a new nonce", async ({ page }) => {
     nonces.push(nonce!);
   }
   expect(new Set(nonces).size, `different nonces in ${nonces.join(", ")}`).toBe(nonces.length);
+});
+
+// ---------------------------------------------------------------------------------------------
+// The pages that need a sign-up
+
+/** What a redirect of our own code gets, as it has no policy of SvelteKit. */
+const redirectPolicy = {
+  "default-src": "'none'",
+  "style-src": "'unsafe-inline'",
+  "base-uri": "'none'",
+  "form-action": "'none'",
+  "frame-ancestors": "'none'",
+};
+
+test.describe("without JavaScript, so that the browser gets the redirect itself", () => {
+  test.use({ javaScriptEnabled: false });
+
+  test("FR-019 the redirect after signing up has every protection header", async ({ page }) => {
+    await open(page, "/sign-up", text.signUpTitle);
+    await fillSignUp(page, newDetails());
+    const [response] = await Promise.all([
+      page.waitForResponse((one) => one.request().method() === "POST"),
+      button(page, text.signUp).click(),
+    ]);
+
+    expect(response.status(), "a redirect after the form").toBe(303);
+    expect(new URL((await response.headerValue("location"))!, response.url()).pathname).toBe(
+      "/sign-up/sent",
+    );
+    await expectProtectionHeaders(response, redirectPolicy);
+  });
+});
+
+test("FR-019 SC-007 the confirmation form of a real link is protected and blocks nothing", async ({
+  page,
+}) => {
+  const link = await signUpForLink(page, newDetails());
+  const blocked = await watchBlockedContent(page);
+
+  const response = (await page.goto(link))!;
+  await expectProtectionHeaders(response);
+  await settle(page);
+  expect(blocked).toEqual([]);
+});
+
+test("SC-007 signing up and confirming with JavaScript blocks nothing", async ({ page }) => {
+  const blocked = await watchBlockedContent(page);
+  await expectPolicy(await open(page, "/sign-up", text.signUpTitle));
+  const details = newDetails();
+  await fillSignUp(page, details);
+  await button(page, text.showPassword).click();
+  // Refused by the checks in the browser first, then sent.
+  await emailField(page).fill("name.example");
+  await button(page, text.signUp).click();
+  await expect(emailField(page)).toBeFocused();
+  await emailField(page).fill(details.email);
+  await button(page, text.signUp).click();
+  await expect(heading(page)).toHaveText(text.checkEmailTitle);
+  await settle(page);
+
+  const [email] = await waitForEmails(details.email);
+  await open(page, linkTo(email, "/confirm-email"), text.confirmTitle);
+  await confirmWith(page, details.password);
+  await expect(heading(page)).toHaveText(text.logInTitle);
+  await settle(page);
+  expect(blocked).toEqual([]);
 });
 
 // ---------------------------------------------------------------------------------------------
@@ -352,7 +441,7 @@ test("SC-007 using the app without a new page load blocks nothing", async ({ pag
   await expect(refreshButton(page)).toBeVisible();
 
   // To the start page inside the app.
-  await page.getByRole("banner").getByRole("link").click();
+  await page.getByRole("banner").getByRole("link", { name: productName(), exact: true }).click();
   await expect(page).toHaveURL(/\/$/);
   await settle(page);
   expect(blocked).toEqual([]);

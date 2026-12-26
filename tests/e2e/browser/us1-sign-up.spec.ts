@@ -1,8 +1,29 @@
-import { join } from "node:path";
 import { type Locator, type Page } from "@playwright/test";
+import {
+  acceptBox,
+  ageBox,
+  button,
+  confirmWith,
+  emailField,
+  errorTitle,
+  expireLinks,
+  fillSignUp,
+  heading,
+  link,
+  main,
+  nameField,
+  newDetails,
+  newName,
+  open,
+  pageTitle,
+  passwordField,
+  productDomain,
+  sentForms,
+  signUp,
+  signUpForLink,
+  text,
+} from "../support/accounts.ts";
 import { expect, test } from "../support/connection.ts";
-import { repositoryRoot } from "../support/commands.ts";
-import { containers, docker, instanceSetting, readSetting } from "../support/instance.ts";
 import { type Email, emailsTo, linkTo, newEmail, waitForEmails } from "../support/mail.ts";
 import { offlineUrl, productName, shown, supportEmail } from "../support/status.ts";
 
@@ -12,120 +33,8 @@ import { offlineUrl, productName, shown, supportEmail } from "../support/status.
 // Some tests sign up twice and wait for both emails.
 test.describe.configure({ timeout: 60_000 });
 
-const text = {
-  signUpTitle: "Sign up",
-  allRequired: "All fields are required.",
-  email: "Email address",
-  password: "Password",
-  displayName: "Display name",
-  emailHint: "We will send you a link to confirm it.",
-  passwordHint: "Use at least 12 characters.",
-  displayNameHint: "3 to 20 characters: letters a-z, digits, - and _.",
-  age: "I am at least 16 years old.",
-  accept: "I accept the terms of use and the privacy policy.",
-  linksNewTab: "The links open in a new tab.",
-  signUp: "Sign up",
-  haveAccount: "Do you already have an account?",
-  logIn: "Log in",
-  passwordAgain: "Please enter your password again.",
-
-  checkEmailTitle: "Check your email",
-  sentText:
-    "We are sending an email to the address that you entered. It tells you what to do next.",
-  sentPassword:
-    "To confirm your email address, you will also need the password that you just chose.",
-  noEmailTitle: "No email after a few minutes?",
-  noEmailSpam: "Look in your spam folder too.",
-  noEmailWrongAddress:
-    "Was there a mistake in the address? Then sign up again with the right one. You will need another display name.",
-  noEmailAskNew: "Is the address right? Then ask for a new link.",
-  noEmailLimit:
-    "We send only a few emails per hour to one address. If you asked several times, please wait an hour.",
-  noEmailConfirmed: "Perhaps your email address is already confirmed. Then you can log in.",
-  noEmailWeek: "Did you sign up more than 7 days ago? Then please sign up again.",
-  signUpAgain: "Sign up again",
-  askNew: "Ask for a new link",
-
-  confirmTitle: "Confirm your email address",
-  confirmText: "Enter the password that you chose when you signed up.",
-  confirm: "Confirm email address",
-  wrongPassword:
-    "This is not the password that you chose when you signed up. If you forgot it, sign up again with the same email address to set a new one.",
-  locked:
-    "Too many attempts. Please wait 15 minutes before you try again. If you forgot your password, sign up again with the same email address to set a new one. You still need to wait before you confirm it.",
-  failedTitle: "This link does not work",
-  used: "It has already been used, so your email address is confirmed. You can log in now.",
-  replaced: "This link has been replaced. Please use the one in our newest email.",
-  expired: "This link is too old. Please ask for a new one.",
-  unknown:
-    "Please check that the link is complete. If you signed up more than 7 days ago, please sign up again.",
-
-  newLinkTitle: "Get a new confirmation link",
-  newLinkText: "Enter the email address that you signed up with.",
-  sendNewLink: "Send a new link",
-  newLinkSent:
-    "If this email address still needs to be confirmed, you will get an email with a new link in a few minutes. Only the newest link works.",
-
-  logInTitle: "Log in",
-  confirmed: "Your email address is confirmed. You can now log in.",
-
-  termsTitle: "Terms of use",
-  privacyTitle: "Privacy policy",
-  draft: "This is a draft. It can still change.",
-
-  validationFailed: "Some details need a change. Please check them and try again.",
-  unreachable: "We cannot be reached right now. Please try again in a moment.",
-  required: "Please fill this in.",
-  invalidEmail: "Please enter an email address, such as name@example.com.",
-  passwordTooShort: "Please use at least 12 characters.",
-  passwordCharacters:
-    "Please use only the letters a-z and A-Z, digits, spaces and the special characters of an English keyboard, such as !@#.",
-  nameTooShort: "Please use at least 3 characters.",
-  nameTaken: "This display name is already taken. Please choose another one.",
-  tooCommon: "This password is too common. Please choose another one.",
-  mustAccept: "Please confirm that you are at least 16 years old.",
-  termsRequired: "Please accept the terms of use and the privacy policy.",
-  outdated:
-    "The terms of use or the privacy policy have changed. Please read them and accept them again.",
-};
-
-const pageTitle = (title: string) => `${title} - ${productName()}`;
-const errorTitle = (title: string) => `Error: ${title} - ${productName()}`;
-
-function productDomain(): string {
-  const domain =
-    process.env.PRODUCT_DOMAIN ?? readSetting(join(repositoryRoot, ".env"), "PRODUCT_DOMAIN");
-  if (!domain) throw new Error("PRODUCT_DOMAIN is not set");
-  return domain;
-}
-
-interface Details {
-  email: string;
-  password: string;
-  displayName: string;
-}
-
-const randomHex = () => crypto.randomUUID().replaceAll("-", "");
-const newPassword = () => `pw-${crypto.randomUUID()}`;
-const newName = () => `P${randomHex().slice(0, 15)}`;
-const newDetails = (email = newEmail()): Details => ({
-  email,
-  password: newPassword(),
-  displayName: newName(),
-});
-
 // ---------------------------------------------------------------------------------------------
 // What a visitor finds
-
-const main = (page: Page) => page.getByRole("main");
-const heading = (page: Page) => page.getByRole("heading", { level: 1 });
-const link = (page: Page, name: string) => main(page).getByRole("link", { name, exact: true });
-const button = (page: Page, name: string) => main(page).getByRole("button", { name, exact: true });
-const emailField = (page: Page) => main(page).getByLabel(text.email, { exact: true });
-const passwordField = (page: Page) => main(page).getByLabel(text.password, { exact: true });
-const nameField = (page: Page) => main(page).getByLabel(text.displayName, { exact: true });
-const ageBox = (page: Page) => main(page).getByRole("checkbox", { name: text.age });
-const acceptBox = (page: Page) => main(page).getByRole("checkbox", { name: text.accept });
 
 /** Where a link leads, whether it is written as a relative or an absolute address. */
 const expectLeadsTo = (target: Locator, path: string) =>
@@ -135,17 +44,6 @@ const expectLeadsTo = (target: Locator, path: string) =>
     })
     .toBe(path);
 
-/**
- * Opens a page and waits until it can be used. A page that does not exist fails here at once,
- * and not at the first field that is missing.
- */
-async function open(page: Page, path: string, title: string) {
-  const response = (await page.goto(path, { waitUntil: "networkidle" }))!;
-  expect(response.status(), `status of ${new URL(response.url()).pathname}`).toBe(200);
-  await expect(heading(page)).toHaveText(title);
-  return response;
-}
-
 /** The hint and the errors that belong to a field, and nothing else. */
 async function expectDescribed(field: Locator, ...parts: string[]): Promise<void> {
   if (parts.length === 0) return expect(field).toHaveAccessibleDescription("");
@@ -154,42 +52,6 @@ async function expectDescribed(field: Locator, ...parts: string[]): Promise<void
   await expect(field).toHaveAccessibleDescription(
     new RegExp(`^\\s*(?:(?:${escaped.join("|")})\\s*){${parts.length}}$`),
   );
-}
-
-/** Every request that sends a form, from now on. */
-function sentForms(page: Page): string[] {
-  const sent: string[] = [];
-  page.on("request", (request) => {
-    if (request.method() === "POST") sent.push(new URL(request.url()).pathname);
-  });
-  return sent;
-}
-
-async function fillSignUp(page: Page, details: Details): Promise<void> {
-  await emailField(page).fill(details.email);
-  await passwordField(page).fill(details.password);
-  await nameField(page).fill(details.displayName);
-  await ageBox(page).check();
-  await acceptBox(page).check();
-}
-
-async function signUp(page: Page, details: Details): Promise<void> {
-  await open(page, "/sign-up", text.signUpTitle);
-  await fillSignUp(page, details);
-  await button(page, text.signUp).click();
-  await expect(heading(page)).toHaveText(text.checkEmailTitle);
-}
-
-/** Signs up and returns the confirmation link of the email that follows. */
-async function signUpForLink(page: Page, details: Details, count = 1): Promise<string> {
-  await signUp(page, details);
-  const [email] = await waitForEmails(details.email, count);
-  return linkTo(email, "/confirm-email");
-}
-
-async function confirmWith(page: Page, password: string): Promise<void> {
-  await passwordField(page).fill(password);
-  await button(page, text.confirm).click();
 }
 
 async function expectConfirmed(page: Page): Promise<void> {
@@ -254,32 +116,6 @@ const accountExistsText = (logInLink: string, resetLink: string) =>
     resetLink,
     "If this was not you, you do not need to do anything. The other person has no access to your account, and we did not tell them that it exists.",
   ].join("\n\n");
-
-// ---------------------------------------------------------------------------------------------
-// The test database
-
-/**
- * Moves the end of a player's links into the past. The browser tests run the real app, whose clock
- * cannot be moved, so only the data of this checkout's browser tests is made older. The rule
- * itself, 24 hours, is in the API tests.
- */
-function expireLinks(email: string): void {
-  const instance = instanceSetting(repositoryRoot, "INSTANCE_NAME");
-  const found = containers(`${instance}-test`).find((one) => one.image.includes("postgres"));
-  if (!found) throw new Error(`No running PostgreSQL in the Compose project ${instance}-test`);
-  const output = docker(
-    "exec",
-    found.id,
-    "psql",
-    `--username=${readSetting(join(repositoryRoot, ".env"), "POSTGRES_USER")}`,
-    `--dbname=${instanceSetting(repositoryRoot, "POSTGRES_DB")}`,
-    "--set=ON_ERROR_STOP=1",
-    "--no-align",
-    "--tuples-only",
-    `--command=UPDATE "EmailLinks" SET "ExpiresAt" = now() - interval '1 minute' WHERE "AccountId" IN (SELECT "Id" FROM "Accounts" WHERE lower("Email") = lower('${email}')) RETURNING 'expired'`,
-  );
-  expect(output, "the link that was made older").toContain("expired");
-}
 
 // ---------------------------------------------------------------------------------------------
 // The scenarios, each with and without JavaScript
@@ -569,6 +405,8 @@ for (const javaScript of [true, false]) {
       await expectDescribed(emailField(page), text.invalidEmail);
       await expect(emailField(page)).toHaveValue("name.example");
       await expect(shown(page, text.newLinkSent)).toHaveCount(0);
+      await expect(shown(page, text.validationFailed)).toBeVisible();
+      await expect(page).toHaveTitle(errorTitle(text.newLinkTitle));
       // With JavaScript, the browser finds it and sends nothing.
       expect(sent).toHaveLength(javaScript ? 0 : 1);
     });
@@ -597,14 +435,15 @@ for (const javaScript of [true, false]) {
       await expect(heading(page)).toHaveText(text.signUpTitle);
       await expect(emailField(page)).toHaveValue("name.example");
       await expect(nameField(page)).toHaveValue("ab");
+      // Also when the browser has found the problems and sends nothing.
+      await expect(shown(page, text.validationFailed)).toBeVisible();
+      await expect(page).toHaveTitle(errorTitle(text.signUpTitle));
       if (javaScript) {
         // The browser finds these problems, sends nothing and keeps the password.
         expect(sent).toEqual([]);
         await expect(passwordField(page)).toHaveValue("short-é");
       } else {
         // The server found them, and never sends a password back.
-        await expect(shown(page, text.validationFailed)).toBeVisible();
-        await expect(page).toHaveTitle(errorTitle(text.signUpTitle));
         await expect(passwordField(page)).toHaveValue("");
         expect(await page.content()).not.toContain("short-é");
       }
@@ -619,6 +458,36 @@ for (const javaScript of [true, false]) {
       await expectDescribed(nameField(page), text.displayNameHint, text.required);
       await expectDescribed(ageBox(page), text.mustAccept);
       await expectDescribed(acceptBox(page), text.linksNewTab, text.termsRequired);
+      await expect(shown(page, text.validationFailed)).toBeVisible();
+      await expect(page).toHaveTitle(errorTitle(text.signUpTitle));
+    });
+
+    // The API accepts it, but the web app is stricter (plan.md, "Checks in the browser").
+    test("US1-AS5 an address without a dot after the @ is refused by both forms", async ({
+      page,
+    }) => {
+      const details = newDetails("name@example");
+      await open(page, "/sign-up", text.signUpTitle);
+      const sent = sentForms(page);
+      await fillSignUp(page, details);
+      await button(page, text.signUp).click();
+
+      await expectDescribed(emailField(page), text.emailHint, text.invalidEmail);
+      await expect(shown(page, text.validationFailed)).toBeVisible();
+      await expect(page).toHaveTitle(errorTitle(text.signUpTitle));
+      await expect(emailField(page)).toHaveValue(details.email);
+      await expect(nameField(page)).toHaveValue(details.displayName);
+      await expect(heading(page)).toHaveText(text.signUpTitle);
+      expect(sent).toHaveLength(javaScript ? 0 : 1);
+
+      await open(page, "/confirm-email/new", text.newLinkTitle);
+      sent.length = 0;
+      await emailField(page).fill(details.email);
+      await button(page, text.sendNewLink).click();
+      await expectDescribed(emailField(page), text.invalidEmail);
+      await expect(page).toHaveTitle(errorTitle(text.newLinkTitle));
+      await expect(shown(page, text.newLinkSent)).toHaveCount(0);
+      expect(sent).toHaveLength(javaScript ? 0 : 1);
     });
 
     test("US1-AS5 a taken display name is shown at its field, and only the password is lost", async ({
@@ -798,11 +667,13 @@ for (const javaScript of [true, false]) {
         await expect(shown(page, text.draft)).toBeVisible();
         await expect(main(page).getByText(/^Version \d{4}-\d{2}-\d{2}$/)).toBeVisible();
         await expect(main(page).getByRole("heading", { level: 2 }).first()).toBeVisible();
+        for (const setting of [productName(), productDomain(), supportEmail()]) {
+          await expect(main(page), `FR-018 on ${path}`).toContainText(setting);
+        }
       }
       // What the privacy policy has to say (plan.md, T030).
       await expect(main(page)).toContainText("IP address");
       await expect(main(page)).toContainText("90 days");
-      await expect(main(page)).toContainText(supportEmail());
     });
 
     test("FR-016 the links of the sign-up form open a new tab, and what was typed stays", async ({
