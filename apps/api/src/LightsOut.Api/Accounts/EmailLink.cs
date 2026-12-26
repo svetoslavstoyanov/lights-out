@@ -1,8 +1,14 @@
+using System.Text.Json.Serialization;
+
 namespace LightsOut.Api.Accounts;
 
+[JsonConverter(typeof(JsonStringEnumConverter<EmailLinkPurpose>))]
 public enum EmailLinkPurpose
 {
+    [JsonStringEnumMemberName("confirmEmail")]
     ConfirmEmail,
+
+    [JsonStringEnumMemberName("resetPassword")]
     ResetPassword,
 }
 
