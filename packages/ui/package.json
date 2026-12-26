@@ -10,13 +10,17 @@
   "exports": {
     "./button": "./src/button.svelte",
     "./card": "./src/card.svelte",
+    "./checkbox": "./src/checkbox.svelte",
+    "./field-error": "./src/field-error.svelte",
     "./icons": "./src/icons.ts",
     "./link": "./src/link.svelte",
     "./mark": "./src/mark.svelte",
     "./message": "./src/message.svelte",
     "./page-title": "./src/page-title.svelte",
+    "./password-field": "./src/password-field.svelte",
     "./status": "./src/status/index.ts",
-    "./styles.css": "./src/styles.css"
+    "./styles.css": "./src/styles.css",
+    "./text-field": "./src/text-field.svelte"
   },
   "scripts": {
     "check": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings"
