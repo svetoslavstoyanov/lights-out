@@ -16,7 +16,25 @@ namespace LightsOut.Api.AcceptanceTests;
 [Trait("Needs", "Docker")]
 public class SignUpTests(TestServices services)
 {
+    private static readonly TimeSpan UnconfirmedLifetime = TimeSpan.FromDays(7);
+
+    private static readonly Address[] Addresses = [Address.New, Address.Unconfirmed, Address.Confirmed];
+
+    // For the tests of one address that need more sign-ups than its limit of emails allows.
+    private static readonly Dictionary<string, string> ManyEmails = new() { ["LIMIT_OTHER_EMAILS_PER_ADDRESS"] = "100" };
+
     private static CancellationToken Cancel => TestContext.Current.CancellationToken;
+
+    /// <summary>
+    /// What an email address has before a test starts. A stranger must not be able to tell these
+    /// apart, so the tests of the reserved name run the same steps for each.
+    /// </summary>
+    private enum Address
+    {
+        New,
+        Unconfirmed,
+        Confirmed,
+    }
 
     // US1-AS1
 
@@ -460,6 +478,279 @@ public class SignUpTests(TestServices services)
         }
     }
 
+    // FR-011: the reserved name
+
+    [Fact(DisplayName = "US1AS3 FR-011 a name is held and freed in the same way for a new, an unconfirmed and a confirmed address")]
+    public async Task FR011ANameIsHeldAndFreedTheSameWayForEveryAddress()
+    {
+        await using var host = await services.StartHostAsync(ManyEmails);
+        var holder = SignUpDetails.New();
+        await host.SignUpAndWaitForEmailAsync(holder);
+        var answers = new Dictionary<Address, List<string>>();
+
+        foreach (var kind in Addresses)
+        {
+            var address = await AddressAsync(host, kind);
+            var stored = kind == Address.Confirmed ? await StoredAsync(host, address) : null;
+            var (first, second, refused) = (NewName(), NewName(), NewName());
+            answers[kind] =
+            [
+                // The name is taken for every other address, in any case of letters.
+                await SignUpAsync(host, address, first),
+                await TakenAsync(host, TestData.NewEmail(), first),
+                await TakenAsync(host, TestData.NewEmail(), first.ToUpperInvariant()),
+                // It is accepted again for the same address.
+                await SignUpAsync(host, address, first),
+                await SignUpAsync(host, address.ToUpperInvariant(), first.ToUpperInvariant()),
+                // A refused sign-up reserves nothing and does not free the name held before it.
+                await NotOldEnoughAsync(host, address, refused),
+                await TakenAsync(host, address, holder.DisplayName),
+                await TakenAsync(host, TestData.NewEmail(), first),
+                await SignUpAsync(host, TestData.NewEmail(), refused),
+                // A sign-up with another name frees it and holds the other one.
+                await SignUpAsync(host, address, second),
+                await SignUpAsync(host, TestData.NewEmail(), first),
+                await TakenAsync(host, TestData.NewEmail(), second),
+            ];
+
+            if (stored is not null)
+            {
+                Assert.Equal(stored, await StoredAsync(host, address));
+            }
+        }
+
+        Assert.Equal(answers[Address.New], answers[Address.Unconfirmed]);
+        Assert.Equal(answers[Address.New], answers[Address.Confirmed]);
+    }
+
+    // The cleanup runs every hour (data-model.md, "Cleaning up"), so a name may stay taken for up
+    // to an hour after its 7 days. A marker, reserved 10 minutes before the names that are tested,
+    // shows that a cleanup has run just before their 7 days end.
+    [Fact(DisplayName = "US1AS3 FR-011 FR-005 a name is held until 7 days after the latest sign-up, for every address")]
+    public async Task FR011ANameIsHeldFor7DaysAfterTheLatestSignUp()
+    {
+        await using var host = await services.StartHostAsync();
+        var firstMarker = await AddressAsync(host, Address.Confirmed);
+        var lastMarker = await AddressAsync(host, Address.Confirmed);
+        // For each kind, one address that signs up once and one that signs up again 3 days later.
+        var once = new List<(string Address, string Name)>();
+        var again = new List<(string Address, string Name)>();
+        foreach (var kind in Addresses)
+        {
+            once.Add((await AddressAsync(host, kind), NewName()));
+            again.Add((await AddressAsync(host, kind), NewName()));
+        }
+
+        // The addresses of the confirmed accounts are the last ones.
+        var confirmed = new[] { once[^1].Address, again[^1].Address };
+        var stored = new[] { await StoredAsync(host, confirmed[0]), await StoredAsync(host, confirmed[1]) };
+        var firstMarkerName = NewName();
+        await SignUpAsync(host, firstMarker, firstMarkerName);
+        host.Clock.Advance(TimeSpan.FromMinutes(10));
+        var start = host.Clock.GetUtcNow();
+        foreach (var (address, name) in once.Concat(again))
+        {
+            await SignUpAsync(host, address, name);
+        }
+
+        host.Clock.Advance(TimeSpan.FromDays(3));
+        var lastMarkerName = NewName();
+        await SignUpAsync(host, lastMarker, lastMarkerName);
+        host.Clock.Advance(TimeSpan.FromMinutes(10));
+        var latest = host.Clock.GetUtcNow();
+        foreach (var (address, name) in again)
+        {
+            await SignUpAsync(host, address, name);
+        }
+
+        var takenAnswers = new List<string>();
+        async Task AssertTakenAsync(IEnumerable<(string Address, string Name)> signUps)
+        {
+            foreach (var (_, name) in signUps)
+            {
+                takenAnswers.Add(await TakenAsync(host, TestData.NewEmail(), name));
+            }
+        }
+
+        // 5 minutes before the 7 days of the first sign-ups end.
+        AdvanceTo(host, start + UnconfirmedLifetime - TimeSpan.FromMinutes(5));
+        await WaitUntilFreeAsync(host, firstMarkerName, moveTheClock: false);
+        await AssertTakenAsync(once.Concat(again));
+
+        // After them. The names with a later sign-up are still held.
+        AdvanceTo(host, start + UnconfirmedLifetime + TimeSpan.FromMinutes(1));
+        foreach (var (_, name) in once)
+        {
+            await WaitUntilFreeAsync(host, name);
+        }
+
+        await AssertTakenAsync(again);
+
+        // Both sides of the end of the 7 days that started again.
+        AdvanceTo(host, latest + UnconfirmedLifetime - TimeSpan.FromMinutes(5));
+        await WaitUntilFreeAsync(host, lastMarkerName, moveTheClock: false);
+        await AssertTakenAsync(again);
+        AdvanceTo(host, latest + UnconfirmedLifetime + TimeSpan.FromMinutes(1));
+        foreach (var (_, name) in again)
+        {
+            await WaitUntilFreeAsync(host, name);
+        }
+
+        Assert.Single(takenAnswers.Distinct());
+        Assert.Equal(stored[0], await StoredAsync(host, confirmed[0]));
+        Assert.Equal(stored[1], await StoredAsync(host, confirmed[1]));
+    }
+
+    [Fact(DisplayName = "FR-010 FR-011 a sign-up over the limit of an address reserves no name and holds none longer, for every address")]
+    public async Task FR011ASignUpOverTheLimitOfAnAddressReservesNothing()
+    {
+        await using var host = await services.StartHostAsync();
+        var marker = await AddressAsync(host, Address.Confirmed);
+        var addresses = new Dictionary<Address, string>();
+        foreach (var kind in Addresses)
+        {
+            addresses[kind] = await AddressAsync(host, kind);
+        }
+
+        // The emails of the setup leave the window of one hour, so every address starts with none.
+        host.Clock.Advance(TimeSpan.FromMinutes(61));
+        var start = host.Clock.GetUtcNow();
+        var markerName = NewName();
+        await SignUpAsync(host, marker, markerName);
+        var held = new Dictionary<Address, string>();
+        foreach (var (kind, address) in addresses)
+        {
+            held[kind] = NewName();
+            await SignUpAsync(host, address, NewName());
+            await SignUpAsync(host, address, NewName());
+            await SignUpAsync(host, address, held[kind]);
+        }
+
+        host.Clock.Advance(TimeSpan.FromMinutes(50));
+        var answers = new Dictionary<Address, List<string>>();
+        foreach (var (kind, address) in addresses)
+        {
+            var overTheLimit = NewName();
+            answers[kind] =
+            [
+                await SignUpAsync(host, address, held[kind]),
+                await SignUpAsync(host, address, overTheLimit),
+                await TakenAsync(host, TestData.NewEmail(), held[kind]),
+                await SignUpAsync(host, TestData.NewEmail(), overTheLimit),
+            ];
+        }
+
+        Assert.Equal(answers[Address.New], answers[Address.Unconfirmed]);
+        Assert.Equal(answers[Address.New], answers[Address.Confirmed]);
+
+        // 7 days after the last sign-up within the limit, and less than 7 days after the refused one.
+        AdvanceTo(host, start + UnconfirmedLifetime + TimeSpan.FromMinutes(1));
+        await WaitUntilFreeAsync(host, markerName, moveTheClock: false);
+        foreach (var name in held.Values)
+        {
+            await WaitUntilFreeAsync(host, name, moveTheClock: false);
+        }
+    }
+
+    [Theory(DisplayName = "US1AS5 FR-011 of the sign-ups for one name at the same moment only one succeeds, also with confirmed addresses")]
+    [InlineData(0, 0, 8)]
+    [InlineData(3, 2, 3)]
+    public async Task FR011OnlyOneGetsANameAtTheSameMoment(int newOnes, int unconfirmedOnes, int confirmedOnes)
+    {
+        await using var host = await services.StartHostAsync(ManyEmails);
+        var unconfirmed = new List<string>();
+        for (var number = 0; number < unconfirmedOnes; number++)
+        {
+            unconfirmed.Add(await AddressAsync(host, Address.Unconfirmed));
+        }
+
+        var confirmed = new List<(string Address, string Stored)>();
+        for (var number = 0; number < confirmedOnes; number++)
+        {
+            var address = await AddressAsync(host, Address.Confirmed);
+            confirmed.Add((address, await StoredAsync(host, address)));
+        }
+
+        var takenAnswers = new List<string>();
+
+        // Several rounds, because one round may happen to run one request after another.
+        for (var round = 0; round < 5; round++)
+        {
+            var name = NewName();
+            var addresses = Enumerable.Range(0, newOnes).Select(_ => TestData.NewEmail())
+                .Concat(unconfirmed)
+                .Concat(confirmed.Select(account => account.Address))
+                .ToArray();
+
+            var answers = await Task.WhenAll(addresses.Select(async (address, number) =>
+            {
+                using var client = host.Connect();
+                var details = SignUpDetails.New(address) with
+                {
+                    DisplayName = number % 2 == 0 ? name : name.ToUpperInvariant(),
+                };
+                return (Address: address, Response: await client.SignUpAsync(details));
+            }));
+
+            Assert.Single(answers, answer => answer.Response.StatusCode == HttpStatusCode.Accepted);
+            foreach (var (address, response) in answers)
+            {
+                using (response)
+                {
+                    if (response.StatusCode == HttpStatusCode.Accepted)
+                    {
+                        continue;
+                    }
+
+                    await SignUpCalls.AssertInvalidAsync(response, "displayName: taken");
+                    takenAnswers.Add(await response.WholeAnswerAsync());
+                    Assert.DoesNotContain(
+                        await AccountsAsync(host, address),
+                        account => string.Equals(account.FieldText("UserName"), name, StringComparison.OrdinalIgnoreCase));
+                }
+            }
+
+            takenAnswers.Add(await TakenAsync(host, TestData.NewEmail(), name));
+        }
+
+        Assert.Single(takenAnswers.Distinct());
+        foreach (var (address, stored) in confirmed)
+        {
+            Assert.Equal(stored, await StoredAsync(host, address));
+        }
+    }
+
+    [Fact(DisplayName = "FR-011 sign-ups with one address at the same moment hold one name, for every address")]
+    public async Task FR011SignUpsWithOneAddressAtTheSameMomentHoldOneName()
+    {
+        await using var host = await services.StartHostAsync(ManyEmails);
+
+        foreach (var kind in Addresses)
+        {
+            var address = await AddressAsync(host, kind);
+            for (var round = 0; round < 3; round++)
+            {
+                var names = Enumerable.Range(0, 8).Select(_ => NewName()).ToArray();
+
+                await Task.WhenAll(names.Select(name => SignUpAsync(host, address, name)));
+
+                var held = 0;
+                foreach (var name in names)
+                {
+                    using var client = host.Connect();
+                    using var response = await client.SignUpAsync(SignUpDetails.New() with { DisplayName = name });
+                    if (response.StatusCode != HttpStatusCode.Accepted)
+                    {
+                        await SignUpCalls.AssertInvalidAsync(response, "displayName: taken");
+                        held++;
+                    }
+                }
+
+                Assert.True(held == 1, $"{kind} address: {held} of {names.Length} names are held, not 1");
+            }
+        }
+    }
+
     // US1-AS5
 
     [Fact(DisplayName = "US1AS5 every wrong field is reported at once")]
@@ -487,6 +778,47 @@ public class SignUpTests(TestServices services)
             "password: invalid_characters",
             "privacyVersion: outdated",
             "termsVersion: outdated");
+    }
+
+    [Fact(DisplayName = "US1AS5 a common password and old versions are reported together with the other wrong fields")]
+    public async Task US1AS5TooCommonAndOutdatedAreReportedWithTheOtherFields()
+    {
+        await using var host = await services.StartHostAsync();
+        var request = SignUpCalls.Request(SignUpDetails.New());
+        request["email"] = "not-an-address";
+        request["password"] = "passwordpassword";
+        request["displayName"] = "has a space";
+        request["termsVersion"] = "2000-01-01";
+        request["privacyVersion"] = "2000-01-01";
+        using var client = host.Connect();
+
+        using var response = await client.PostSignUpAsync(request);
+
+        await SignUpCalls.AssertInvalidAsync(
+            response,
+            "displayName: invalid_characters",
+            "email: invalid_email",
+            "password: too_common",
+            "privacyVersion: outdated",
+            "termsVersion: outdated");
+    }
+
+    [Theory(DisplayName = "US1AS5 taken is checked after all other rules, so another wrong field comes without it")]
+    [InlineData("password", "passwordpassword", "too_common")]
+    [InlineData("termsVersion", "2000-01-01", "outdated")]
+    [InlineData("email", "not-an-address", "invalid_email")]
+    public async Task US1AS5TakenIsCheckedAfterTheOtherRules(string field, string value, string code)
+    {
+        await using var host = await services.StartHostAsync();
+        var holder = SignUpDetails.New();
+        await SignUpAsync(host, holder);
+        var request = SignUpCalls.Request(SignUpDetails.New() with { DisplayName = holder.DisplayName });
+        request[field] = value;
+        using var client = host.Connect();
+
+        using var response = await client.PostSignUpAsync(request);
+
+        await SignUpCalls.AssertInvalidAsync(response, $"{field}: {code}");
     }
 
     [Fact(DisplayName = "US1AS5 a refused sign-up creates no account, sends no email and reserves no name")]
@@ -519,6 +851,10 @@ public class SignUpTests(TestServices services)
         [
             ("email", "not-an-address"),
             ("password", "short"),
+            ("password", "passwordpassword"),
+            ("password", new string(' ', 12)),
+            ("termsVersion", "2000-01-01"),
+            ("privacyVersion", "2000-01-01"),
             ("displayName", "has a space"),
             ("isAtLeast16", false),
             ("language", null),
@@ -568,6 +904,84 @@ public class SignUpTests(TestServices services)
         await SignUpCalls.AssertAcceptedAsync(response);
         return await response.WholeAnswerAsync();
     }
+
+    /// <summary>Signs up with this address and name, from a new connection, as the method above does.</summary>
+    private static Task<string> SignUpAsync(TestHost host, string email, string name) =>
+        SignUpAsync(host, SignUpDetails.New(email) with { DisplayName = name });
+
+    /// <summary>Signs up from a new connection, expects only "taken" and returns the whole answer.</summary>
+    private static async Task<string> TakenAsync(TestHost host, string email, string name)
+    {
+        using var client = host.Connect();
+        using var response = await client.SignUpAsync(SignUpDetails.New(email) with { DisplayName = name });
+        await SignUpCalls.AssertInvalidAsync(response, "displayName: taken");
+        return await response.WholeAnswerAsync();
+    }
+
+    /// <summary>A sign-up that is refused by a rule of a field. Returns the whole answer.</summary>
+    private static async Task<string> NotOldEnoughAsync(TestHost host, string email, string name)
+    {
+        var request = SignUpCalls.Request(SignUpDetails.New(email) with { DisplayName = name });
+        request["isAtLeast16"] = false;
+        using var client = host.Connect();
+        using var response = await client.PostSignUpAsync(request);
+        await SignUpCalls.AssertInvalidAsync(response, "isAtLeast16: must_accept");
+        return await response.WholeAnswerAsync();
+    }
+
+    /// <summary>
+    /// Waits, at most 30 seconds of real time, until another address can sign up with this name,
+    /// which then has it. The cleanup runs every hour, so the clock can move on by hours meanwhile.
+    /// Without that, only a cleanup that is already due can free the name.
+    /// </summary>
+    private static async Task WaitUntilFreeAsync(TestHost host, string name, bool moveTheClock = true)
+    {
+        var waited = Stopwatch.StartNew();
+        var sinceHour = Stopwatch.StartNew();
+        while (true)
+        {
+            using var client = host.Connect();
+            using var response = await client.SignUpAsync(SignUpDetails.New() with { DisplayName = name });
+            if (response.StatusCode == HttpStatusCode.Accepted)
+            {
+                return;
+            }
+
+            await SignUpCalls.AssertInvalidAsync(response, "displayName: taken");
+            Assert.True(waited.Elapsed < TimeSpan.FromSeconds(30), "the name is still taken");
+            if (moveTheClock && sinceHour.Elapsed > TimeSpan.FromSeconds(2))
+            {
+                host.Clock.Advance(TimeSpan.FromHours(1));
+                sinceHour.Restart();
+            }
+
+            await Task.Delay(100, Cancel);
+        }
+    }
+
+    private static void AdvanceTo(TestHost host, DateTimeOffset time) => host.Clock.Advance(time - host.Clock.GetUtcNow());
+
+    private static string NewName() => SignUpDetails.New().DisplayName;
+
+    /// <summary>A new address in this state. The emails of its setup have arrived.</summary>
+    private static async Task<string> AddressAsync(TestHost host, Address kind)
+    {
+        var details = SignUpDetails.New();
+        if (kind == Address.Unconfirmed)
+        {
+            await host.SignUpAndWaitForEmailAsync(details);
+        }
+        else if (kind == Address.Confirmed)
+        {
+            await ConfirmedAsync(host, details);
+        }
+
+        return details.Email;
+    }
+
+    /// <summary>The whole row of the one account with this address.</summary>
+    private static async Task<string> StoredAsync(TestHost host, string email) =>
+        Assert.Single(await AccountsAsync(host, email)).GetRawText();
 
     private static async Task ConfirmedAsync(TestHost host, SignUpDetails details)
     {
@@ -696,6 +1110,8 @@ public class SignUpFieldTests(SignUpHost shared) : IClassFixture<SignUpHost>
     [Theory(DisplayName = "US1AS5 FR-002 a password that breaks a rule gets its field code")]
     [InlineData("", "required")]
     [InlineData(null, "required")]
+    [InlineData("            ", "required")]
+    [InlineData("   ", "required")]
     [InlineData("vk29-qx7-mm", "too_short")]
     [InlineData("vk29-qx7-mm-ü", "invalid_characters")]
     [InlineData("vk29-qx7-mm-é", "invalid_characters")]
