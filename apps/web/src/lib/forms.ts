@@ -43,7 +43,6 @@ function toCode(issue: z.core.$ZodIssue): string {
 export function findFieldErrors(field: string, rule: z.ZodType, value: unknown) {
   // An empty field breaks other rules too, but only this one helps.
   if (value === undefined || value === "") return toTexts(field, ["required"]);
-  // One rule at a time: for a whole object, Zod tries to create code, which our security policy blocks.
   const { error } = rule.safeParse(value);
   return error && toTexts(field, error.issues.map(toCode));
 }
