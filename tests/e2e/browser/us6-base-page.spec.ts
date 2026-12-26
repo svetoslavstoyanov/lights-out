@@ -20,6 +20,10 @@ const english = {
   layout_skip: "Skip to content",
   layout_support: "Questions or problems?",
   layout_version: "Version {version}",
+  layout_account: "Account",
+  layout_terms: "Terms of use",
+  layout_privacy: "Privacy policy",
+  layout_licences: "Licences",
   error_page_title: "{title} - {productName}",
   error_page_not_found_title: "Page not found",
   error_not_found: "We could not find what you are looking for.",
@@ -46,7 +50,14 @@ const translations = (language: string): Record<string, string> =>
 
 const heading = (page: Page) => page.getByRole("heading", { level: 1 });
 const skipLink = (page: Page) => page.getByRole("link", { name: english.layout_skip });
-const headerLink = (page: Page) => page.getByRole("banner").getByRole("link");
+const headerLinks = (page: Page) => page.getByRole("banner").getByRole("link");
+/** The product name, which leads to the start page. */
+const headerLink = (page: Page) =>
+  page.getByRole("banner").getByRole("link", { name: productName(), exact: true });
+const accountLink = (page: Page) =>
+  page.getByRole("banner").getByRole("link", { name: english.layout_account, exact: true });
+const footerLink = (page: Page, name: string) =>
+  page.getByRole("contentinfo").getByRole("link", { name, exact: true });
 const supportLink = (page: Page) =>
   page.getByRole("contentinfo").getByRole("link", { name: supportEmail(), exact: true });
 const homeLink = (page: Page) =>
@@ -217,15 +228,28 @@ for (const path of paths) {
     await expect(announcement(page)).toHaveCount(1);
     await expect(announcement(page)).toHaveText("");
 
-    await expect(headerLink(page)).toHaveCount(1);
-    await expect(headerLink(page)).toHaveAccessibleName(productName());
+    await expect(headerLinks(page)).toHaveText([productName(), english.layout_account]);
     await expect(headerLink(page)).toHaveAttribute("href", "/");
+    await expect(accountLink(page)).toHaveAttribute("href", /^(\.\/|\/)?account$/);
     await expect(page.getByRole("banner").getByRole("img")).toHaveCount(0);
     await expect(page.getByRole("banner").getByRole("heading")).toHaveCount(0);
 
     const footer = page.getByRole("contentinfo");
     await expect(footer.getByText(english.layout_support, { exact: true })).toBeVisible();
     await expect(supportLink(page)).toHaveAttribute("href", `mailto:${supportEmail()}`);
+    await expect(footer.getByRole("link")).toHaveText([
+      supportEmail(),
+      english.layout_terms,
+      english.layout_privacy,
+      english.layout_licences,
+    ]);
+    for (const [name, target] of [
+      [english.layout_terms, /^(\.\/|\/)?terms$/],
+      [english.layout_privacy, /^(\.\/|\/)?privacy$/],
+      [english.layout_licences, /licences\/third-party\.txt$/],
+    ] as const) {
+      await expect(footerLink(page, name)).toHaveAttribute("href", target);
+    }
     await expect(footer.getByText(`Version ${appVersion()}`, { exact: true })).toBeVisible();
     // A short page still ends at the bottom of the window.
     const box = (await footer.boundingBox())!;
@@ -267,10 +291,15 @@ for (const path of ["/status", unknownPath]) {
     const controls: [string, Locator][] = [
       ["skip link", skipLink(page)],
       ["header link", headerLink(page)],
+      ["account link", accountLink(page)],
       content,
       ["support address", supportLink(page)],
+      ["terms link", footerLink(page, english.layout_terms)],
+      ["privacy link", footerLink(page, english.layout_privacy)],
+      ["licences link", footerLink(page, english.layout_licences)],
     ];
     await expect(skipLink(page)).toHaveCount(1);
+    await expect(accountLink(page)).toHaveCount(1);
     expect(await isSeen(skipLink(page)), "the skip link without focus").toBe(false);
 
     // How each control looks without focus, with room for the ring.
