@@ -137,10 +137,7 @@ paths:
             Set-Cookie: { schema: { type: string }, description: 'The session cookie, described in web.md' }
         '400': { $ref: '#/components/responses/Invalid' }
         '401':
-          description: invalid_credentials, the same for a wrong password and an unknown address
-          content: *error
-        '403':
-          description: email_not_confirmed, only with the right password
+          description: invalid_credentials, the same for a wrong password, an unknown address and one that is not confirmed yet
           content: *error
         '429':
           description: login_locked or too_many_requests

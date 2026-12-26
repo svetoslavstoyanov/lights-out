@@ -29,6 +29,8 @@
 ### Session 2026-12-26
 
 - Q: Which characters may a password contain? → A: The letters A-Z and a-z, digits, spaces and the special characters of an English keyboard, such as `@`. Other letters, such as "é" or "ж", are refused, because devices can store the same letter in different ways and the right password could then fail.
+- Q: A stranger can sign up with someone's email address and a new display name, and then try that name with another address. It is taken only if the first address had no confirmed account. Should this be closed? → A: Yes. Signing up with the address of a confirmed account also reserves the display name, for as long as an unconfirmed account would keep it.
+- Q: A stranger can also sign up with someone's address and then log in with the password they chose. "Please confirm your address" appears only if the address had no confirmed account. How should login behave? → A: Every failed login gets the same message, which says that the details are wrong or the address is not confirmed yet, with a way to get a new confirmation email.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -64,7 +66,7 @@ A player with a confirmed account logs in, stays logged in between visits if the
 
 1. **Given** a confirmed account, **When** the player enters the right details, **Then** they are logged in and returned to the page they came from.
 2. **Given** wrong details, **When** the player tries to log in, **Then** one general message appears that does not say whether the email address exists.
-3. **Given** the right password for an unconfirmed account, **When** the player logs in, **Then** access is refused and they can ask for a new confirmation email.
+3. **Given** the right password for an unconfirmed account, **When** the player logs in, **Then** they see the same message as for wrong details. It also names an unconfirmed address as a possible reason and offers a new confirmation email.
 4. **Given** "Stay logged in" is selected, **When** the player reopens the browser, **Then** they are still logged in.
 5. **Given** a logged-in player, **When** they log out, **Then** that session stops working immediately, including in other tabs.
 6. **Given** a visitor who is not logged in, **When** they open the account page, **Then** they are sent to log in and then returned to it.
@@ -133,7 +135,9 @@ stateDiagram-v2
 - **FR-010**: The system MUST limit repeated requests. The numbers MUST be adjustable in settings, with these defaults:
   - from one connection (IP address): 30 login attempts per 15 minutes, 10 sign-ups per hour, and 10 requests per hour for a confirmation or reset email. Entering the password to confirm an email address counts as a login attempt. Over the limit, the person is told when to try again.
   - to one email address: 3 emails per hour after password reset requests, and separately 3 other emails per hour. Requests that lead to no email, because there is no matching account, do not count. Over a limit, the usual message appears, but no email is sent, no account data changes and earlier links keep working. The notice that a password changed is always sent and does not count.
-- **FR-011**: Sign-up, login and reset messages MUST NOT reveal whether an email address has an account. One exception is accepted: signing up with both the email address and the display name of the same unconfirmed account succeeds, although the name is taken for everyone else.
+- **FR-011**: Sign-up, login and reset messages MUST NOT reveal whether an email address has an account. One exception is accepted: signing up with both the email address and the display name of the same unconfirmed account succeeds, although the name is taken for everyone else. In particular:
+  - Signing up with the address of a confirmed account does not change the account, but reserves the new display name in the same way and for the same time as an unconfirmed account would: until 7 days after the latest sign-up with that address, or until a new sign-up with it uses another name.
+  - A login with the right password for an unconfirmed account is a failed attempt like any other, with the same message, and counts under FR-009.
 - **FR-012**: Page scripts MUST NOT be able to read login credentials or session keys.
 
 **Password reset**

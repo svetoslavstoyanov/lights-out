@@ -66,6 +66,15 @@ The tables are `Accounts`, `EmailLinks`, `LoginAttempts` and `SecurityRecords`. 
 - The confirmation of the minimum age is required for sign-up. It is not stored separately, because no account exists without it.
 - Identity adds its own columns and three empty tables, for claims, tokens and outside logins. Nothing uses them yet.
 
+### Reserved name
+
+Table `ReservedNames`: `accountId` (primary key, a confirmed account), `normalizedName` (unique), `reservedAt`.
+
+- Signing up with the address of a confirmed account writes this row instead of changing the account, or replaces the one it has. So an address has at most one, and its older name becomes free.
+- A name is `taken` when another account has it, or when it is reserved through another address. The reserved name of the same address is accepted again, as for an unconfirmed account.
+- The email address of a reservation is not shown anywhere, and the reservation gives nobody a right to the name.
+- Of several people who take one name at the same moment, only one succeeds, also when one of them only reserves it. An index over one table cannot see this, so sign-ups with the same name wait for each other in the database.
+
 ### States
 
 "Locked" is not stored in the account. It is the state of the email address in `LoginAttempts`, so it works the same without an account.
@@ -108,7 +117,7 @@ stateDiagram-v2
 4. Check the password.
 5. If it is right, delete the row. If it was the fifth wrong one, set `lockedUntil` to 15 minutes from now and empty the list.
 
-- The right password for an unconfirmed account also deletes the row.
+- A login with the right password for an unconfirmed account counts as a wrong one, so that the lock does not reveal the account. Confirming the address with the right password deletes the row.
 - A refused attempt does not make the lock longer.
 - Confirming an email address uses the same steps, and a password reset deletes the row.
 
@@ -133,7 +142,7 @@ stateDiagram-v2
 
 A background service runs at the start and then every hour. It deletes:
 
-- unconfirmed accounts 7 days after `signedUpAt`
+- unconfirmed accounts 7 days after `signedUpAt`, and reserved names 7 days after `reservedAt`, in the same run
 - security records after 90 days
 - sessions that have ended
 - links 7 days after they expired

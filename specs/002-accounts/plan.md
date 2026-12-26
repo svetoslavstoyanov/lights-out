@@ -133,6 +133,7 @@ sequenceDiagram
     A->>A: Create or replace the account, old links stop working
     A->>Q: Confirmation email
   else Confirmed address
+    A->>A: Reserve the name, the account does not change
     A->>Q: "You already have an account"
   end
   A-->>B: The same answer in every case
@@ -146,7 +147,7 @@ sequenceDiagram
 
 - **Private by default**: All endpoints are in one group that needs a session. Public ones are marked, and a test lists them, so a new endpoint cannot become public by accident. Unknown addresses still answer 404.
 - **Same work for every address**: Sign-up always hashes the password. Requests for an email only add a job, and the email service finds out whether there is an account.
-- **Display names**: The name is checked before the email address, except against the visitor's own unconfirmed sign-up. If two people take a name at the same moment, the database index decides and the second gets `taken`.
+- **Display names**: The name is checked before the email address, except against the visitor's own unconfirmed sign-up. Signing up with the address of a confirmed account reserves the name (data-model.md, "Reserved name"), so that a second sign-up with this name does not show whether the address has an account. If two people take a name at the same moment, only the first succeeds and the second gets `taken`.
 - **Limits of emails to one address**: Emails after a reset request have their own counter, and all other emails share one. Sign-up takes a place in the shared one, in one step with the check, before it changes anything, so that sign-ups at the same moment cannot pass together. For other requests, the email service takes the place once it knows that there is an email to send. A request that leads to no email does not count. When a limit is reached, the answer stays the same, nothing changes and earlier links keep working.
 - **Newest link**: The email service saves the new link, sends the email, and marks the older links with the same purpose as replaced only when the mail provider has accepted it. If a try fails, it deletes the new link, and the older ones keep working. The next try starts again with a new link, so that the email that arrives last always has the one that works. A new sign-up replaces older links at once.
 - **Password reset**: The API checks the rules for the new password, then the link, and only then hashes the password, so that requests without a valid link cost little. One transaction then sets the password, uses the link, ends all sessions and removes the lock. A refused password does not use up the link.
@@ -244,12 +245,13 @@ All are added to `docs/licences.md` before use.
 
 | Risk | Answer |
 |---|---|
+| A player who has not confirmed the address does not learn this for certain at login | Accepted on 2026-12-26: the message names it as a possible reason and links to a new confirmation email. An exact message would show strangers whether an address has an account. |
 | A stranger can lock a player's login and ask for 3 reset emails an hour in their name, so that the player's own request sends nothing | Accepted. Those reset emails arrive in the player's inbox, and the newest link works for an hour. Sign-ups cannot use up reset emails, because these have their own limit. |
 | Signing up with a taken display name and someone else's **unconfirmed** address succeeds if both belong together. It confirms a guess of both. | Accepted on 2026-12-25 as the exception in FR-011: it needs both values and works for at most 7 days. Without it, a player could not sign up again with the same name. |
 | We wrote the session code ourselves | It is small, follows OWASP and has its own tests. The security review looks at it first. |
 | TanStack Form with form actions is not documented | The sign-up form proves it first. The fallback is in [research.md](./research.md#10-forms). |
 | New form code makes pages larger | `scripts/page-size.ts` checks them against 150 KB on every pull request. |
-| The feature has 50 tasks, more than the usual 40 | Accepted on 2026-12-25: a person decided to keep it whole. |
+| The feature has 51 tasks, more than the usual 40 | Accepted on 2026-12-25: a person decided to keep it whole. |
 
 ## Complexity Tracking
 

@@ -18,7 +18,7 @@ It prints the addresses of the web app and of the mail page, which shows every e
 | 1. Open `/account` | The login page |
 | 2. Go to `/sign-up` and submit it empty | A message next to each field |
 | 3. Sign up with a new address | "An email is on its way", and the email on the mail page |
-| 4. Log in before confirming | A message that the address is not confirmed, with a way to get a new link |
+| 4. Log in before confirming | That the details are wrong or the address is not confirmed yet, with a way to get a new link |
 | 5. Open the link from the newest email, type a wrong password, then the right one | An error first, then the login page |
 | 6. Open the same link again | That it was already used |
 | 7. Log in, starting from `/account` | The account page with your name and email address |
