@@ -148,5 +148,5 @@ A background service runs at the start and then every hour. It deletes:
 - unconfirmed accounts 7 days after `signedUpAt`, and reserved names 7 days after `reservedAt`, in the same run. Until this run, up to an hour later, they still count.
 - security records after 90 days
 - sessions that have ended
-- links 7 days after they expired
+- links 7 days after they expired. One that is being changed at that moment waits for the next run.
 - login attempts without a lock or a recent attempt
