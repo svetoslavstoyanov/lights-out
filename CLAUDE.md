@@ -57,6 +57,8 @@ Put temporary notes, logs, screenshots and exported designs in `.tmp/` of your c
 
 ## How a feature is built
 
+The model and effort of each step are set at the top of `.claude/skills/speckit-*/SKILL.md` and `.claude/agents/*.md`. A Spec Kit update may remove these lines from the skills, so check them with `git diff` afterwards.
+
 1. `/speckit-specify` writes the spec. A human approves it.
    - Keep a feature small: about 30 to 40 tasks. If the spec looks bigger, suggest how to split it before the human approves it.
 2. `/speckit-plan` writes the plan.
@@ -68,6 +70,7 @@ Put temporary notes, logs, screenshots and exported designs in `.tmp/` of your c
    - Change the task order or format in that template, not here.
 4. `/speckit-implement` builds it.
    - Give each task to the agent named by its owner. The main session coordinates and does not write product code itself.
+   - Start `developer` with `model: opus` for tasks about security, sessions, passwords or physics. Its own file sets Sonnet for all other tasks.
    - Tasks marked `[P]` do not depend on each other. Run them in parallel, each agent in its own worktree (`isolation: "worktree"`). The agent runs "Install everything" there first.
    - Tasks without `[P]` run one at a time in the main checkout. Read-only work, such as a review or a QA check, may run alongside anything.
    - When a worktree agent finishes, merge its branch into the feature branch in task order, run the fast checks, then remove the worktree and its branch. If a merge conflicts, abort it and run that task again in the main checkout.

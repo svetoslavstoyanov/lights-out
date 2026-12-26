@@ -3,6 +3,8 @@ name: "speckit-analyze"
 description: "Perform a non-destructive cross-artifact consistency and quality analysis across spec.md, plan.md, and tasks.md after task generation."
 argument-hint: "Optional focus areas for analysis"
 compatibility: "Requires spec-kit project structure with .specify/ directory"
+model: "opus"
+effort: "medium"
 metadata:
   author: "github-spec-kit"
   source: "templates/commands/analyze.md"
