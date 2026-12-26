@@ -6,7 +6,7 @@
 
 **Tests**: REQUIRED. QA writes the acceptance tests of each story before its build tasks. Every build task starts with a failing unit or integration test.
 
-**Size**: 51 tasks, more than the usual 40. On 2026-12-25 a person decided to keep the feature whole. T051 was added on 2026-12-26 and belongs to User Story 1.
+**Size**: 52 tasks, more than the usual 40. On 2026-12-25 a person decided to keep the feature whole. T051 and T052 were added on 2026-12-26 and belong to User Story 1.
 
 ## Format: `[ID] [Owner] [P?] [Story] Description`
 
@@ -89,8 +89,9 @@
 
 ### Build for User Story 1
 
+- [ ] T052 [DEV] [US1] Remove the code `email_not_confirmed` from `apps/web/src/lib/errors.ts` and its text from `apps/web/messages/`, because `contracts/errors.md` no longer has it (FR-011); the existing test in `apps/web/src/lib/errors.test.ts` fails before and passes after
 - [ ] T023 [DEV] [US1] Build `signUp` in `API/Accounts/`, with the rules of `Account.displayName`, `Account.email`, `Account.language`, `Account.signedUpAt`, `Account.termsVersion` and `Account.privacyVersion` as defined in `data-model.md` on the request model; it always hashes the password, replaces an unconfirmed account, reserves the name when the address has a confirmed account ("Reserved name" in `data-model.md`, with its migration), takes a place in the limit for the address before it changes anything, and leaves the email to T024
-- [ ] T024 [DEV] [US1] Build the email links in `API/Accounts/`, with `EmailLink.purpose`, `EmailLink.expiresAt`, `EmailLink.usedAt` and `EmailLink.replacedAt` as defined in `data-model.md`, then `checkEmailLink`, `requestConfirmationEmail` and the emails "Confirm your email address" and "You already have an account" with their texts in `apps/web/messages/en.json`; remove the message and code of `email_not_confirmed` from the web app; older links are replaced as described under "Newest link" in plan.md; two uses at the same moment succeed only once; a test that builds the web app shows that no `email_` text reaches the browser (research.md 7)
+- [ ] T024 [DEV] [US1] Build the email links in `API/Accounts/`, with `EmailLink.purpose`, `EmailLink.expiresAt`, `EmailLink.usedAt` and `EmailLink.replacedAt` as defined in `data-model.md`, then `checkEmailLink`, `requestConfirmationEmail` and the emails "Confirm your email address" and "You already have an account" with their texts in `apps/web/messages/en.json`; older links are replaced as described under "Newest link" in plan.md; two uses at the same moment succeed only once; a test that builds the web app shows that no `email_` text reaches the browser (research.md 7)
 - [ ] T025 [DEV] [US1] Build the login lock in `API/Security/` with the steps for `LoginAttempts.attempts` and `LoginAttempts.lockedUntil` as defined in `data-model.md`, and `confirmEmail` in `API/Accounts/`; an integration test sends 20 wrong passwords at the same moment and only 5 are checked
 - [ ] T026 [DEV] [US1] Write the hourly cleanup in `API/Cleanup/` for everything under "Cleaning up" in `data-model.md` that exists so far
 - [ ] T027 [DEV] [US1] Run `vp run generate`, then write `apps/web/src/lib/legal.ts` with the versions of the terms and privacy policy, `apps/web/src/lib/forms.ts`, and the form action in `apps/web/src/routes/sign-up/`, which prove TanStack Form together with form actions, server errors and use without JavaScript (research.md 10); write the result there, and stop and ask a person if the fallback is needed
@@ -193,7 +194,7 @@ flowchart LR
 - Phase 3 needs only `WEB_URL` from T002.
 - Inside a story: design, acceptance tests, build, check. API acceptance tests may run alongside the design.
 - In Phase 2: T020 needs T004 and comes before T008 and T009, whose behaviour it tests. It keeps its number, so that no other number changes. T007 needs T006. T008 needs T005, T007 and T020. T009 needs T008. T010 and T011 need T005. T013 needs T012.
-- In US1: T023 to T026 run in this order. T027 needs T025, because it generates the client for all endpoints of this story, T028 needs T027, T029 needs T027 and T028, T030 needs T027, and T031 needs T030.
+- In US1: T052 comes before T021, so that the fast checks pass again. T023 to T026 run in this order. T027 needs T025, because it generates the client for all endpoints of this story, T028 needs T027, T029 needs T027 and T028, T030 needs T027, and T031 needs T030.
 - In US2: T037 to T041 run in this order. In US3: T046 to T048 run in this order.
 
 ### At the same time

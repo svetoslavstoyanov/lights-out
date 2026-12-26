@@ -442,7 +442,7 @@ All are added to `docs/licences.md` before use.
 | We wrote the session code ourselves | It is small, follows OWASP and has its own tests. The security review looks at it first. |
 | TanStack Form with form actions is not documented | The sign-up form proves it first. The fallback is in [research.md](./research.md#10-forms). |
 | New form code makes pages larger | `scripts/page-size.ts` checks them against 150 KB on every pull request. |
-| The feature has 51 tasks, more than the usual 40 | Accepted on 2026-12-25: a person decided to keep it whole. |
+| The feature has 52 tasks, more than the usual 40 | Accepted on 2026-12-25: a person decided to keep it whole. |
 
 ## Complexity Tracking
 
