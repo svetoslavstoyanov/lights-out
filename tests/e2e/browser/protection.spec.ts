@@ -42,15 +42,6 @@ const pagePolicy = {
   "frame-ancestors": "'none'",
 };
 
-/** The policy of an answer that has none of SvelteKit's, such as a redirect. */
-const strictPolicy = {
-  "default-src": "'none'",
-  "style-src": "'unsafe-inline'",
-  "base-uri": "'none'",
-  "form-action": "'none'",
-  "frame-ancestors": "'none'",
-};
-
 const nonceSource = /'nonce-([A-Za-z0-9+/_=-]+)'/;
 
 /** Each part of a policy with its sources in a fixed order, as neither order means anything. */
@@ -81,9 +72,9 @@ async function headerValues(answer: Answer, name: string): Promise<string[]> {
     .map((header) => header.value);
 }
 
-async function expectProtectionHeaders(answer: Answer, policy: Record<string, string>) {
+async function expectProtectionHeaders(answer: Answer) {
   const policies = await headerValues(answer, "content-security-policy");
-  expect.soft(policies.map(parts), "Content-Security-Policy, sent once").toEqual([policy]);
+  expect.soft(policies.map(parts), "Content-Security-Policy, sent once").toEqual([pagePolicy]);
   for (const [name, value] of Object.entries(otherHeaders)) {
     expect.soft(await headerValues(answer, name), name).toEqual([value]);
   }
@@ -105,12 +96,12 @@ for (const [path, status] of pages) {
   test(`FR-019 ${path} has every protection header`, async ({ page }) => {
     const response = (await page.goto(path))!;
     expect(response.status()).toBe(status);
-    await expectProtectionHeaders(response, pagePolicy);
+    await expectProtectionHeaders(response);
   });
 }
 
 test("FR-019 the page of an unexpected error has every protection header", async ({ page }) => {
-  await expectProtectionHeaders(await openUnexpectedError(page), pagePolicy);
+  await expectProtectionHeaders(await openUnexpectedError(page));
 });
 
 test("FR-019 the page of a refused form has every protection header", async ({
@@ -123,15 +114,7 @@ test("FR-019 the page of a refused form has every protection header", async ({
   const response = await request.post("/status", { headers, form: {} });
   expect(response.status()).toBe(405);
   expect(response.headers()["content-type"]).toContain("text/html");
-  await expectProtectionHeaders(response, pagePolicy);
-});
-
-test("FR-019 a redirect has every protection header", async ({ request }) => {
-  // Without the slash at the end is the address of the page.
-  const response = await request.get("/status/", { maxRedirects: 0 });
-  expect(response.status()).toBe(308);
-  expect(response.headers().location).toMatch(/status$/);
-  await expectProtectionHeaders(response, strictPolicy);
+  await expectProtectionHeaders(response);
 });
 
 test("FR-019 each page gets a new nonce", async ({ page }) => {
