@@ -203,6 +203,7 @@ public class ApiErrorTests
 
             Assert.Equal(status, (int)response.StatusCode);
             Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.ToString());
+            Assert.True(response.Headers.CacheControl?.NoStore);
             Assert.Equal(Error(status, code, errors), body);
         }
     }

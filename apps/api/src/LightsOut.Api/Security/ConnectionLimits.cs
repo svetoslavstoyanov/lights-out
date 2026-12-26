@@ -54,7 +54,6 @@ public static class ConnectionLimitExtensions
                 }
 
                 await limit.RecordRefusalAsync(key, address);
-                http.Response.Headers.CacheControl = "no-store";
                 return ApiErrors.TooManyRequests("too_many_requests", wait);
             });
 

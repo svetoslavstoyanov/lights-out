@@ -20,9 +20,6 @@ public sealed class SessionHandler(
         Task.FromResult(AuthenticateResult.NoResult());
 
     /// <summary>Without <c>WWW-Authenticate</c>, because a session begins at the login page of the web app.</summary>
-    protected override Task HandleChallengeAsync(AuthenticationProperties properties)
-    {
-        Response.Headers.CacheControl = "no-store";
-        return ApiErrors.Problem(StatusCodes.Status401Unauthorized, "not_logged_in").ExecuteAsync(Context);
-    }
+    protected override Task HandleChallengeAsync(AuthenticationProperties properties) =>
+        ApiErrors.Problem(StatusCodes.Status401Unauthorized, "not_logged_in").ExecuteAsync(Context);
 }

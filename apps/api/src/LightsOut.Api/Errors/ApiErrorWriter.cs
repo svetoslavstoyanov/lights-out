@@ -23,6 +23,7 @@ public sealed partial class ApiErrorWriter(IOptions<JsonOptions> json) : IProble
     public ValueTask WriteAsync(ProblemDetailsContext context)
     {
         var response = context.HttpContext.Response;
+        response.Headers.CacheControl = "no-store";
         var fields = (context.ProblemDetails as HttpValidationProblemDetails)?.Errors;
         var problem = context.ProblemDetails as ApiProblem;
         if (problem?.RetryAfter is int seconds)
