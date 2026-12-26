@@ -83,7 +83,7 @@ Versions were read from npm, NuGet and GitHub on this date. **To prove** marks a
   - A refused request gets status 429. The middleware's default is 503.
   - A refused request does not count, so the wait does not get longer.
   - A request with fields that break a rule of the request model does not count, so that typing mistakes do not lock anyone out. A request that gets past these rules counts, also when the display name is `taken`.
-  - An email that could not be sent after all tries keeps its place in the limit for its address. Asking for a new confirmation email for a confirmed account leads to no email, so it takes no place.
+  - An email that could not be sent after all tries keeps its place in the limit for its address. Asking for a new confirmation email for a confirmed account leads to no email, so it takes no place. For this reason, sign-ups have a counter of their own (plan.md, "Limits of emails to one address"). The two limits of emails above became three on 2026-12-26.
   - An IPv6 connection counts by its first 64 bits, because one home usually has that whole range.
   - .NET 10 calls the setting for trusted networks `KnownIPNetworks`. The documentation page still shows the old name, which is marked as obsolete.
 - **Sources**: [Rate limiting](https://learn.microsoft.com/en-us/aspnet/core/performance/rate-limit?view=aspnetcore-10.0), [Proxies](https://learn.microsoft.com/en-us/aspnet/core/host-and-deploy/proxy-load-balancer?view=aspnetcore-10.0)

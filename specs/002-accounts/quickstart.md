@@ -27,7 +27,7 @@ It prints the addresses of the web app and of the mail page, which shows every e
 | 10. Reset the password through `/forgot-password` | The lock is gone, the new password works, and an email says that it changed |
 | 11. Sign up again with your confirmed address | The same page as in step 3, and an email that you already have an account |
 
-One address gets at most 3 reset emails and 3 other emails in an hour. If an email does not arrive after several tries, use another address, or set higher limits in `.env` with the names in [contracts/configuration.md](./contracts/configuration.md).
+One address gets at most 3 emails in an hour after sign-ups, 3 after asking for a new confirmation link and 3 after asking for a reset. If an email does not arrive after several tries, use another address, or set higher limits in `.env` with the names in [contracts/configuration.md](./contracts/configuration.md).
 
 ## Check the headers
 

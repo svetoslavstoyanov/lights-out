@@ -8,7 +8,7 @@ These add to [the settings of 001](../../001-project-setup/contracts/configurati
 | `LIMIT_SIGN_UPS` | API | 10 | Sign-ups from one connection in one hour |
 | `LIMIT_EMAIL_REQUESTS` | API | 10 | Requests for a confirmation or reset email from one connection in one hour |
 | `LIMIT_RESET_EMAILS_PER_ADDRESS` | API | 3 | Emails to one address in one hour after password reset requests, also "Finish signing up" |
-| `LIMIT_OTHER_EMAILS_PER_ADDRESS` | API | 3 | All other emails to one address in one hour, without the notice of a changed password |
+| `LIMIT_OTHER_EMAILS_PER_ADDRESS` | API | 3 | Emails to one address in one hour after sign-ups, and the same number again after requests for a new confirmation link. The notice of a changed password has no limit. |
 | `TRUSTED_NETWORK` | API | None | A network, besides this computer, that may tell the API the visitor's address |
 
 - All of them are optional, so an existing `.env` keeps working. A limit is a whole number of at least 1.
