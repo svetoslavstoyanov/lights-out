@@ -1,6 +1,6 @@
 namespace LightsOut.Api.Tests;
 
-/// <summary>A time that changes only when a test moves it. Its timers go off once, when they are due.</summary>
+/// <summary>A time that changes only when a test moves it. A timer that is overdue several times goes off once.</summary>
 public sealed class StoppedClock : TimeProvider
 {
     private readonly Lock _gate = new();
@@ -36,7 +36,7 @@ public sealed class StoppedClock : TimeProvider
             due = [.. _timers.Where(timer => timer.Due <= _now)];
             foreach (var timer in due)
             {
-                timer.Due = null;
+                timer.Due = timer.Period == Timeout.InfiniteTimeSpan ? null : _now + timer.Period;
             }
         }
 
@@ -62,6 +62,8 @@ public sealed class StoppedClock : TimeProvider
     {
         public DateTimeOffset? Due { get; set; }
 
+        public TimeSpan Period { get; private set; }
+
         public void GoOff() => goOff();
 
         public bool Change(TimeSpan dueTime, TimeSpan period)
@@ -69,6 +71,7 @@ public sealed class StoppedClock : TimeProvider
             lock (clock._gate)
             {
                 Due = dueTime == Timeout.InfiniteTimeSpan ? null : clock._now + dueTime;
+                Period = period;
             }
 
             return true;

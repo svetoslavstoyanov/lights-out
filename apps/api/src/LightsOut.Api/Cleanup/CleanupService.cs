@@ -1,16 +1,42 @@
 using LightsOut.Api.Data;
+using LightsOut.Api.Logging;
 using LightsOut.Api.Security;
 using Microsoft.EntityFrameworkCore;
 
 namespace LightsOut.Api.Cleanup;
 
 /// <summary>
-/// Deletes what is listed under "Cleaning up" in data-model.md. Every deletion is one statement with
-/// its condition, so a row that changes at the same moment is checked again and stays if it is no
-/// longer old.
+/// Deletes what is listed under "Cleaning up" in data-model.md, at the start and then every hour. Every
+/// deletion is one statement with its condition, so a row that changes at the same moment is checked
+/// again and stays if it is no longer old.
 /// </summary>
-public sealed class CleanupService(IDbContextFactory<AppDbContext> databases, TimeProvider time)
+public sealed partial class CleanupService(
+    IDbContextFactory<AppDbContext> databases, TimeProvider time, ILogger<CleanupService> logger)
+    : BackgroundService
 {
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        // An hour that ends during a run is not lost.
+        using var timer = new PeriodicTimer(TimeSpan.FromHours(1), time);
+        do
+        {
+            try
+            {
+                await DeleteOldAsync(stoppingToken);
+            }
+            catch (Exception reason)
+            {
+                if (stoppingToken.IsCancellationRequested)
+                {
+                    return;
+                }
+
+                LogNotFinished(RequestLog.Describe(reason));
+            }
+        }
+        while (await timer.WaitForNextTickAsync(stoppingToken));
+    }
+
     public async Task DeleteOldAsync(CancellationToken cancel)
     {
         var now = time.GetUtcNow();
@@ -39,4 +65,7 @@ public sealed class CleanupService(IDbContextFactory<AppDbContext> databases, Ti
         var firstRecord = now - TimeSpan.FromDays(90);
         await database.SecurityRecords.Where(one => one.At <= firstRecord).ExecuteDeleteAsync(cancel);
     }
+
+    [LoggerMessage(LogLevel.Error, "The cleanup did not finish, the next one is in an hour: {errors}")]
+    private partial void LogNotFinished(string errors);
 }

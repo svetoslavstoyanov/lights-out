@@ -6,6 +6,7 @@ using LightsOut.Api.Security;
 using LightsOut.Api.Tests.Data;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace LightsOut.Api.Tests.Cleanup;
 
@@ -28,7 +29,7 @@ public class CleanupTests(TestDatabase database) : IClassFixture<TestDatabase>
     private IDbContextFactory<AppDbContext> Databases =>
         database.Services.GetRequiredService<IDbContextFactory<AppDbContext>>();
 
-    private Task CleanAsync() => new CleanupService(Databases, _clock).DeleteOldAsync(Cancel);
+    private Task CleanAsync() => new CleanupService(Databases, _clock, NullLogger<CleanupService>.Instance).DeleteOldAsync(Cancel);
 
     private async Task SaveAsync(params object[] rows)
     {

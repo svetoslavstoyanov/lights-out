@@ -1,4 +1,5 @@
 using LightsOut.Api.Accounts;
+using LightsOut.Api.Cleanup;
 using LightsOut.Api.Data;
 using LightsOut.Api.Email;
 using LightsOut.Api.Errors;
@@ -33,6 +34,8 @@ builder.Services.AddDbContextFactory<AppDbContext>((services, options) =>
         // One line for each request is enough, not one for each query too.
         .ConfigureWarnings(events => events.Log((RelationalEventId.CommandExecuted, LogLevel.Debug))));
 builder.Services.AddSingleton<DatabaseCheck>();
+// After the emails, because .NET stops the last service first and the emails use all the time that is left.
+builder.Services.AddHostedService<CleanupService>();
 
 var app = builder.Build();
 
