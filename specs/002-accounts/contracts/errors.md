@@ -18,8 +18,9 @@ The format and rules are those of [001](../../001-project-setup/contracts/errors
 
 | Code | Fields | Meaning |
 |---|---|---|
-| `required` | All | Missing or empty |
-| `too_short`, `too_long` | `password`, `displayName`, `email` | Outside the allowed length |
+| `required` | All | Missing, empty, or a new `password` of only spaces |
+| `too_short` | `displayName`, a new `password` | Shorter than allowed |
+| `too_long` | `password`, `displayName`, `email`, `token` | Longer than allowed |
 | `invalid_email` | `email` | Not an email address |
 | `invalid_characters` | `displayName`, a new `password` | Other characters than allowed, or in a display name a separator in the wrong place |
 | `taken` | `displayName` | Another account has it |
@@ -30,5 +31,9 @@ The format and rules are those of [001](../../001-project-setup/contracts/errors
 ## Rules
 
 - `POST /accounts`, `/confirmation-emails` and `/password-reset-emails` never say whether an email address has an account. This also holds when a limit of emails for that address is reached: the answer stays 202.
+- All wrong fields are reported together, also `too_common` and `outdated`. Only `taken` is checked after all other rules, because it needs the database, so it comes alone. Of the errors in this table, only `taken` counts towards the limit of sign-ups.
+- An address is `invalid_email` unless it has exactly one `@` with something on both sides, and no spaces or control characters. The confirmation email proves the rest. The web app may be stricter.
 - `taken` never belongs to the visitor's own unconfirmed sign-up, so that signing up again with the same details works. This is the one accepted exception to the rule above (FR-011): someone who enters both the email address and the display name of an unconfirmed account can notice that it exists.
-- A login with a password that is too short or has other characters than allowed is `invalid_credentials`, not `validation_failed`. In the same way, confirming with one is `wrong_password`.
+- A login with a password that is too short or has other characters than allowed is `invalid_credentials`, not `validation_failed`. In the same way, confirming with one is `wrong_password`. A password of more than 128 characters is `too_long` everywhere.
+- Confirming checks the link first. A link that does not work gives its own code, and the password is neither checked nor counted as a failed attempt.
+- Checking a link for another purpose than its own gives `unknown`.

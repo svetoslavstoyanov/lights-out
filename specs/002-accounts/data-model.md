@@ -60,7 +60,7 @@ The tables are `Accounts`, `EmailLinks`, `LoginAttempts` and `SecurityRecords`. 
 | `email` | At most 254 characters. Spaces around it are removed. Unique, ignoring case. |
 | `passwordHash` | From a password of 12 to 128 characters, only printable ASCII including the space (`^[ -~]+$`), that is not on the list of common passwords, ignoring case |
 | `language` | A language of the message files, from the page used to sign up. Otherwise `en`. |
-| `signedUpAt` | Set again when someone signs up again with an unconfirmed address |
+| `signedUpAt` | Set again when someone signs up again with an unconfirmed address. All other fields from the form are replaced then too, also the language and the upper and lower case of the address. |
 | `termsAcceptedAt`, `termsVersion`, `privacyVersion` | Always present. The versions are dates such as `2026-12-25` and must be the current ones. |
 
 - The confirmation of the minimum age is required for sign-up. It is not stored separately, because no account exists without it.
