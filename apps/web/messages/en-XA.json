@@ -83,5 +83,9 @@
   "error_field_too_common": "Ţĥííš pááššŵööŕď ííš ţöööö ćöömmööń. Pĺééáášéé ćĥööööšéé ááńööţĥééŕ ööńéé.",
   "error_field_must_accept": "Pĺééáášéé ćööńfííŕm ţĥááţ ýööúú ááŕéé ááţ ĺééáášţ 16 ýééááŕš ööĺď.",
   "error_field_outdated": "Ţĥííš ďööćúúmééńţ ĥááš ćĥááńĝééď. Pĺééáášéé ŕééĺööááď ţĥéé pááĝéé ááńď ŕééááď ţĥéé ńééŵ vééŕšííööń.",
+  "form_all_required": "Ááĺĺ fííééĺďš ááŕéé ŕééqúúííŕééď.",
+  "form_show_password": "Šĥööŵ pááššŵööŕď",
+  "form_password_hint": "Úúšéé ááţ ĺééáášţ 12 ćĥááŕááćţééŕš.",
+  "form_links_new_tab": "Ţĥéé ĺííńķš ööpééń ííń áá ńééŵ ţááb.",
   "email_footer": "{productName}\n{productDomain}\nQúúééšţííööńš ööŕ pŕööbĺéémš? {supportEmail}"
 }

@@ -78,5 +78,9 @@
   "error_field_too_common": "This password is too common. Please choose another one.",
   "error_field_must_accept": "Please confirm that you are at least 16 years old.",
   "error_field_outdated": "This document has changed. Please reload the page and read the new version.",
+  "form_all_required": "All fields are required.",
+  "form_show_password": "Show password",
+  "form_password_hint": "Use at least 12 characters.",
+  "form_links_new_tab": "The links open in a new tab.",
   "email_footer": "{productName}\n{productDomain}\nQuestions or problems? {supportEmail}"
 }
