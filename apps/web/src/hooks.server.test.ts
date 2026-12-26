@@ -4,7 +4,7 @@ import { getLocale } from "#lib/paraglide/runtime.js";
 import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
 import { handle, handleError } from "./hooks.server.ts";
 
-const settings = vi.hoisted(() => ({ ENABLE_TEST_LANGUAGE: false }));
+const settings = vi.hoisted(() => ({ ENABLE_TEST_LANGUAGE: false, WEB_URL: "" }));
 vi.mock("$app/env/private", () => settings);
 const mode = vi.hoisted(() => ({ dev: false }));
 vi.mock("$app/env", () => mode);
@@ -81,6 +81,17 @@ it.each(["en-XA", "EN-xa", "xx", "", "%E0%A4%A", "<script>"])(
     expect(removed).toEqual([["PARAGLIDE_LOCALE", { path: "/", secure: false }]]);
   },
 );
+
+it("adds the protection headers to an answer, also to one whose headers cannot be changed", async () => {
+  const answer = await handle({
+    event: visit(),
+    resolve: async () => Response.redirect("http://localhost/log-in", 303),
+  });
+
+  expect(answer.headers.get("x-content-type-options")).toBe("nosniff");
+  expect(answer.headers.get("content-security-policy")).toContain("default-src 'none'");
+  expect(lines()).toEqual([expect.objectContaining({ status: 303 })]);
+});
 
 it("writes one line for a request, with its route instead of its address", async () => {
   const event = visit({

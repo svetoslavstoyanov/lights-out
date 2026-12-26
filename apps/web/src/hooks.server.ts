@@ -6,6 +6,7 @@ import { testLanguage } from "#lib/languages.ts";
 import { baseLocale, cookieName, toLocale } from "#lib/paraglide/runtime.js";
 import { paraglideMiddleware } from "#lib/paraglide/server.js";
 import { describeError } from "#lib/server/errors.ts";
+import { protect } from "#lib/server/headers.ts";
 import { createTrace } from "#lib/server/trace.ts";
 
 /** Answers in the language that the visitor has chosen, or in English. */
@@ -26,7 +27,7 @@ const answer: Handle = ({ event, resolve }) => {
   );
 };
 
-/** Gives each request a trace ID and writes one line about it. */
+/** Gives each request a trace ID, writes one line about it and protects its answer. */
 export const handle: Handle = async (input) => {
   const { locals, request, route } = input.event;
   // Always a new one: a visitor must not choose what is written in the logs.
@@ -36,7 +37,7 @@ export const handle: Handle = async (input) => {
   // Stays when an error passes, because SvelteKit then answers 500 later.
   let status = 500;
   try {
-    const response = await answer(input);
+    const response = protect(await answer(input));
     status = response.status;
     return response;
   } finally {
