@@ -98,6 +98,30 @@ public class OpenApiTests
         static IEnumerable<string?> TextsOf(JsonElement list) => list.EnumerateArray().Select(one => one.GetString());
     }
 
+    [Fact]
+    public void TheConfirmOperationIsDescribed()
+    {
+        var document = ReadDocument();
+        var operation = document.GetProperty("paths").GetProperty("/api/v1/email-confirmations").GetProperty("post");
+
+        Assert.Equal("confirmEmail", operation.GetProperty("operationId").GetString());
+        var answers = operation.GetProperty("responses");
+        Assert.Equal(["204", "400", "429", "500"], answers.EnumerateObject().Select(answer => answer.Name).Order(StringComparer.Ordinal));
+        Assert.Equal(
+            "validation_failed, wrong_password, or one of the link codes",
+            answers.GetProperty("400").GetProperty("description").GetString());
+        Assert.Equal("login_locked or too_many_requests", answers.GetProperty("429").GetProperty("description").GetString());
+        Assert.True(answers.GetProperty("429").GetProperty("headers").TryGetProperty("Retry-After", out _));
+        var request = document.GetProperty("components").GetProperty("schemas").GetProperty("ConfirmEmailRequest");
+        Assert.Equal(["token", "password"], request.GetProperty("required").EnumerateArray().Select(one => one.GetString()));
+        var fields = request.GetProperty("properties");
+        Assert.Equal(100, fields.GetProperty("token").GetProperty("maxLength").GetInt32());
+        // The rules for new passwords do not count here.
+        Assert.Equal(
+            ["type", "maxLength"], fields.GetProperty("password").EnumerateObject().Select(rule => rule.Name).Order(StringComparer.Ordinal).Reverse());
+        Assert.Equal(128, fields.GetProperty("password").GetProperty("maxLength").GetInt32());
+    }
+
     // Only declared answers reach the generated client.
     [Fact]
     public void EveryOperationDeclaresItsErrorAnswers()

@@ -22,6 +22,7 @@ builder.Services.AddApiDocument();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddVisitorAddress();
 builder.Services.AddConnectionLimits();
+builder.Services.AddSingleton<LoginLock>();
 builder.Services.AddEmails();
 builder.Services.AddPasswords();
 builder.Services.AddAccounts();

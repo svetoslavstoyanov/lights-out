@@ -33,10 +33,23 @@ public static class AccountEndpoints
             .WithSummary("Report whether a link still works, without using it")
             .WithDescription("A POST, so that the token is never part of an address.")
             .DescribeAnswers("200", "The state of the link");
+
+        app.MapPost("/email-confirmations", ConfirmEmailAsync)
+            .AllowAnonymous()
+            .LimitEachConnection(limits => limits.Logins)
+            .WithName("confirmEmail")
+            .WithSummary("Confirm an email address with a link and the password")
+            .DescribeAnswers("204", "Confirmed")
+            .AddOpenApiOperationTransformer((operation, _, _) =>
+            {
+                operation.Responses!["400"].Description = "validation_failed, wrong_password, or one of the link codes";
+                operation.Responses["429"].Description = "login_locked or too_many_requests";
+                return Task.CompletedTask;
+            });
     }
 
     /// <summary>Describes the successful answer, and the errors that every request with a body can get.</summary>
-    private static void DescribeAnswers(this RouteHandlerBuilder endpoint, string status, string description) =>
+    private static RouteHandlerBuilder DescribeAnswers(this RouteHandlerBuilder endpoint, string status, string description) =>
         endpoint
             .WithTags("Accounts")
             .Produces<ApiError>(StatusCodes.Status400BadRequest, MediaTypeNames.Application.ProblemJson)
@@ -76,5 +89,17 @@ public static class AccountEndpoints
         var link = await EmailLinks.FindAsync(database, request.Token!, request.Purpose);
         response.Headers.CacheControl = "no-store";
         return TypedResults.Ok(new EmailLinkCheck(links.StateOf(link)));
+    }
+
+    private static async Task<Results<NoContent, ProblemHttpResult>> ConfirmEmailAsync(
+        ConfirmEmailRequest request, EmailConfirmations confirmations, HttpContext http)
+    {
+        if (await confirmations.ConfirmAsync(request, http.Connection.RemoteIpAddress!) is { } error)
+        {
+            return error;
+        }
+
+        http.Response.Headers.CacheControl = "no-store";
+        return TypedResults.NoContent();
     }
 }

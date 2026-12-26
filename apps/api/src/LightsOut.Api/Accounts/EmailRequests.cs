@@ -24,4 +24,16 @@ public sealed class EmailLinkCheckRequest
     public required EmailLinkPurpose Purpose { get; init; }
 }
 
+public sealed class ConfirmEmailRequest
+{
+    [NotEmpty(ErrorMessage = "required")]
+    [MaxLength(100, ErrorMessage = "too_long")]
+    public string? Token { get; init; }
+
+    // One that breaks the other rules for new passwords is only a wrong password.
+    [NotEmpty(ErrorMessage = "required")]
+    [MaxLength(128, ErrorMessage = "too_long")]
+    public string? Password { get; init; }
+}
+
 public sealed record EmailLinkCheck(EmailLinkState State);
