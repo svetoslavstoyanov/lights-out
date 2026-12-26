@@ -8,7 +8,7 @@ using Npgsql;
 
 namespace LightsOut.Api.Tests.Data;
 
-/// <summary>The tables around the accounts: email links, login attempts and security records.</summary>
+/// <summary>The tables around the accounts: reserved names, email links, login attempts and security records.</summary>
 [Trait("Needs", "Docker")]
 public class AccountDataTests(TestDatabase database) : IClassFixture<TestDatabase>
 {
@@ -32,6 +32,23 @@ public class AccountDataTests(TestDatabase database) : IClassFixture<TestDatabas
         var kept = await data.SecurityRecords.AsNoTracking().SingleAsync(one => one.Id == record.Id, Cancel);
         Assert.Null(kept.AccountId);
         Assert.Equal((SecurityRecordType.SignedUp, Now, record.IpAddress), (kept.Type, kept.At, kept.IpAddress));
+    }
+
+    [Fact]
+    public async Task AReservedNameBelongsToOneAccountAndGoesWithIt()
+    {
+        await using var data = database.Open();
+        var first = await SaveAccountAsync(data);
+        var second = await SaveAccountAsync(data);
+        data.ReservedNames.Add(new ReservedName { AccountId = first, NormalizedName = "HELD", ReservedAt = Now });
+        await data.SaveChangesAsync(Cancel);
+
+        data.ReservedNames.Add(new ReservedName { AccountId = second, NormalizedName = "HELD", ReservedAt = Now });
+        var failure = await Assert.ThrowsAsync<DbUpdateException>(() => data.SaveChangesAsync(Cancel));
+        Assert.Equal(PostgresErrorCodes.UniqueViolation, Assert.IsType<PostgresException>(failure.InnerException).SqlState);
+
+        await data.Users.Where(one => one.Id == first).ExecuteDeleteAsync(Cancel);
+        Assert.False(await data.ReservedNames.AnyAsync(one => one.NormalizedName == "HELD", Cancel));
     }
 
     [Fact]

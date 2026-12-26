@@ -152,6 +152,27 @@ namespace LightsOut.Api.Data.Migrations
                     b.ToTable("EmailLinks");
                 });
 
+            modelBuilder.Entity("LightsOut.Api.Accounts.ReservedName", b =>
+                {
+                    b.Property<Guid>("AccountId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("NormalizedName")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<DateTimeOffset>("ReservedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("AccountId");
+
+                    b.HasIndex("NormalizedName")
+                        .IsUnique();
+
+                    b.ToTable("ReservedNames");
+                });
+
             modelBuilder.Entity("LightsOut.Api.Security.LoginAttempts", b =>
                 {
                     b.Property<byte[]>("EmailHash")
@@ -269,6 +290,15 @@ namespace LightsOut.Api.Data.Migrations
                     b.HasOne("LightsOut.Api.Accounts.Account", null)
                         .WithMany()
                         .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("LightsOut.Api.Accounts.ReservedName", b =>
+                {
+                    b.HasOne("LightsOut.Api.Accounts.Account", null)
+                        .WithOne()
+                        .HasForeignKey("LightsOut.Api.Accounts.ReservedName", "AccountId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });

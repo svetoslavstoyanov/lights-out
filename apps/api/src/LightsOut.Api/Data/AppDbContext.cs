@@ -8,6 +8,8 @@ namespace LightsOut.Api.Data;
 /// <summary>The database. Identity calls the accounts <c>Users</c>.</summary>
 public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityUserContext<Account, Guid>(options)
 {
+    public DbSet<ReservedName> ReservedNames => Set<ReservedName>();
+
     public DbSet<EmailLink> EmailLinks => Set<EmailLink>();
 
     public DbSet<LoginAttempts> LoginAttempts => Set<LoginAttempts>();
@@ -28,6 +30,13 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityUser
             account.Property(one => one.PasswordHash).IsRequired();
             // Identity checks this too, but two sign-ups at the same moment would both pass.
             account.HasIndex(one => one.NormalizedEmail).IsUnique();
+        });
+        builder.Entity<ReservedName>(name =>
+        {
+            name.HasKey(one => one.AccountId);
+            name.Property(one => one.NormalizedName).HasMaxLength(20);
+            name.HasIndex(one => one.NormalizedName).IsUnique();
+            name.HasOne<Account>().WithOne().HasForeignKey<ReservedName>(one => one.AccountId).OnDelete(DeleteBehavior.Cascade);
         });
         builder.Entity<EmailLink>(link =>
         {
