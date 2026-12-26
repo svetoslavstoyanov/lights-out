@@ -201,13 +201,13 @@ The design is on the page **Form parts** in the Penpot file `lights-out`. The sa
 
 - **Names and descriptions**: A `label` belongs to each input. `aria-describedby` names the hint, then the errors, and only those that exist. `aria-invalid` is always written, `true` or `false`.
 - **Required**: Each required input has `required`, and the form has `novalidate`, so that the texts come from our messages and not from the browser. "Stay logged in" is a choice and has no `required`. The sentence is left out in forms with one field and in the login form.
-- **Typing**: Inputs take `type`, `name`, `autocomplete` and a first value. They have no `maxlength`, because it would cut a pasted password without a word. Pasting is never blocked.
-- **Show password**: The button is `type="button"`, comes after the input with Tab, and has `aria-pressed`. Its name stays the same, so a screen reader says "Show password, pressed". The input has `spellcheck="false"` and `autocapitalize="none"`. It hides the password again before the form is sent.
+- **Typing**: Inputs take `type`, `name`, `autocomplete` and a first value. They have no `maxlength`, because it would cut a pasted password without a word. Pasting is never blocked. All have `spellcheck="false"` and `autocapitalize="none"`, because they hold names, addresses and passwords.
+- **Show password**: The button is `type="button"`, comes after the input with Tab, and has `aria-pressed`. Its name stays the same, so a screen reader says "Show password, pressed". It hides the password again before the form is sent.
 - **Without JavaScript**: The button is not there, and the input fills the whole border. The component adds the button after it has started, without a change of size. Edge's own button (`::-ms-reveal`) is hidden only while ours is there.
-- **Checkbox**: It is a real `input type="checkbox"`, so it works without JavaScript and Space changes it. The label is clickable 10 px above and below its line, which makes 44 px. Links in it keep their own click and open a new tab, so that what was typed is not lost.
+- **Checkbox**: It is a real `input type="checkbox"`, so it works without JavaScript and Space changes it. The label is clickable 10 px above and below its line, which makes 44 px. Links in it keep their own click and open a new tab, so that what was typed is not lost. They use the look `inline` of the link, which wraps with the words around it.
 - **Sending**: Text inputs are `readonly` and checkboxes have `aria-disabled="true"` and ignore changes. They are not `disabled`, because that takes away the keyboard focus and leaves values out of a form.
 - **After a failed try**: With JavaScript, focus moves to the first wrong field, whose errors are then read. If only the message above the form explains it, focus stays and the layout's status element announces the message. When fields are wrong, the message above the form shows `error_validation_failed` too.
-- **Colours that the visitor forces**: Borders, the check and the focus ring stay visible, because none of them is only a background or a shadow.
+- **Colours that the visitor forces**: Borders, the check and the focus ring stay visible, because none of them is only a background or a shadow. Icons inherit their colour, because the browser does not replace one that is set on the icon itself.
 
 **For the design of the pages (T017)**
 
