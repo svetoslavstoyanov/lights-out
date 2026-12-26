@@ -167,6 +167,50 @@ sequenceDiagram
 
 The designer makes the pages in the Penpot file `lights-out` during each story, with all their states and texts, as in 001. Shared parts come first: text field, password field, checkbox, field error and form message. This plan gets the message tables when the designs are approved.
 
+#### Form parts
+
+The design is on the page **Form parts** in the Penpot file `lights-out`. Each sample is 288 px wide, the room that a form has at 320 px. Only colours differ in dark mode, so there are no dark boards. No new design tokens are needed.
+
+**Not finished**: Penpot stopped answering on 2026-12-26. The text field is drawn and checked. The password field and checkbox are drawn but nobody has looked at them. The boards for field errors and the message may be missing, and the example form at 1280 and 320 px is not drawn, so the spacing of a whole form is not checked yet.
+
+| Message key | English text | Where |
+|---|---|---|
+| `form_all_required` | All fields are required. | Above the first field of a form with several fields to fill in |
+| `form_show_password` | Show password | Name of the button in the password field |
+| `form_password_hint` | Use at least 12 characters. | Hint of a new password |
+| `form_links_new_tab` | The links open in a new tab. | Hint of a checkbox with links |
+
+**Look**
+
+| Part | Look and states |
+|---|---|
+| Field | Label in `text-base`, 600. Optional hint in `text-sm`, `muted-foreground`, 4 px below it. Then 8 px, the input, 8 px and the errors. The hint is above the input, where the lists of browsers and password managers do not cover it. |
+| Input | `card` with a 1 px `input` border, 6 px corners, 12 px of space at the sides, text in `text-base`, at least 44 px high. It fills the width of the form. No placeholder. |
+| Input, focus | The ring of all parts: 2 px of `ring` with a 2 px gap, around the border |
+| Input, error | A 2 px `destructive` border, drawn inwards so that nothing moves, and the field error below. The focus ring goes around it. |
+| Input, sending | `muted` with `muted-foreground` text and a dashed `input` border, like the disabled button |
+| Password field | The same. The input and a button of 44 by 44 px share one border, so icons that a password manager puts into the input do not cover the button. Focus on the input puts the ring around both. Focus on the button puts it 4 px inside the button's edge. |
+| Show password button | `eye` while the password is hidden and `eye-off` while it is shown, 20 px, `foreground` |
+| Checkbox | A box of 24 by 24 px with 4 px corners, `card` and a 1 px `input` border, then 12 px and the label in `text-base`. The box stays beside the first line. On: `primary` with a `check` of 16 px in `primary-foreground`. Focus, error and sending as for the input. A hint and errors stand below the label, in line with it. |
+| Field error | `triangle-alert`, 20 px, then 8 px and the text in `text-sm`, 500, all in `destructive`. Several errors stand below each other with 4 px between them, each with its icon. |
+| Message above a form | The existing message. New is an optional link on its own line, 4 px below the text. |
+| Submit button | The existing main button with its busy state. New is only that it can send a form. |
+
+- A form is one column of at most 448 px (`max-w-md`), with 24 px between its parts. The message is its first part, then the sentence about required fields.
+- Text sizes, spacing and control sizes are in `rem`. Labels, hints and errors wrap, also inside a long word.
+
+**Behaviour**
+
+- **Names and descriptions**: A `label` belongs to each input. `aria-describedby` names the hint, then the errors, and only those that exist. `aria-invalid` is always written, `true` or `false`.
+- **Required**: Each required input has `required`, and the form has `novalidate`, so that the texts come from our messages and not from the browser. "Stay logged in" is a choice and has no `required`. The sentence is left out in forms with one field and in the login form.
+- **Typing**: Inputs take `type`, `name`, `autocomplete` and a first value. They have no `maxlength`, because it would cut a pasted password without a word. Pasting is never blocked.
+- **Show password**: The button is `type="button"`, comes after the input with Tab, and has `aria-pressed`. Its name stays the same, so a screen reader says "Show password, pressed". The input has `spellcheck="false"` and `autocapitalize="none"`. It hides the password again before the form is sent.
+- **Without JavaScript**: The button is not there, and the input fills the whole border. The component adds the button after it has started, without a change of size. Edge's own button (`::-ms-reveal`) is hidden only while ours is there.
+- **Checkbox**: It is a real `input type="checkbox"`, so it works without JavaScript and Space changes it. The label is clickable 10 px above and below its line, which makes 44 px. Links in it keep their own click and open a new tab, so that what was typed is not lost.
+- **Sending**: Text inputs are `readonly` and checkboxes have `aria-disabled="true"` and ignore changes. They are not `disabled`, because that takes away the keyboard focus and leaves values out of a form.
+- **After a failed try**: With JavaScript, focus moves to the first wrong field, whose errors are then read. If only the message above the form explains it, focus stays and the layout's status element announces the message. When fields are wrong, the message above the form shows `error_validation_failed` too.
+- **Colours that the visitor forces**: Borders, the check and the focus ring stay visible, because none of them is only a background or a shadow.
+
 ### Tests
 
 | What | Where |
