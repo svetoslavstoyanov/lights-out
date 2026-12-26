@@ -54,7 +54,8 @@
 | `img-src` | `'self' data:` |
 | `object-src`, `base-uri`, `frame-ancestors` | `'none'` |
 
-- An answer without a policy of SvelteKit, such as its plain error page, gets `default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`.
+- An answer without a policy of SvelteKit, such as its plain error page or a redirect of our own code, gets `default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`.
+- Not covered are files that the Node server sends directly, and the two answers that SvelteKit gives before our code runs. See [research.md](../research.md), section 12.
 - A later feature that needs a device, such as a game controller, allows it in its own plan. The game controller is not blocked now.
 
 ## Emails

@@ -111,12 +111,13 @@ Versions were read from npm, NuGet and GitHub on this date. **To prove** marks a
 
 ## 12. Browser protection
 
-- **Decision**: SvelteKit creates the content security policy with a new random value (nonce) for each page. `hooks.server.ts` adds the other headers to every answer, and a strict policy to answers that have none. The values are in [contracts/web.md](./contracts/web.md).
+- **Decision**: SvelteKit creates the content security policy with a new random value (nonce) for each page. `hooks.server.ts` adds the other headers to every answer that passes through it, and a strict policy to those that have none. The values are in [contracts/web.md](./contracts/web.md).
 - **Details**:
   - **Referrer**: `same-origin`. OWASP suggests `no-referrer` for reset pages, but browsers then send `Origin: null` with a form, and SvelteKit would refuse our own forms. `same-origin` also sends nothing to other websites.
   - **Styles**: Style attributes are allowed, because `app.html` and SvelteKit itself use them. Scripts have no such exception.
   - **The plain error page**: SvelteKit makes it without a policy, so the hook adds one.
   - **Not covered**: Files that the Node server sends directly, such as scripts, fonts and licence texts, do not pass through the hook. They are not pages. The first deployment can add headers to them in its proxy.
+  - **Also not covered**: SvelteKit answers two requests before the hook runs: an address with a slash at the end (an empty redirect) and a form sent from another website (a short plain text with status 403). They are not pages either, and have nothing to run or to click. Redirects of our own code do pass through the hook.
 - **Sources**: [SvelteKit configuration](https://svelte.dev/docs/kit/configuration), [Hooks](https://svelte.dev/docs/kit/hooks), [Referrer-Policy](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Referrer-Policy), [Permissions-Policy](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Permissions-Policy)
 
 ## 13. Common passwords

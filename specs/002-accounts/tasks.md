@@ -59,8 +59,8 @@
 
 > It has no user story in the spec, so its tasks have no story label. It comes before the new pages, so that each of them is built under these rules.
 
-- [ ] T014 [QA] Test FR-019 and SC-007 in `tests/e2e/browser/protection.spec.ts`: every header of `contracts/web.md` on a page, a redirect, an unknown page and an unexpected error; a new nonce for each page; an added script does not run; another website cannot show the login address in a frame; and no page reports blocked content, with a list of pages that later stories extend
-- [ ] T015 [DEV] Set the content security policy in `apps/web/vite.config.ts`, and add the other headers in `apps/web/src/lib/server/headers.ts` and `apps/web/src/hooks.server.ts`; unit tests cover SvelteKit's plain error page and `Strict-Transport-Security` with and without HTTPS
+- [X] T014 [QA] Test FR-019 and SC-007 in `tests/e2e/browser/protection.spec.ts`: every header of `contracts/web.md` on a page, an unknown page and an unexpected error; a new nonce for each page; an added script does not run; another website cannot show the login address in a frame; and no page reports blocked content, with a list of pages that later stories extend
+- [ ] T015 [DEV] Set the content security policy in `apps/web/vite.config.ts`, and add the other headers in `apps/web/src/lib/server/headers.ts` and `apps/web/src/hooks.server.ts`; unit tests cover SvelteKit's plain error page, a redirect and `Strict-Transport-Security` with and without HTTPS
 - [ ] T016 [QA] Run all tests except the slow `verify:tooling`, open every page in the browser with the console visible, and turn each problem into a failing test in `tests/e2e/browser/protection.spec.ts`
 
 **Checkpoint**: All existing pages work with the protection on
@@ -84,7 +84,7 @@
 - [ ] T018 [QA] [P] [US1] Test `signUp` against `contracts/openapi.yaml` and `contracts/errors.md` in `API acceptance/SignUpTests.cs`: US1-AS1, AS3, AS5 and AS6, each field code, addresses in other upper and lower case, two people who take one name at the same moment, the stored terms versions, an email server that does not answer, and the same whole answer for a new, an unconfirmed and a confirmed address (SC-004)
 - [ ] T019 [QA] [P] [US1] Test `confirmEmail`, `requestConfirmationEmail` and `checkEmailLink` in `API acceptance/ConfirmEmailTests.cs`: US1-AS2, AS4 and AS7, a link that is used, replaced, expired after 24 hours or unknown, checking a link that does not use it, the lock after 5 wrong passwords, an older link that keeps working when the newer email cannot be sent, deletion 7 days after the latest sign-up, and the same whole answer to a request for a new link for known and unknown addresses (SC-004)
 - [ ] T021 [QA] [US1] Test US1-AS1 to AS7 in `tests/e2e/browser/us1-sign-up.spec.ts` with the texts of the Penpot design: with and without JavaScript, the email with product name, domain and support address, and `/terms` and `/privacy` without an account; change the tests of the base page in `tests/e2e/browser/us6-base-page.spec.ts` for the new links
-- [ ] T022 [QA] [US1] Test SC-005 and FR-017 for the pages of this story in `tests/e2e/browser/us1-accessibility.spec.ts`: axe, only the keyboard, focus and announcement after an error, 320 px, and every text and email in `en-XA`; add the pages to the list in `tests/e2e/browser/protection.spec.ts`
+- [ ] T022 [QA] [US1] Test SC-005 and FR-017 for the pages of this story in `tests/e2e/browser/us1-accessibility.spec.ts`: axe, only the keyboard, focus and announcement after an error, 320 px, and every text and email in `en-XA`; add the pages to the list in `tests/e2e/browser/protection.spec.ts`, and test there the headers of the redirect after signing up
 
 ### Build for User Story 1
 
