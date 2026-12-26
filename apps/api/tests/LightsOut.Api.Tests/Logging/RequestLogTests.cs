@@ -1,4 +1,6 @@
+using System.Net;
 using System.Net.Http.Headers;
+using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
 using LightsOut.Api.Logging;
@@ -122,5 +124,26 @@ public class RequestLogTests
             () => client.SendAsync(Request(HttpMethod.Get, "/fails"), Cancel));
 
         Assert.Contains(logs.Lines, line => line.Contains("[route, /fails] [status, 500]", StringComparison.Ordinal));
+    }
+
+    /// <summary>Reading a link fails here, because no database answers. Entity Framework logs that too.</summary>
+    [Fact]
+    public async Task AFailedQueryIsLoggedOnceAndWithoutTheServerOfTheDatabase()
+    {
+        await using var api = new TestApi();
+        using var client = api.CreateClient();
+        var token = new string('a', 43);
+
+        using var request = Request(
+            HttpMethod.Post,
+            "/api/v1/email-link-checks",
+            JsonContent.Create(new { token, purpose = "confirmEmail" }));
+        using var response = await client.SendAsync(request, Cancel);
+
+        Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
+        var failure = Assert.Single(api.Logs.Lines, line => line.StartsWith("Error ", StringComparison.Ordinal));
+        Assert.Contains($"Unexpected failure, trace ID {TraceId}: ", failure, StringComparison.Ordinal);
+        Assert.Contains("NpgsqlException", failure, StringComparison.Ordinal);
+        Assert.All(api.Logs.Lines, line => Assert.DoesNotContain("127.0.0.1", line, StringComparison.Ordinal));
     }
 }
