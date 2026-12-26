@@ -55,6 +55,15 @@ public class EmailTextsTests
         Assert.Equal("Welcome to Test Product", texts.Write(Example, "xx", Link).Subject);
     }
 
+    [Theory]
+    [InlineData("en", "en")]
+    // Also a language that has no text of an email yet.
+    [InlineData("de", "de")]
+    [InlineData("xx", "en")]
+    [InlineData("DE", "en")]
+    public void ALanguageWithoutAMessageFileBecomesEnglish(string language, string expected) =>
+        Assert.Equal(expected, Texts(("en", English()), ("de", "{}")).KnownLanguage(language));
+
     [Fact]
     public void AValueThatLooksLikeAPlaceholderAddsNothing()
     {

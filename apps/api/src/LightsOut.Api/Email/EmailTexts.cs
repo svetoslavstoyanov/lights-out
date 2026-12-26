@@ -16,6 +16,7 @@ public sealed partial class EmailTexts
     private const string FilePrefix = "messages/";
 
     private readonly Dictionary<string, string> _common;
+    private readonly HashSet<string> _languages;
     // By language and key.
     private readonly Dictionary<(string Language, string Key), string> _texts = [];
 
@@ -30,6 +31,7 @@ public sealed partial class EmailTexts
             ["productDomain"] = settings.ProductDomain,
             ["supportEmail"] = settings.SupportEmail,
         };
+        _languages = [.. files.Keys];
         var allowed = new Dictionary<string, string[]> { [Footer] = [] };
         foreach (var kind in kinds)
         {
@@ -73,6 +75,9 @@ public sealed partial class EmailTexts
                     return reader.ReadToEnd();
                 });
     }
+
+    /// <summary>This language if it has a message file, otherwise English.</summary>
+    public string KnownLanguage(string language) => _languages.Contains(language) ? language : English;
 
     /// <summary>The email in this language. English fills in what the language does not have.</summary>
     public (string Subject, string Text) Write(
