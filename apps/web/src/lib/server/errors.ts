@@ -1,3 +1,5 @@
+import type { RequestError } from "@lights-out/api-client";
+
 /** What the log says about one error. */
 interface ErrorDescription {
   name: string;
@@ -25,4 +27,12 @@ export function describeError(thrown: unknown): ErrorDescription[] {
     current = current.cause;
   }
   return errors.length > 0 ? errors : [{ name: typeof thrown, stack: [] }];
+}
+
+/**
+ * Writes one line about a request to the API that failed. A visitor is not told why. The status of
+ * the API and the kind of error are safe to log.
+ */
+export function logApiError(traceId: string, error: RequestError, reason: unknown): void {
+  console.log(JSON.stringify({ traceId, apiStatus: error.status, errors: describeError(reason) }));
 }

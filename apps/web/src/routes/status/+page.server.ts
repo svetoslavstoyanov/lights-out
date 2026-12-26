@@ -4,7 +4,7 @@ import type { PartState } from "@lights-out/ui/status";
 import { formatDateTime } from "#lib/dates.ts";
 import { getLocale } from "#lib/paraglide/runtime.js";
 import { createRequestClient } from "#lib/server/api.ts";
-import { describeError } from "#lib/server/errors.ts";
+import { logApiError } from "#lib/server/errors.ts";
 import type { PageServerLoadEvent } from "./$types";
 
 /** The three states in specs/001-project-setup/data-model.md, with what each says about the parts. */
@@ -25,11 +25,7 @@ export async function load(event: PageServerLoadEvent): Promise<StatusPage> {
   const { data: report, error, reason } = await toResult(getStatus({ client }));
 
   if (error) {
-    // The visitor is not told why. The status of the API and the kind of error are safe to log.
-    const { traceId } = event.locals;
-    console.log(
-      JSON.stringify({ traceId, apiStatus: error.status, errors: describeError(reason) }),
-    );
+    logApiError(event.locals.traceId, error, reason);
     return {
       state: "serviceUnavailable",
       api: "unavailable",
