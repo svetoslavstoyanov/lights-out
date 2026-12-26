@@ -43,6 +43,24 @@ export default defineConfig({
           filename.split(/[/\\]/).includes("node_modules") ? undefined : true,
       },
       adapter: adapter(),
+      // Agreed in specs/002-accounts/contracts/web.md. SvelteKit adds a new nonce for each page to
+      // `script-src`. The other headers are in src/lib/server/headers.ts.
+      csp: {
+        directives: {
+          "default-src": ["self"],
+          "connect-src": ["self"],
+          "font-src": ["self"],
+          "form-action": ["self"],
+          "script-src": ["self"],
+          "style-src": ["self"],
+          // app.html and SvelteKit itself use style attributes.
+          "style-src-attr": ["unsafe-inline"],
+          "img-src": ["self", "data:"],
+          "object-src": ["none"],
+          "base-uri": ["none"],
+          "frame-ancestors": ["none"],
+        },
+      },
       // Tests write generated files without settings. A running dev server would load those.
       outDir: process.env.VITEST ? ".svelte-kit/test" : ".svelte-kit",
     }),
