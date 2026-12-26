@@ -24,7 +24,12 @@ public sealed class CleanupService(IDbContextFactory<AppDbContext> databases, Ti
             DELETE FROM "Accounts" WHERE NOT "EmailConfirmed" AND "SignedUpAt" <= {lastWeek}
             """, cancel);
 
-        await database.EmailLinks.Where(link => link.ExpiresAt <= lastWeek).ExecuteDeleteAsync(cancel);
+        // Leaves links that someone changes right now for the next run. A sign-up changes several links
+        // too, and in another order the two would wait for each other.
+        await database.Database.ExecuteSqlAsync($"""
+            DELETE FROM "EmailLinks" WHERE "Id" IN
+                (SELECT "Id" FROM "EmailLinks" WHERE "ExpiresAt" <= {lastWeek} FOR UPDATE SKIP LOCKED)
+            """, cancel);
 
         var firstAttempt = now - LoginLock.Period;
         await database.LoginAttempts
