@@ -212,13 +212,13 @@ The design is on the page **Form parts** in the Penpot file `lights-out`. The sa
 
 #### Pages of user story 1
 
-The page **Sign up** in the Penpot file `lights-out` shows `/sign-up` (empty, with wrong details, after an answer of the server, over the limit and while sending) and `/sign-up/sent`, in light mode at 1280 and 320 px. They include the new header and footer. The other pages are not drawn yet. They use the same parts, and "Layout of the pages" below describes them. Only colours differ in dark mode.
+The design is on three pages of the Penpot file `lights-out`, in light mode at 1280 and 320 px. Only colours differ in dark mode. A state that changes little is drawn at one size, and then often without the header and footer.
 
-Where a drawing and this plan differ, this plan is right. Three things differ:
-
-- In the drawing, the two links in the checkbox are black. They are `primary`, as in "Form parts".
-- One drawing shows a taken display name together with changed terms, to show both looks. The API sends `taken` alone.
-- In the drawing, `no_email_wrong_address` does not have its last sentence yet.
+| Penpot page | Shows |
+|---|---|
+| **Sign up** | `/sign-up`: empty, with wrong details, with a taken name, after the terms changed, over the limit and while sending. `/sign-up/sent`. |
+| **Confirm email** | `/confirm-email`: the form, a wrong password, the lock and each link that fails. `/confirm-email/new`: the form, and after sending. `/log-in` after confirming. |
+| **Terms and privacy** | `/terms` with example sections, also for `/privacy` |
 
 `{title}` is the `h1` of the page. A text in *italics* is an example value.
 
@@ -320,7 +320,7 @@ After sending, the form stays with the address in it, so that a mistake can be s
 | `log_in_title` | Log in | `h1` |
 | `log_in_confirmed` | Your email address is confirmed. You can now log in. | Message, kind `success`, first part of the form, with `?done=confirmed`, and announced |
 
-The form of this page comes with T033. The human decided on 2026-12-26 that every failed login gives one message, which also names an address that is not confirmed yet. T033 changes `error_invalid_credentials` for it and removes `error_email_not_confirmed`.
+The form of this page comes with T033. The human decided on 2026-12-26 that every failed login gives one message, which also names an address that is not confirmed yet. T033 changes `error_invalid_credentials` for it. T052 removed `error_email_not_confirmed`.
 
 **`/terms` and `/privacy`**
 
