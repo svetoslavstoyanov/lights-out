@@ -14,7 +14,17 @@ public sealed class EmailLimits(IOptions<ApiSettings> settings, TimeProvider tim
     public Limit Resets { get; } =
         new(settings.Value.LimitResetEmailsPerAddress, TimeSpan.FromHours(1), time, recorder);
 
-    /// <summary>All others.</summary>
-    public Limit Others { get; } =
+    /// <summary>
+    /// Emails after a sign-up. Every sign-up counts here, also one for a confirmed account, so it must
+    /// not share its places with <see cref="NewLinks"/>.
+    /// </summary>
+    public Limit SignUps { get; } =
+        new(settings.Value.LimitOtherEmailsPerAddress, TimeSpan.FromHours(1), time, recorder);
+
+    /// <summary>
+    /// Emails after a request for a new confirmation link. Only unconfirmed accounts get one, so this
+    /// limit differs between addresses and must not change what a sign-up does.
+    /// </summary>
+    public Limit NewLinks { get; } =
         new(settings.Value.LimitOtherEmailsPerAddress, TimeSpan.FromHours(1), time, recorder);
 }

@@ -46,7 +46,10 @@ public sealed class ApiSettings
     [ConfigurationKeyName("LIMIT_RESET_EMAILS_PER_ADDRESS"), Display(Name = "LIMIT_RESET_EMAILS_PER_ADDRESS"), Range(1, int.MaxValue)]
     public int LimitResetEmailsPerAddress { get; init; } = 3;
 
-    /// <summary>All other emails to one address in one hour, without the notice of a changed password.</summary>
+    /// <summary>
+    /// Emails to one address in one hour after sign-ups, and the same number again after requests for a
+    /// new confirmation link.
+    /// </summary>
     [ConfigurationKeyName("LIMIT_OTHER_EMAILS_PER_ADDRESS"), Display(Name = "LIMIT_OTHER_EMAILS_PER_ADDRESS"), Range(1, int.MaxValue)]
     public int LimitOtherEmailsPerAddress { get; init; } = 3;
 

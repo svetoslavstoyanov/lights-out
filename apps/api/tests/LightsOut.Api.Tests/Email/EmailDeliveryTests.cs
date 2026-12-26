@@ -74,7 +74,7 @@ public sealed class EmailDeliveryTests(TestDatabase database, EmailDeliveryTests
         await using var api = new TestApi(database.Port);
         await using var app = Start(api);
 
-        Add(app.Services, account.NormalizedEmail!, "192.0.2.1", limits => limits.Others);
+        Add(app.Services, account.NormalizedEmail!, "192.0.2.1", limits => limits.NewLinks);
         await app.DisposeAsync();
 
         var email = Assert.Single(await mailpit.ToAsync(account.Email!));
@@ -92,19 +92,20 @@ public sealed class EmailDeliveryTests(TestDatabase database, EmailDeliveryTests
         await using var api = new TestApi(database.Port);
         await using var app = Start(api);
 
-        Add(app.Services, "UNKNOWN@EXAMPLE.COM", "192.0.2.1", limits => limits.Others);
+        Add(app.Services, "UNKNOWN@EXAMPLE.COM", "192.0.2.1", limits => limits.NewLinks);
         for (var visitor = 1; visitor <= 4; visitor++)
         {
-            Add(app.Services, address, $"192.0.2.{visitor}", limits => limits.Others);
+            Add(app.Services, address, $"192.0.2.{visitor}", limits => limits.NewLinks);
         }
 
-        // The other limit still has places.
+        // The other limits still have places.
         Add(app.Services, address, "192.0.2.5", limits => limits.Resets);
+        Add(app.Services, address, "192.0.2.5", limits => limits.SignUps);
         // The request already took a place, so the job needs none.
-        Add(app.Services, address, "192.0.2.6", limits => limits.Others, hasPlace: true);
+        Add(app.Services, address, "192.0.2.6", limits => limits.NewLinks, hasPlace: true);
         await app.DisposeAsync();
 
-        Assert.Equal(4, (await mailpit.ToAsync(account.Email!)).Count);
+        Assert.Equal(5, (await mailpit.ToAsync(account.Email!)).Count);
         var record = Assert.Single(await RecordsOfAsync(account));
         Assert.Equal((SecurityRecordType.LimitReached, IPAddress.Parse("192.0.2.3")), (record.Type, record.IpAddress));
     }
@@ -118,8 +119,8 @@ public sealed class EmailDeliveryTests(TestDatabase database, EmailDeliveryTests
         await using var app = Start(api, $"smtp://127.0.0.1:{server.Port}");
 
         // A stop does not wait between the tries.
-        Add(app.Services, account.NormalizedEmail!, "192.0.2.1", limits => limits.Others);
-        var limit = app.Services.GetRequiredService<EmailLimits>().Others;
+        Add(app.Services, account.NormalizedEmail!, "192.0.2.1", limits => limits.NewLinks);
+        var limit = app.Services.GetRequiredService<EmailLimits>().NewLinks;
         await app.DisposeAsync();
 
         Assert.Equal(3, server.Tries.Count);
