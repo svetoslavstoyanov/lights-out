@@ -36,6 +36,28 @@ async function open(page: Page, url: string): Promise<void> {
   await page.evaluate(() => document.fonts.ready);
 }
 
+/**
+ * Turns off transitions and animations: a colour halfway through one is neither the old nor the
+ * new one. The page's policy blocks an added style element, and stays in force: a style sheet made
+ * by a script is no inline style.
+ */
+async function stopMotion(page: Page): Promise<void> {
+  const moving = await page.evaluate(() => {
+    const sheet = new CSSStyleSheet();
+    sheet.replaceSync(
+      "*, *::before, *::after { transition: none !important; animation: none !important }",
+    );
+    document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+    return [...document.querySelectorAll("*")].flatMap((element) =>
+      ["", "::before", "::after"]
+        .map((pseudo) => getComputedStyle(element, pseudo || null))
+        .filter((style) => style.transitionProperty !== "none" || style.animationName !== "none")
+        .map(() => element.localName),
+    );
+  });
+  expect(moving, "elements that may still change their colour slowly").toEqual([]);
+}
+
 interface Painted {
   /** Page, mode, state, element and property. */
   key: string;
@@ -151,11 +173,7 @@ async function lookAtEveryPage(page: Page, url: string) {
     await page.emulateMedia({ colorScheme: mode, reducedMotion: "reduce" });
     for (const path of agreed.pages) {
       await open(page, `${url}${path}`);
-      // A colour halfway through a transition is neither the old nor the new one.
-      await page.addStyleTag({
-        content:
-          "*, *::before, *::after { transition: none !important; animation: none !important }",
-      });
+      await stopMotion(page);
       const session = await devtools(page);
       const nodes = await matchingNodes(session, interactive);
       const states = { rest: [], hover: ["hover"], focus: ["focus", "focus-visible"] };
