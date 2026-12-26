@@ -436,6 +436,7 @@ All are added to `docs/licences.md` before use.
 
 | Risk | Answer |
 |---|---|
+| Within an hour after somebody signed up with an address, a stranger can notice it: of three sign-ups with this address, the third is over the limit and reserves no name | **Open since 2026-12-26**, for a person to decide before T032. It shows only a sign-up of the last hour, and the owner gets an email for each try within the limit. |
 | A player who has not confirmed the address does not learn this for certain at login | Accepted on 2026-12-26: the message names it as a possible reason and links to a new confirmation email. An exact message would show strangers whether an address has an account. |
 | A stranger can lock a player's login and ask for 3 reset emails an hour in their name, so that the player's own request sends nothing | Accepted. Those reset emails arrive in the player's inbox, and the newest link works for an hour. Sign-ups cannot use up reset emails, because these have their own limit. |
 | Signing up with a taken display name and someone else's **unconfirmed** address succeeds if both belong together. It confirms a guess of both. | Accepted on 2026-12-25 as the exception in FR-011: it needs both values and works for at most 7 days. Without it, a player could not sign up again with the same name. |
