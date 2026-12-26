@@ -18,7 +18,7 @@ public sealed class LoginLock(IDbContextFactory<AppDbContext> databases, Securit
     private const int Allowed = 5;
 
     /// <summary>How long an attempt counts, and how long the lock takes.</summary>
-    private static readonly TimeSpan Period = TimeSpan.FromMinutes(15);
+    internal static readonly TimeSpan Period = TimeSpan.FromMinutes(15);
 
     /// <summary>
     /// Counts an attempt before its password is checked, so that many at the same moment cannot pass
