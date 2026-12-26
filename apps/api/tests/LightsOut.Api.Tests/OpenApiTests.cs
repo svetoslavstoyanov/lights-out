@@ -64,6 +64,40 @@ public class OpenApiTests
         int LimitOf(string field, string name) => fields.GetProperty(field).GetProperty(name).GetInt32();
     }
 
+    [Fact]
+    public void TheOperationsOfEmailLinksAreDescribed()
+    {
+        var document = ReadDocument();
+        var paths = document.GetProperty("paths");
+        var ask = paths.GetProperty("/api/v1/confirmation-emails").GetProperty("post");
+        var check = paths.GetProperty("/api/v1/email-link-checks").GetProperty("post");
+
+        Assert.Equal(
+            ("requestConfirmationEmail", "checkEmailLink"),
+            (ask.GetProperty("operationId").GetString(), check.GetProperty("operationId").GetString()));
+        Assert.Equal(["202", "400", "429", "500"], CodesOf(ask));
+        Assert.Equal(["200", "400", "500"], CodesOf(check));
+        var schemas = document.GetProperty("components").GetProperty("schemas");
+        var email = schemas.GetProperty("EmailRequest").GetProperty("properties").GetProperty("email");
+        Assert.Equal(
+            ("string", "email", 254),
+            (email.GetProperty("type").ToString(), email.GetProperty("format").GetString(), email.GetProperty("maxLength").GetInt32()));
+        var request = schemas.GetProperty("EmailLinkCheckRequest");
+        Assert.Equal(["token", "purpose"], TextsOf(request.GetProperty("required")));
+        Assert.Equal(100, request.GetProperty("properties").GetProperty("token").GetProperty("maxLength").GetInt32());
+        // Not "or null", which the generated client would allow.
+        Assert.Equal(
+            "#/components/schemas/EmailLinkPurpose",
+            request.GetProperty("properties").GetProperty("purpose").GetProperty("$ref").GetString());
+        Assert.Equal(["confirmEmail", "resetPassword"], TextsOf(schemas.GetProperty("EmailLinkPurpose").GetProperty("enum")));
+        Assert.Equal(
+            ["valid", "used", "replaced", "expired", "unknown"], TextsOf(schemas.GetProperty("EmailLinkState").GetProperty("enum")));
+
+        static IEnumerable<string> CodesOf(JsonElement operation) =>
+            operation.GetProperty("responses").EnumerateObject().Select(answer => answer.Name).Order(StringComparer.Ordinal);
+        static IEnumerable<string?> TextsOf(JsonElement list) => list.EnumerateArray().Select(one => one.GetString());
+    }
+
     // Only declared answers reach the generated client.
     [Fact]
     public void EveryOperationDeclaresItsErrorAnswers()

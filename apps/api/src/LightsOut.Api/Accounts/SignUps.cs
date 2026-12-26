@@ -21,6 +21,7 @@ public sealed class SignUps(
     ILookupNormalizer normalizer,
     EmailLimits limits,
     EmailTexts texts,
+    AccountEmails emails,
     SecurityRecorder recorder,
     TimeProvider time)
 {
@@ -68,7 +69,7 @@ public sealed class SignUps(
         }
 
         await transaction.CommitAsync();
-        // T024 adds the job of the email here. The place in the limit is already taken.
+        emails.AddSignedUp(email, account is { EmailConfirmed: true }, visitor);
         return true;
     }
 

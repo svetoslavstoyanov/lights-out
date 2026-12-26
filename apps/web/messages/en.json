@@ -81,5 +81,9 @@
   "form_show_password": "Show password",
   "form_password_hint": "Use at least 12 characters.",
   "form_links_new_tab": "The links open in a new tab.",
+  "email_confirm_subject": "Confirm your email address",
+  "email_confirm_text": "Someone signed up for {productName} with this email address and the display name {displayName}.\n\nIf this was you, open this link and enter the password that you chose:\n\n{link}\n\nThe link works for 24 hours. If you got several of these emails, only the link in the newest one works.\n\nIf this was not you, please ignore this email. An account that is not confirmed cannot be used, and we delete it after 7 days.",
+  "email_account_exists_subject": "You already have an account",
+  "email_account_exists_text": "Someone tried to sign up for {productName} with this email address. You already have an account with it, and we did not change your account.\n\nIf this was you, log in here:\n\n{logInLink}\n\nIf you forgot your password, set a new one here:\n\n{resetLink}\n\nIf this was not you, you do not need to do anything. The other person has no access to your account, and we did not tell them that it exists.",
   "email_footer": "{productName}\n{productDomain}\nQuestions or problems? {supportEmail}"
 }

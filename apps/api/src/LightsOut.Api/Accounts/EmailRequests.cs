@@ -1,0 +1,27 @@
+using System.ComponentModel.DataAnnotations;
+
+namespace LightsOut.Api.Accounts;
+
+// A field that can be null is "required" when it is missing. After the check, it is not null.
+
+/// <summary>Asks for an email to this address.</summary>
+public sealed class EmailRequest
+{
+    // The same rules as in SignUpRequest.
+    [NotEmpty(ErrorMessage = "required")]
+    [MaxLength(254, ErrorMessage = "too_long")]
+    [EmailFormat]
+    public string? Email { get; init => field = value?.Trim(' ').Normalize(); }
+}
+
+public sealed class EmailLinkCheckRequest
+{
+    [NotEmpty(ErrorMessage = "required")]
+    [MaxLength(100, ErrorMessage = "too_long")]
+    public string? Token { get; init; }
+
+    // The page chooses it and not the visitor, so a missing one is a bad request like an unknown one.
+    public required EmailLinkPurpose Purpose { get; init; }
+}
+
+public sealed record EmailLinkCheck(EmailLinkState State);

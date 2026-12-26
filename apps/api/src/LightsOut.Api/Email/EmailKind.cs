@@ -8,6 +8,12 @@ namespace LightsOut.Api.Email;
 /// <param name="Values">What its texts may show, besides <c>productName</c>, <c>productDomain</c> and <c>supportEmail</c>.</param>
 public sealed record EmailKind(string Name, params string[] Values)
 {
+    /// <summary>"Confirm your email address", after a sign-up or a request for a new link.</summary>
+    public static EmailKind Confirm { get; } = new("confirm", "displayName", "link");
+
+    /// <summary>"You already have an account", after a sign-up with the address of a confirmed account.</summary>
+    public static EmailKind AccountExists { get; } = new("account_exists", "logInLink", "resetLink");
+
     /// <summary>Every email. A new one is added here, so that its texts are checked in all languages.</summary>
-    public static IReadOnlyList<EmailKind> All { get; } = [];
+    public static IReadOnlyList<EmailKind> All { get; } = [Confirm, AccountExists];
 }
