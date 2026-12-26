@@ -169,9 +169,7 @@ The designer makes the pages in the Penpot file `lights-out` during each story, 
 
 #### Form parts
 
-The design is on the page **Form parts** in the Penpot file `lights-out`. Each sample is 288 px wide, the room that a form has at 320 px. Only colours differ in dark mode, so there are no dark boards. No new design tokens are needed.
-
-**Not finished**: Penpot stopped answering on 2026-12-26. The text field is drawn and checked. The password field and checkbox are drawn but nobody has looked at them. The boards for field errors and the message may be missing, and the example form at 1280 and 320 px is not drawn, so the spacing of a whole form is not checked yet.
+The design is on the page **Form parts** in the Penpot file `lights-out`. The samples are 288 px wide, the room that a form has at 320 px, except three wider messages. An example form shows the parts together, with errors at 1280 and 320 px, and while sending at 320 px with text that is about 40% longer. Only colours differ in dark mode, so there are no dark boards. No new design tokens are needed.
 
 | Message key | English text | Where |
 |---|---|---|
@@ -191,12 +189,12 @@ The design is on the page **Form parts** in the Penpot file `lights-out`. Each s
 | Input, sending | `muted` with `muted-foreground` text and a dashed `input` border, like the disabled button |
 | Password field | The same. The input and a button of 44 by 44 px share one border, so icons that a password manager puts into the input do not cover the button. Focus on the input puts the ring around both. Focus on the button puts it 4 px inside the button's edge. |
 | Show password button | `eye` while the password is hidden and `eye-off` while it is shown, 20 px, `foreground` |
-| Checkbox | A box of 24 by 24 px with 4 px corners, `card` and a 1 px `input` border, then 12 px and the label in `text-base`. The box stays beside the first line. On: `primary` with a `check` of 16 px in `primary-foreground`. Focus, error and sending as for the input. A hint and errors stand below the label, in line with it. |
+| Checkbox | A box of 24 by 24 px with 4 px corners, `card` and a 1 px `input` border, then 12 px and the label in `text-base`. The box stays beside the first line. On: `primary` with a `check` of 20 px in `primary-foreground`. Focus, error and sending as for the input. A hint and errors stand below the label, in line with it. |
 | Field error | `triangle-alert`, 20 px, then 8 px and the text in `text-sm`, 500, all in `destructive`. Several errors stand below each other with 4 px between them, each with its icon. |
 | Message above a form | The existing message. New is an optional link on its own line, 4 px below the text. |
 | Submit button | The existing main button with its busy state. New is only that it can send a form. |
 
-- A form is one column of at most 448 px (`max-w-md`), with 24 px between its parts. The message is its first part, then the sentence about required fields.
+- A form is one centred column of at most 448 px (`max-w-md`), and the title of the page starts at the same left edge. There are 24 px between the parts of the form. The message is its first part, then the sentence about required fields in `text-base`, `muted-foreground`.
 - Text sizes, spacing and control sizes are in `rem`. Labels, hints and errors wrap, also inside a long word.
 
 **Behaviour**
@@ -210,6 +208,11 @@ The design is on the page **Form parts** in the Penpot file `lights-out`. Each s
 - **Sending**: Text inputs are `readonly` and checkboxes have `aria-disabled="true"` and ignore changes. They are not `disabled`, because that takes away the keyboard focus and leaves values out of a form.
 - **After a failed try**: With JavaScript, focus moves to the first wrong field, whose errors are then read. If only the message above the form explains it, focus stays and the layout's status element announces the message. When fields are wrong, the message above the form shows `error_validation_failed` too.
 - **Colours that the visitor forces**: Borders, the check and the focus ring stay visible, because none of them is only a background or a shadow.
+
+**For the design of the pages (T017)**
+
+- `error_field_required` ("Please fill this in.") does not fit terms that are not accepted. The drawing says "Please accept this to continue.", which has no message key yet.
+- Without JavaScript, nothing announces that a form failed. A browser title that starts with "Error:" could say it.
 
 ### Tests
 
