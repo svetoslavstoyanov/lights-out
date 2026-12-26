@@ -210,10 +210,201 @@ The design is on the page **Form parts** in the Penpot file `lights-out`. The sa
 - **After a failed try**: With JavaScript, focus moves to the first wrong field, whose errors are then read. If only the message above the form explains it, focus stays and the layout's status element announces the message. When fields are wrong, the message above the form shows `error_validation_failed` too.
 - **Colours that the visitor forces**: Borders, the check and the focus ring stay visible, because none of them is only a background or a shadow. Icons inherit their colour, because the browser does not replace one that is set on the icon itself.
 
-**For the design of the pages (T017)**
+#### Pages of user story 1
 
-- `error_field_required` ("Please fill this in.") does not fit terms that are not accepted. The drawing says "Please accept this to continue.", which has no message key yet.
-- Without JavaScript, nothing announces that a form failed. A browser title that starts with "Error:" could say it.
+The page **Sign up** in the Penpot file `lights-out` shows `/sign-up` (empty, with wrong details, after an answer of the server, over the limit and while sending) and `/sign-up/sent`, in light mode at 1280 and 320 px. They include the new header and footer. The other pages are not drawn yet. They use the same parts, and "Layout of the pages" below describes them. Only colours differ in dark mode.
+
+Where a drawing and this plan differ, this plan is right. Three things differ:
+
+- In the drawing, the two links in the checkbox are black. They are `primary`, as in "Form parts".
+- One drawing shows a taken display name together with changed terms, to show both looks. The API sends `taken` alone.
+- In the drawing, `no_email_wrong_address` does not have its last sentence yet.
+
+`{title}` is the `h1` of the page. A text in *italics* is an example value.
+
+**Titles, layout and shared texts**
+
+| Message key | English text | Where |
+|---|---|---|
+| `layout_page_title` | {title} - {productName} | Browser title of every page below |
+| `layout_page_title_error` | Error: {title} - {productName} | Browser title after a failed try, see "Behaviour of the pages" |
+| `layout_account` | Account | Header, link to `/account` |
+| `layout_terms` | Terms of use | Footer, link to `/terms` |
+| `layout_privacy` | Privacy policy | Footer, link to `/privacy` |
+| `form_email` | Email address | Label |
+| `form_password` | Password | Label |
+| `form_password_again` | Please enter your password again. | Error of the password in `/sign-up`, when the server refused the form for another reason |
+| `check_email_title` | Check your email | `h1` of `/sign-up/sent`, and the `{title}` of the browser title of `/confirm-email/new` after sending |
+| `sign_up_again` | Sign up again | Link to `/sign-up` |
+| `confirm_email_ask_new` | Ask for a new link | Link to `/confirm-email/new` |
+
+**`/sign-up`**
+
+| Message key | English text | Where |
+|---|---|---|
+| `sign_up_title` | Sign up | `h1` |
+| `form_all_required` | All fields are required. | Above the first field |
+| `sign_up_email_hint` | We will send you a link to confirm it. | Hint of the email address |
+| `form_password_hint` | Use at least 12 characters. | Hint of the password |
+| `sign_up_display_name` | Display name | Label |
+| `sign_up_display_name_hint` | 3 to 20 characters: letters a-z, digits, - and _. | Hint |
+| `sign_up_age` | I am at least 16 years old. | Checkbox |
+| `sign_up_accept` | I accept the {#terms}terms of use{/terms} and the {#privacy}privacy policy{/privacy}. | Checkbox. The two marked parts are links to `/terms` and `/privacy` in a new tab. |
+| `form_links_new_tab` | The links open in a new tab. | Hint of that checkbox |
+| `sign_up_submit` | Sign up | Button |
+| `sign_up_busy` | Signing up… | Busy button, and announced |
+| `sign_up_have_account` | Do you already have an account? | Below the button |
+| `log_in_link` | Log in | Link to `/log-in` after it |
+
+**`/sign-up/sent`**
+
+| Message key | English text | Where |
+|---|---|---|
+| `check_email_title` | Check your email | `h1` |
+| `sign_up_sent_text` | We are sending an email to the address that you entered. It tells you what to do next. | Paragraph |
+| `sign_up_sent_password` | To confirm your email address, you will also need the password that you just chose. | Paragraph |
+| `no_email_title` | No email after a few minutes? | `h2` above a list |
+| `no_email_spam` | Look in your spam folder too. | First item |
+| `no_email_wrong_address` | Was there a mistake in the address? Then sign up again with the right one. You will need another display name. | Second item, with the link `sign_up_again` |
+| `no_email_ask_new` | Is the address right? Then ask for a new link. | Third item, with the link `confirm_email_ask_new` |
+| `no_email_limit` | We send only a few emails per hour to one address. If you asked several times, please wait an hour. | Fourth item |
+
+The first try keeps the display name for up to 7 days, so the right address needs another one. The page is the same for everyone and does not show the address.
+
+**`/confirm-email`**
+
+| Message key | English text | Where |
+|---|---|---|
+| `confirm_email_title` | Confirm your email address | `h1` |
+| `confirm_email_text` | Enter the password that you chose when you signed up. | Below the `h1` |
+| `form_password` | Password | Label of the only field, without a hint |
+| `confirm_email_submit` | Confirm email address | Button |
+| `confirm_email_busy` | Confirming… | Busy button, and announced |
+| `error_wrong_password` | This is not the password that you chose when you signed up. If you forgot it, sign up again with the same email address to set a new one. | Message above the form, wrong password, with the link `sign_up_again` |
+| `confirm_email_locked` | Too many attempts. Please wait 15 minutes before you try again. If you forgot your password, sign up again with the same email address to set a new one. You still need to wait before you confirm it. | Message above the form, for `login_locked`, with the link `sign_up_again` |
+| `confirm_email_failed_title` | This link does not work | `h1` when the link fails |
+| `confirm_email_link_used` | It has already been used, so your email address is confirmed. You can log in now. | Below that `h1`, for `link_used` |
+| `error_link_replaced` | This link has been replaced. Please use the one in our newest email. | Below that `h1` |
+| `error_link_expired` | This link is too old. Please ask for a new one. | Below that `h1` |
+| `confirm_email_link_unknown` | Please check that the link is complete. If you signed up more than 7 days ago, please sign up again. | Below that `h1`, for `link_unknown` |
+
+| The link is | First link, like the main button | Second link, like the second button |
+|---|---|---|
+| Used | `log_in_link` | `confirm_email_ask_new` |
+| Replaced or expired | `confirm_email_ask_new` | None |
+| Unknown, or missing in the address | `confirm_email_ask_new` | `sign_up_again` |
+
+- Signing up again sets a new password but does not end the lock, so the text for the lock does not promise it.
+- An unconfirmed account and its links are deleted after 7 days. An old link is then unknown, and a new one can no longer be sent.
+
+**`/confirm-email/new`**
+
+| Message key | English text | Where |
+|---|---|---|
+| `confirm_email_new_title` | Get a new confirmation link | `h1` |
+| `confirm_email_new_text` | Enter the email address that you signed up with. | Below the `h1` |
+| `form_email` | Email address | Label of the only field, without a hint |
+| `confirm_email_new_submit` | Send a new link | Button |
+| `confirm_email_new_busy` | Sending… | Busy button, and announced |
+| `confirm_email_new_sent` | If this email address still needs to be confirmed, you will get an email with a new link in a few minutes. Only the newest link works. | Message above the form after sending, kind `information`, and announced |
+| `no_email_title`, `no_email_spam`, `no_email_limit` | As in `/sign-up/sent` | Below the form after sending: the `h2` and the first two items |
+| `no_email_confirmed` | Perhaps your email address is already confirmed. Then you can log in. | Third item, with the link `log_in_link` |
+| `no_email_week` | Did you sign up more than 7 days ago? Then please sign up again. | Fourth item, with the link `sign_up_again` |
+
+After sending, the form stays with the address in it, so that a mistake can be seen and corrected.
+
+**`/log-in` after confirming**
+
+| Message key | English text | Where |
+|---|---|---|
+| `log_in_title` | Log in | `h1` |
+| `log_in_confirmed` | Your email address is confirmed. You can now log in. | Message, kind `success`, first part of the form, with `?done=confirmed`, and announced |
+
+The form of this page comes with T033. The human decided on 2026-12-26 that every failed login gives one message, which also names an address that is not confirmed yet. T033 changes `error_invalid_credentials` for it and removes `error_email_not_confirmed`.
+
+**`/terms` and `/privacy`**
+
+| Message key | English text | Where |
+|---|---|---|
+| `terms_title` | Terms of use | `h1` of `/terms` |
+| `privacy_title` | Privacy policy | `h1` of `/privacy` |
+| `legal_version` | Version {version} | Below the `h1`, *2026-12-25*. It is the stored version as it is, not a date for reading. |
+| `legal_draft` | This is a draft. It can still change. | Message, kind `information`, below the version |
+
+T030 writes the texts of the sections with the keys `terms_{section}_title`, `terms_{section}_text`, `privacy_{section}_title` and `privacy_{section}_text`.
+
+**Errors**
+
+| Message key | English text | Where |
+|---|---|---|
+| `error_field_terms_required` | Please accept the terms of use and the privacy policy. | New. For `required` on `termsVersion` and `privacyVersion`. |
+| `error_field_outdated` | The terms of use or the privacy policy have changed. Please read them and accept them again. | Changed. Reloading the page would lose what was typed. |
+| `error_wrong_password` | See `/confirm-email` | Changed. It now says what helps when the password is forgotten. |
+
+- All other `error_*` texts stay as they are in `en.json`. `error_field_required`, `error_field_invalid_email`, `error_field_too_long`, the errors of `password` and `displayName`, and `error_field_must_accept` stand at their fields. `error_validation_failed`, `error_too_many_requests_minutes`, `error_service_unavailable` and `error_internal_error` stand in the message above a form.
+- `/confirm-email` does not use `error_login_locked`, `error_link_used` and `error_link_unknown`, but its own texts above.
+
+**Emails**
+
+| Message key | English text |
+|---|---|
+| `email_confirm_subject` | Confirm your email address |
+| `email_account_exists_subject` | You already have an account |
+
+`email_confirm_text`, with the values `displayName` and `link`:
+
+```text
+Someone signed up for {productName} with this email address and the display name {displayName}.
+
+If this was you, open this link and enter the password that you chose:
+
+{link}
+
+The link works for 24 hours. If you got several of these emails, only the link in the newest one works.
+
+If this was not you, please ignore this email. An account that is not confirmed cannot be used, and we delete it after 7 days.
+```
+
+`email_account_exists_text`, with the values `logInLink` and `resetLink`:
+
+```text
+Someone tried to sign up for {productName} with this email address. You already have an account with it, and we did not change your account.
+
+If this was you, log in here:
+
+{logInLink}
+
+If you forgot your password, set a new one here:
+
+{resetLink}
+
+If this was not you, you do not need to do anything. The other person has no access to your account, and we did not tell them that it exists.
+```
+
+- The API adds the existing `email_footer` to both. In `en.json`, a line break is `\n`.
+- `logInLink` leads to `/log-in` and `resetLink` to `/forgot-password`, as in [contracts/web.md](./contracts/web.md). `/forgot-password` exists from user story 3 on.
+- Each link stands alone on its line, without a full stop, so that email programs find its end.
+- No other message key may start with `email_`, because the API reads all of them.
+
+**Layout of the pages**
+
+- **Forms and their results**: One column of at most 448 px, as in "Form parts". A text below the `h1` belongs to the page title part. The links below a failed link stand beside each other, and below each other in full width below `sm`, as on the error pages.
+- **Lists of "No email after a few minutes?"**: An `h2` in `text-xl`, 600, then 12 px and a `ul` with 12 px between its items. A link of an item stands on its own line, 4 px below the text.
+- **`/terms` and `/privacy`**: One column of at most 640 px (`max-w-160`), as on the start page. The version is in `text-sm`, `muted-foreground`, 12 px below the `h1`. Then 24 px, the message, and 32 px before each `h2` in `text-xl`, 600. Paragraphs and lists are in `text-base`, with 12 px between them.
+- **Header**: The product name stays on the left. "Account" stands on the right in `text-base`, 600, in the font of the text, with the look `quiet`. If both do not fit, "Account" moves below the name. It comes after the product name with Tab.
+- **Footer**: Support, then "Terms of use", "Privacy policy" and "Licences", then the version. The three links have 16 px between them and may wrap. There are 24 px before them, or 8 px below `sm`, where they have their own line.
+
+**Behaviour of the pages**
+
+- **Browser title after a failed try**: `layout_page_title_error`, with and without JavaScript, as long as the message of the failed try is shown. Without JavaScript, the title is the first thing that a screen reader says about the new page. A link that does not work is not a failed try: its `h1` already says it.
+- **Password after a failed try**: The server never sends a password back, so the field is empty. In `/sign-up` it then shows `form_password_again`, unless it has an error of its own. Without this, the next try would fail for a reason that nobody sees. When a check in the browser finds the problem, nothing is sent and the password stays.
+- **Focus after a failed try in `/sign-up`**: It moves to the first field with an error, and `form_password_again` counts as one. A message other than `error_validation_failed` is announced as well. In `/confirm-email`, a wrong password and the lock are explained by the message alone, so focus stays and the message is announced.
+- **Terms and versions**: The form has the two versions in hidden fields, so that the server gets the ones that the visitor saw. Without the check mark, the server action sends no versions, which gives `required` for both. Both have the same text, which is shown once. After `outdated`, the form comes back with the current versions and without the check mark, because the visitor has not accepted the new ones. Everything else stays, except the password.
+- **Checks in the browser**: A field is checked when the visitor leaves it with something in it, and all are checked before sending. A field with an error is checked again with each change. `taken`, `too_common` and `outdated` come from the server and go away when the field changes.
+- **A link that fails**: The page finds out when it opens, before it asks for the password. If the link fails only after sending, the same page appears, and focus moves to its `h1`. A `token` that is too long counts as unknown.
+- **The API cannot be reached**: When a page with a link opens, the error page of 001 appears. After sending a form, it is the message above the form.
+- **`autocomplete`**: `email` for the email address, `new-password` in `/sign-up`, `current-password` in `/confirm-email`, and `nickname` for the display name.
+- **Links inside a text**: `sign_up_accept` uses the markup of Paraglide 3.5.1. `m.sign_up_accept.parts()` returns the texts and marks in the order of the language, so it needs no new package. The generator of the test language keeps the marks.
 
 ### Tests
 
