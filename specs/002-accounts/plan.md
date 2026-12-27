@@ -515,7 +515,7 @@ One column as in "Form parts": the `h1` with the text below it, the message, the
 
 - **The new password**: The rules and texts of sign-up: `error_field_required`, `error_field_password_too_short`, `error_field_password_too_long`, `error_field_password_invalid_characters`, and from the server `error_field_too_common`. A refused password does not use up the link, so the form stays and can be sent again. `autocomplete` is `new-password`. The password is typed once; the show button is there to check it.
 - **After a failed try**: As on `/log-in`: the password is empty after an answer of a server and is never sent back, without `form_password_again`. With a field error, focus moves to the field. `error_service_unavailable` and `error_internal_error` stand above the form.
-- **A link that fails**: As in "Behaviour of the pages" of story 1: found when the page opens, and also after sending, when focus moves to the new `h1`. A `token` that is too long counts as unknown. The browser title has `confirm_email_failed_title` then, without "Error:". When the page opens and the API cannot be reached, the error page of 001 appears.
+- **A link that fails**: As in "Behaviour of the pages" of story 1: found when the page opens, and also after sending, when focus moves to the new `h1`. The password is checked first, so with a refused password the field error shows, and the next try shows the link. A `token` that is too long counts as unknown. The browser title has `confirm_email_failed_title` then, without "Error:". When the page opens and the API cannot be reached, the error page of 001 appears.
 - **After success**: `/log-in?done=reset`. The page does not log the player in.
 
 **`/log-in`, new parts**

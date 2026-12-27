@@ -154,7 +154,7 @@
 ### Acceptance tests for User Story 3 (REQUIRED)
 
 - [X] T044 [QA] [P] [US3] Test `requestPasswordResetEmail` and `resetPassword` in `API acceptance/PasswordResetTests.cs`: US3-AS1 to AS4, the same whole answer to a reset request for a confirmed, an unconfirmed and an unknown address (SC-004), a link that is used, replaced by a newer one, expired after 1 hour or unknown, a refused new password that does not use up the link, the end of the lock and of all sessions, 3 reset emails that sign-ups do not use up, and the notice that is always sent
-- [ ] T045 [QA] [US3] Test US3-AS1 to AS4 in `tests/e2e/browser/us3-reset.spec.ts`: with and without JavaScript, all three emails, axe, only the keyboard, and `en-XA`; add the pages to the list in `tests/e2e/browser/protection.spec.ts`
+- [X] T045 [QA] [US3] Test US3-AS1 to AS4 in `tests/e2e/browser/us3-reset.spec.ts`: with and without JavaScript, all three emails, axe, only the keyboard, and `en-XA`; add the pages to the list in `tests/e2e/browser/protection.spec.ts`
 
 ### Build for User Story 3
 
