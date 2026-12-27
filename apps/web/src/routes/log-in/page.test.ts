@@ -1,31 +1,136 @@
 import { render } from "svelte/server";
-import { expect, it } from "vite-plus/test";
+import { beforeEach, expect, it, vi } from "vite-plus/test";
+import type { PageProps } from "./$types";
 import Page from "./+page.svelte";
 import { m } from "#lib/paraglide/messages.js";
 
-function show(confirmed: boolean) {
+// Only the browser starts sending, so the test says when a form is sent.
+const sending = vi.hoisted(() => ({ now: false }));
+vi.mock("#lib/action-form.svelte.ts", async (load) => {
+  const real = await load<typeof import("#lib/action-form.svelte.ts")>();
+  return {
+    createActionForm: (options: Parameters<typeof real.createActionForm>[0]) => {
+      const form = real.createActionForm(options);
+      if (!sending.now) return form;
+      const controls = Object.fromEntries(
+        Object.keys(form.controls).map((name) => [name, { busy: true, errors: [] }]),
+      );
+      const { send, values } = form;
+      return { send, values, controls, busy: true, failure: undefined };
+    },
+  };
+});
+beforeEach(() => {
+  sending.now = false;
+});
+
+interface Opening {
+  confirmed?: boolean;
+  needed?: boolean;
+  form?: PageProps["form"];
+}
+
+/** The page as the server sends it, which is all that a visitor without JavaScript has. */
+function show({ confirmed = false, needed = false, form = null }: Opening = {}) {
   const data = {
     productName: "Test Product",
     supportEmail: "support@example.com",
     appVersion: "1.2.3",
     confirmed,
-    needed: false,
+    needed,
   };
-  return render(Page, { props: { data, form: null, params: {} } });
+  const { head, body } = render(Page, { props: { data, form, params: {} } });
+  return { title: /<title>(.*)<\/title>/.exec(head)?.[1], body };
 }
 
-it("says after confirming that the visitor can now log in", () => {
-  const { head, body } = show(true);
-
-  expect(head).toContain("<title>Log in - Test Product</title>");
-  expect(body).toContain(m.log_in_confirmed());
-  expect(body).toContain("lucide-circle-check ");
+const failed = (code: string, errors: Record<string, string[]> = {}): PageProps["form"] => ({
+  code,
+  message: "Please wait",
+  errors,
+  values: { email: "name@example.com", stayLoggedIn: true },
 });
 
-it("says nothing about confirming when the visitor just opens the page", () => {
-  const { head, body } = show(false);
+/** The addresses that the page leads to. */
+const links = (body: string) => [...body.matchAll(/<a href="([^"]*)"/g)].map(([, href]) => href);
+/** The opening tag of the input with this name. */
+const input = (body: string, name: string) =>
+  new RegExp(`<input[^>]*name="${name}"[^>]*>`).exec(body)![0];
 
-  expect(head).toContain("<title>Log in - Test Product</title>");
-  expect(body).toContain(m.log_in_title());
+it("shows an empty form that works without JavaScript", () => {
+  const { title, body } = show();
+
+  expect(title).toBe("Log in - Test Product");
+  // Without `action`, the browser sends it to the address of the page, with `next` and `done`.
+  expect(body).toMatch(/<form method="POST" novalidate/);
+  expect(body).not.toContain("action=");
+  expect(input(body, "email")).toContain('type="email"');
+  expect(input(body, "email")).toContain('autocomplete="username"');
+  expect(input(body, "password")).toContain('autocomplete="current-password"');
+  for (const name of ["email", "password"]) {
+    expect(input(body, name)).toContain("required");
+    expect(input(body, name)).toContain('aria-invalid="false"');
+  }
+  expect(input(body, "stayLoggedIn")).not.toContain("required");
+  expect(input(body, "stayLoggedIn")).not.toContain("checked=");
+  expect(body).toContain(m.log_in_stay());
+  expect(body).toContain(m.log_in_no_account());
+  expect(links(body)).toEqual(["/sign-up"]);
   expect(body).not.toContain(m.log_in_confirmed());
+  expect(body).not.toContain(m.log_in_needed());
+});
+
+it.each([
+  ["after confirming", { confirmed: true }, m.log_in_confirmed(), "lucide-circle-check "],
+  ["for the account page", { needed: true }, m.log_in_needed(), "lucide-info "],
+  ["for both", { confirmed: true, needed: true }, m.log_in_confirmed(), "lucide-circle-check "],
+])("says why the visitor is here: %s", (_, opening, text, icon) => {
+  const { title, body } = show(opening);
+
+  expect(title).toBe("Log in - Test Product");
+  expect(body).toContain(text);
+  expect(body).toContain(icon);
+  const both = [m.log_in_confirmed(), m.log_in_needed()];
+  expect(both.filter((one) => body.includes(one))).toEqual([text]);
+});
+
+it.each([
+  ["invalid_credentials", ["/confirm-email/new", "/sign-up"]],
+  ["login_locked", ["/sign-up"]],
+  ["too_many_requests", ["/sign-up"]],
+  ["service_unavailable", ["/sign-up"]],
+  ["internal_error", ["/sign-up"]],
+])("shows only why a try failed, and keeps the address and the choice: %s", (code, expected) => {
+  const { title, body } = show({ confirmed: true, needed: true, form: failed(code) });
+
+  expect(title).toBe("Error: Log in - Test Product");
+  expect(body).toContain("Please wait");
+  expect(body).not.toContain(m.log_in_confirmed());
+  expect(body).not.toContain(m.log_in_needed());
+  expect(links(body)).toEqual(expected);
+  expect(input(body, "email")).toContain('value="name@example.com"');
+  expect(input(body, "password")).not.toMatch(/value="[^"]/);
+  expect(input(body, "stayLoggedIn")).toContain("checked");
+});
+
+it("shows the errors at their fields", () => {
+  const form = failed("validation_failed", { email: ["Wrong email"], password: ["No password"] });
+  const { title, body } = show({ form });
+
+  expect(title).toBe("Error: Log in - Test Product");
+  expect(input(body, "email")).toContain('aria-invalid="true"');
+  expect(input(body, "password")).toContain('aria-invalid="true"');
+  expect(body).toContain("Wrong email");
+  expect(body).toContain("No password");
+  expect(links(body)).toEqual(["/sign-up"]);
+});
+
+it("cannot be changed while it is sent", () => {
+  sending.now = true;
+  const { body } = show();
+
+  expect(input(body, "email")).toContain("readonly");
+  expect(input(body, "password")).toContain("readonly");
+  expect(input(body, "stayLoggedIn")).toContain('aria-disabled="true"');
+  expect(body).toMatch(/<button type="submit"[^>]*aria-disabled="true"/);
+  expect(body).toContain(m.log_in_busy());
 });
