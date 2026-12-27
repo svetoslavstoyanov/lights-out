@@ -40,6 +40,12 @@ export const zEmailRequest = z.object({
     email: z.email().max(254)
 });
 
+export const zLogInRequest = z.object({
+    email: z.email().max(254),
+    password: z.string().max(128),
+    stayLoggedIn: z.boolean()
+});
+
 export const zSignUpRequest = z.object({
     email: z.email().max(254),
     password: z.string().min(12).max(128).regex(/^[ -~]+$/),
@@ -79,3 +85,10 @@ export const zConfirmEmailBody = zConfirmEmailRequest;
  * Confirmed
  */
 export const zConfirmEmailResponse = z.void();
+
+export const zLogInBody = zLogInRequest;
+
+/**
+ * Logged in
+ */
+export const zLogInResponse = z.void();

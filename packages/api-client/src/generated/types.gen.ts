@@ -47,6 +47,12 @@ export type EmailRequest = {
     email: string;
 };
 
+export type LogInRequest = {
+    email: string;
+    password: string;
+    stayLoggedIn: boolean;
+};
+
 export type SignUpRequest = {
     email: string;
     password: string;
@@ -224,3 +230,40 @@ export type ConfirmEmailResponses = {
 };
 
 export type ConfirmEmailResponse = ConfirmEmailResponses[keyof ConfirmEmailResponses];
+
+export type LogInData = {
+    body: LogInRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/sessions';
+};
+
+export type LogInErrors = {
+    /**
+     * validation_failed or bad_request
+     */
+    400: ApiError;
+    /**
+     * invalid_credentials, the same for a wrong password, an unknown address and one that is not confirmed yet
+     */
+    401: ApiError;
+    /**
+     * login_locked or too_many_requests
+     */
+    429: ApiError;
+    /**
+     * Unexpected failure
+     */
+    500: ApiError;
+};
+
+export type LogInError = LogInErrors[keyof LogInErrors];
+
+export type LogInResponses = {
+    /**
+     * Logged in
+     */
+    204: void;
+};
+
+export type LogInResponse = LogInResponses[keyof LogInResponses];
