@@ -168,6 +168,19 @@ public class OpenApiTests
             Assert.Equal("string", field.Value.GetProperty("type").ToString()));
     }
 
+    [Fact]
+    public void TheLogOutOperationIsDescribed()
+    {
+        var operation = ReadDocument().GetProperty("paths").GetProperty("/api/v1/sessions/current").GetProperty("delete");
+
+        Assert.Equal("logOut", operation.GetProperty("operationId").GetString());
+        Assert.Equal("Sessions", Assert.Single(operation.GetProperty("tags").EnumerateArray()).GetString());
+        Assert.Equal("""[{"session":[]}]""", JsonSerializer.Serialize(operation.GetProperty("security")));
+        var answers = operation.GetProperty("responses");
+        Assert.Equal(["204", "401", "500"], answers.EnumerateObject().Select(answer => answer.Name).Order(StringComparer.Ordinal));
+        Assert.Equal("not_logged_in", answers.GetProperty("401").GetProperty("description").GetString());
+    }
+
     // Only declared answers reach the generated client.
     [Fact]
     public void EveryOperationDeclaresItsErrorAnswers()
