@@ -66,12 +66,17 @@ public sealed class PrivateByDefaultTests : IAsyncDisposable
     private static string[] OutsideTheGroup(WebApplicationFactory<Program> app) =>
         [.. EndpointsOf(app).Where(one => one.Metadata.GetMetadata<IAuthorizeData>() is null).Select(NameOf)];
 
-    private async Task<HttpResponseMessage> SendAsync(HttpMethod method, string path, string? body = null)
+    private async Task<HttpResponseMessage> SendAsync(HttpMethod method, string path, string? body = null, string? key = null)
     {
         using var client = _app.ConnectFrom("127.0.0.1", "192.0.2.1");
         using var request = new HttpRequestMessage(method, new Uri(path, UriKind.Relative));
         request.Headers.Add("traceparent", $"00-{TraceId}-00f067aa0ba902b7-01");
         request.Content = body is null ? null : new StringContent(body, Encoding.UTF8, "application/json");
+        if (key is not null)
+        {
+            request.Headers.Add("Cookie", $"session={key}");
+        }
+
         return await client.SendAsync(request, Cancel);
     }
 
@@ -143,6 +148,31 @@ public sealed class PrivateByDefaultTests : IAsyncDisposable
         await AssertErrorAsync(unknown, 404, "not_found");
         await AssertErrorAsync(wrongMethod, 405, "method_not_allowed");
         Assert.Equal(["POST"], wrongMethod.Content.Headers.Allow);
+    }
+
+    // No database answers here, so a lookup would fail.
+    [Fact]
+    public async Task OnlyAPrivateEndpointWithAPossibleKeyLooksForItsSession()
+    {
+        var possible = new string('A', 43);
+
+        foreach (var key in new[] { "", "a", possible + "A", new string('A', 20_000) })
+        {
+            using var impossible = await SendAsync(HttpMethod.Post, "/api/v1/private", "{}", key);
+            await AssertErrorAsync(impossible, 401, "not_logged_in");
+        }
+
+        using var open = await SendAsync(HttpMethod.Get, "/api/v1/forbidden", key: possible);
+        await AssertErrorAsync(open, 403, "request_failed");
+        using var unknown = await SendAsync(HttpMethod.Get, "/api/v1/nothing", key: possible);
+        await AssertErrorAsync(unknown, 404, "not_found");
+        using var wrongMethod = await SendAsync(HttpMethod.Get, "/api/v1/private", key: possible);
+        await AssertErrorAsync(wrongMethod, 405, "method_not_allowed");
+
+        using var hidden = await SendAsync(HttpMethod.Post, "/api/v1/private", "{}", possible);
+        await AssertErrorAsync(hidden, 500, "internal_error");
+        Assert.Equal(0, _runs);
+        Assert.All(_api.Logs.Lines, line => Assert.DoesNotContain("AAAAAAAA", line, StringComparison.Ordinal));
     }
 
     // No code of its own until a feature has roles, such as the admin area.

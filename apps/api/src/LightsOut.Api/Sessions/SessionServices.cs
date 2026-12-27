@@ -9,6 +9,8 @@ public static class SessionServices
 {
     public static void AddSessions(this IServiceCollection services)
     {
+        services.AddSingleton<SessionStore>();
+        services.AddSingleton<SessionCookie>();
         services.AddAuthentication(SessionHandler.Name)
             .AddScheme<AuthenticationSchemeOptions, SessionHandler>(SessionHandler.Name, configureOptions: null);
         services.AddAuthorization();

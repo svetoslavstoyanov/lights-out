@@ -1,0 +1,66 @@
+using System.Buffers.Text;
+using System.Security.Cryptography;
+using System.Text;
+using LightsOut.Api.Data;
+using Microsoft.EntityFrameworkCore;
+
+namespace LightsOut.Api.Sessions;
+
+/// <summary>Starts, finds and ends sessions.</summary>
+public sealed class SessionStore(TimeProvider time)
+{
+    /// <summary>32 bytes in base64url.</summary>
+    private const int KeyLength = 43;
+
+    /// <summary>Adds a session that the caller saves. The result is its key, which nothing else keeps.</summary>
+    public string Add(AppDbContext database, Guid accountId, bool stayLoggedIn)
+    {
+        var key = Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(32));
+        var now = time.GetUtcNow();
+        database.Sessions.Add(new Session
+        {
+            KeyHash = HashOf(key),
+            AccountId = accountId,
+            StayLoggedIn = stayLoggedIn,
+            StartedAt = now,
+            LastActivityAt = now,
+        });
+        return key;
+    }
+
+    /// <summary>
+    /// The account of the session with this key, or null if there is none that is still valid. Counts
+    /// as activity.
+    /// </summary>
+    public async Task<Guid?> FindAccountAsync(AppDbContext database, string? key)
+    {
+        if (key?.Length != KeyLength)
+        {
+            return null;
+        }
+
+        var hash = HashOf(key);
+        var now = time.GetUtcNow();
+        var session = await database.Sessions.AsNoTracking().SingleOrDefaultAsync(one => one.KeyHash == hash);
+        if (session is null || session.LastActivityAt <= now - IdleTime(session.StayLoggedIn))
+        {
+            return null;
+        }
+
+        var minuteAgo = now - TimeSpan.FromMinutes(1);
+        if (session.LastActivityAt < minuteAgo)
+        {
+            // Changes nothing if another request has written it, or if the session was deleted meanwhile.
+            await database.Sessions.Where(one => one.KeyHash == hash && one.LastActivityAt < minuteAgo)
+                .ExecuteUpdateAsync(set => set.SetProperty(one => one.LastActivityAt, now));
+        }
+
+        return session.AccountId;
+    }
+
+    /// <summary>A session ends when its last activity is this long ago.</summary>
+    private static TimeSpan IdleTime(bool stayLoggedIn) => stayLoggedIn ? TimeSpan.FromDays(14) : TimeSpan.FromHours(24);
+
+    // Of the text and not of the bytes in it, because several texts stand for the same bytes.
+    private static byte[] HashOf(string key) => SHA256.HashData(Encoding.UTF8.GetBytes(key));
+}
