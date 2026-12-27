@@ -1,7 +1,7 @@
 import { once } from "node:events";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
-import type { Page, Response } from "@playwright/test";
+import type { Browser, Page, Response } from "@playwright/test";
 import {
   button,
   confirmWith,
@@ -9,18 +9,24 @@ import {
   emailField,
   fillSignUp,
   heading,
+  main,
   newDetails,
+  newPassword,
   open,
   passwordField,
   signUpForLink,
   text,
 } from "../support/accounts.ts";
+import { translations } from "../support/checks.ts";
 import { expect, test } from "../support/connection.ts";
 import { linkTo, waitForEmails } from "../support/mail.ts";
 import { openStatus, productName, refreshButton } from "../support/status.ts";
 
 // The browser protection of specs/002-accounts: FR-019 and SC-007, with the values of "Headers of
 // every page" in contracts/web.md.
+
+/** A text of the message files, by its key. */
+const fromMessages = (key: string): string => translations("en")[key] ?? `${key} is not in en.json`;
 
 const unknownPath = "/this-page-does-not-exist";
 
@@ -38,6 +44,10 @@ const pages: [path: string, status: number][] = [
   ["/log-in?next=/account", 200],
   // Without a session, this ends on the login page. The account page itself is below.
   ["/account", 200],
+  ["/forgot-password", 200],
+  // Without a token, this is the page of a link that does not work. The form is below.
+  ["/reset-password", 200],
+  ["/log-in?done=reset", 200],
   ["/terms", 200],
   ["/privacy", 200],
 ];
@@ -289,6 +299,72 @@ test.describe("without JavaScript, the redirects of logging in and out", () => {
     ]);
     expect(loggedOut.status()).toBe(303);
     await expectProtectionHeaders(loggedOut, redirectPolicy);
+  });
+});
+
+// ---------------------------------------------------------------------------------------------
+// The pages of a password reset
+
+/** A confirmed account that asks for a reset, and the link of the email. */
+async function resetLink(page: Page, browser: Browser): Promise<string> {
+  const account = await createAccount(browser);
+  await open(page, "/forgot-password", fromMessages("forgot_password_title"));
+  await emailField(page).fill(account.email);
+  await button(page, fromMessages("forgot_password_submit")).click();
+  await expect(main(page).getByText(fromMessages("forgot_password_sent"))).toBeVisible();
+  // The confirmation email of the sign-up, and this one.
+  const [email] = await waitForEmails(account.email, 2);
+  return linkTo(email, "/reset-password");
+}
+
+/** Fills in and sends the form of a reset link, and returns the answer to it. */
+async function saveNewPassword(page: Page): Promise<Response> {
+  await main(page)
+    .getByLabel(fromMessages("reset_password_new"), { exact: true })
+    .fill(newPassword());
+  const [response] = await Promise.all([
+    page.waitForResponse((one) => one.request().method() === "POST"),
+    button(page, fromMessages("reset_password_submit")).click(),
+  ]);
+  return response;
+}
+
+test("FR-019 SC-007 the form of a real reset link is protected and blocks nothing", async ({
+  page,
+  browser,
+}) => {
+  const link = await resetLink(page, browser);
+  const blocked = await watchBlockedContent(page);
+
+  const response = await open(page, link, fromMessages("reset_password_title"));
+  await expectProtectionHeaders(response);
+  await settle(page);
+  expect(blocked).toEqual([]);
+});
+
+test("SC-007 resetting a password with JavaScript blocks nothing", async ({ page, browser }) => {
+  const blocked = await watchBlockedContent(page);
+  await expectPolicy((await page.goto("/forgot-password", { waitUntil: "networkidle" }))!);
+  const link = await resetLink(page, browser);
+  await settle(page);
+  await open(page, link, fromMessages("reset_password_title"));
+  await button(page, text.showPassword).click();
+  await saveNewPassword(page);
+  await expect(heading(page)).toHaveText(text.logInTitle);
+  await settle(page);
+  expect(blocked).toEqual([]);
+});
+
+test.describe("without JavaScript, the redirect after a reset", () => {
+  test.use({ javaScriptEnabled: false });
+
+  test("FR-019 has every protection header", async ({ page, browser }) => {
+    await open(page, await resetLink(page, browser), fromMessages("reset_password_title"));
+    const response = await saveNewPassword(page);
+
+    expect(response.status(), "a redirect after the form").toBe(303);
+    await expectProtectionHeaders(response, redirectPolicy);
+    await expect(heading(page)).toHaveText(text.logInTitle);
   });
 });
 
