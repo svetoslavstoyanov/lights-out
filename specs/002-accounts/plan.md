@@ -320,7 +320,7 @@ After sending, the form stays with the address in it, so that a mistake can be s
 | `log_in_title` | Log in | `h1` |
 | `log_in_confirmed` | Your email address is confirmed. You can now log in. | Message, kind `success`, first part of the form, with `?done=confirmed`, and announced |
 
-The form of this page comes with T033. The human decided on 2026-12-26 that every failed login gives one message, which also names an address that is not confirmed yet. T033 changes `error_invalid_credentials` for it. T052 removed `error_email_not_confirmed`.
+The form of this page is under "Pages of user story 2".
 
 **`/terms` and `/privacy`**
 
@@ -405,6 +405,66 @@ If this was not you, you do not need to do anything. The other person has no acc
 - **The API cannot be reached**: When a page with a link opens, the error page of 001 appears. After sending a form, it is the message above the form. The same message appears, and everything stays, when the browser cannot reach the web server.
 - **`autocomplete`**: `email` for the email address, `new-password` in `/sign-up`, `current-password` in `/confirm-email`, and `nickname` for the display name.
 - **Links inside a text**: `sign_up_accept` uses the markup of Paraglide 3.5.1. `m.sign_up_accept.parts()` returns the texts and marks in the order of the language, so it needs no new package. The generator of the test language keeps the marks.
+
+#### Pages of user story 2
+
+`/log-in` and `/account` use only the existing parts and tokens. The boards on the Penpot pages **Log in** and **Account** are not finished, so until then this text is the design.
+
+**`/log-in`**
+
+One column as in "Form parts": the `h1`, at most one message, the email address, the password, "Stay logged in", the button, and then the line with the link to `/sign-up`. There is no sentence about required fields and no hint.
+
+| Message key | English text | Where |
+|---|---|---|
+| `log_in_title` | Log in | `h1` |
+| `log_in_confirmed` | Your email address is confirmed. You can now log in. | Exists. Message, kind `success`, with `?done=confirmed` |
+| `log_in_needed` | Log in to see your account. | New. Message, kind `information`, when `next` is `/account` |
+| `form_email` | Email address | Label |
+| `form_password` | Password | Label |
+| `log_in_stay` | Stay logged in | New. Checkbox, not checked at first and not required |
+| `log_in_submit` | Log in | New. Button |
+| `log_in_busy` | Logging in… | New. Busy button, and announced |
+| `log_in_no_account` | Do you not have an account yet? | New. Below the form |
+| `sign_up_link` | Sign up | New. Link to `/sign-up` after it |
+| `error_invalid_credentials` | The email address or password is wrong, or the email address is not confirmed yet. Please check what you typed and try again. | Changed. Message above the form, kind `error`, for `invalid_credentials` |
+| `log_in_new_confirmation` | Get a new confirmation email | New. Link of that message, to `/confirm-email/new` |
+| `error_login_locked` | Too many attempts. Please wait 15 minutes or reset your password. | Exists. Message above the form, for `login_locked`, without a link for now |
+| `error_too_many_requests_minutes` | Too many attempts. Please try again in {minutes} minutes. | Exists. Message above the form, for `too_many_requests`, as in `/sign-up` |
+
+- **One message for every failed login**: A wrong password, an unknown address and an address that is not confirmed give the same text and the same link (FR-011). It says "the email address", never "your account", so it does not suggest that there is one. The link says what it gets, also when read on its own.
+- **Locked**: The same for every address (FR-009), and without the link to a new confirmation email, which does not help here. `/forgot-password` arrives with story 3, so the message has no link to it yet. Its words about a reset stay, because US2-AS7 asks for them, and this branch reaches `develop` only with story 3. T043 designs, and T048 builds, a link to `/forgot-password` in this message and one that the form always shows, with their texts.
+- **Arriving from `/account`**: `log_in_needed` says why the login page opened, for example after the header link or after a session ended. It also makes a visible change when "Account" is chosen on `/log-in`. It does not say that a session ended, because the page does not know that.
+- **Messages of arrival**: `log_in_confirmed` and `log_in_needed` are announced after a navigation without a new page, as `log_in_confirmed` is now. Only one is shown; `log_in_confirmed` wins. The first try takes them away, so that the page never shows two messages.
+- **Checks**: Email address as in the other forms (`error_field_required`, `error_field_invalid_email`, `error_field_too_long`). The password is only required and at most 128 characters (`error_field_password_too_long`). Its length and characters are otherwise never checked here, as [contracts/errors.md](./contracts/errors.md) says.
+- **After a failed try**: The email address and "Stay logged in" stay. The password is empty after an answer of a server and is never sent back. It gets no `form_password_again`, because an empty password is then named at its field by the next try. The rules of story 1 apply to the rest: with a wrong field, focus moves to the first one and the message is `error_validation_failed`. When only the message explains the try, focus stays and the message is announced. The browser title is `layout_page_title_error`, with and without JavaScript.
+- **Sending**: As in "Form parts": the inputs are `readonly`, the checkbox has `aria-disabled` and the button is busy.
+- **The API cannot be reached**: The page itself opens. After sending, `error_service_unavailable` is the message above the form, and `error_internal_error` for an unexpected failure. The email address and the check mark stay.
+- **`autocomplete`**: `username` for the email address, which has `type="email"`, and `current-password` for the password. `username` is what password managers look for in a login form ([web.dev](https://web.dev/articles/sign-in-form-best-practices)).
+- **A player who is logged in** and opens `/log-in` sees the same form.
+
+**`/account`**
+
+One column of at most 448 px: the `h1`, a card with the two details as a `dl`, and the button "Log out". The page shows nothing else.
+
+| Message key | English text | Where |
+|---|---|---|
+| `account_title` | Your account | New. `h1` |
+| `sign_up_display_name` | Display name | Exists. First term of the list |
+| `form_email` | Email address | Exists. Second term |
+| `account_log_out` | Log out | New. Button, with the look `second` |
+| `account_log_out_busy` | Logging out… | New. Busy button, and announced |
+| `account_log_out_failed` | We could not log you out, so you may still be logged in. Please try again in a moment. | New. Message above the card, kind `error` |
+
+- **Look**: A term is in `text-sm`, `muted-foreground`, its value in `text-base` below it, with 16 px between the two pairs. Values wrap anywhere, so a long email address fits at 320 px. The button is as wide as its text, and below `sm` as the column. It has the second look, because leaving is not what the page is for.
+- **States**: The page is rendered by the server, so it has no loading state, and an account always has both values. When it opens and the API cannot be reached, the error page of 001 appears.
+- **Log out**: A form with a `POST`, so it works without JavaScript. It leads to `/`, also when the session has already ended, without a message ([contracts/web.md](./contracts/web.md)).
+- **Log out fails**: The details and the button stay, focus stays on the button, the message is announced and the browser title is `layout_page_title_error`. The same text appears for every failure, also when the browser cannot reach the web server. It says "may", because an answer can be lost after the session has ended. A player on a shared computer must not believe that they are logged out.
+
+**Both pages**
+
+- The browser title is `layout_page_title`, with `log_in_title` or `account_title`.
+- The header link "Account" stays the same and has no mark for the current page. On `/account` it opens the same page. On `/log-in` it leads to `/account` and from there to `/log-in?next=/account`, which shows `log_in_needed`.
+- Tab follows the order on the screen: header, the link of a message, the fields and the show button, the checkbox, the button, the link below, footer.
 
 ### Tests
 
