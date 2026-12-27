@@ -1,48 +1,16 @@
-import {
-  checkEmailLink,
-  confirmEmail,
-  type EmailLinkState,
-  toResult,
-} from "@lights-out/api-client";
-import { zConfirmEmailRequest } from "@lights-out/api-client/rules";
+import { confirmEmail, type EmailLinkState } from "@lights-out/api-client";
 import { redirect } from "@sveltejs/kit";
 import { findErrors } from "#lib/forms.ts";
 import { m } from "#lib/paraglide/messages.js";
-import { createRequestClient } from "#lib/server/api.ts";
-import { openErrorPage } from "#lib/server/errors.ts";
+import { checkLink, failedLinks, readToken } from "#lib/server/email-links.ts";
 import { readText, refuse, sendForm } from "#lib/server/forms.ts";
 import type { PageServerLoadEvent, RequestEvent } from "./$types";
 import { confirmEmailRules } from "./rules.ts";
 
-/** The token of the link, or nothing when it is missing or too long to be one of ours. */
-function readToken(url: URL): string | undefined {
-  const { data } = zConfirmEmailRequest.shape.token.safeParse(url.searchParams.get("token"));
-  return data || undefined;
-}
-
-export async function load(event: PageServerLoadEvent): Promise<{ link: EmailLinkState }> {
+export function load(event: PageServerLoadEvent) {
   event.setHeaders({ "cache-control": "no-store" });
-
-  const token = readToken(event.url);
-  if (!token) return { link: "unknown" };
-  // The form was sent without JavaScript. The action has the news, and an error here would hide them.
-  if (event.request.method === "POST") return { link: "valid" };
-
-  const client = createRequestClient(event, 3000);
-  const body = { token, purpose: "confirmEmail" as const };
-  const { data, error: failure, reason } = await toResult(checkEmailLink({ client, body }));
-  if (!failure) return { link: data.state };
-
-  openErrorPage(event.locals.traceId, failure, reason);
+  return checkLink(event, "confirmEmail");
 }
-
-/** Why a link failed, by the codes in contracts/errors.md. */
-const failedLinks = new Map<string, EmailLinkState>([
-  ["link_unknown", "unknown"],
-  ["link_used", "used"],
-  ["link_replaced", "replaced"],
-  ["link_expired", "expired"],
-]);
 
 export const actions = {
   default: async (event: RequestEvent) => {
