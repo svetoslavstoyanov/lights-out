@@ -47,27 +47,36 @@
   <title>{isFailedTry ? m.layout_page_title_error(title) : m.layout_page_title(title)}</title>
 </svelte:head>
 
-{#if reason}
-  <PageTitle title={m.confirm_email_failed_title()} text={reason.text} />
-  {#each reason.links as { href, text } (href)}
-    <Link {href}>{text}</Link>
-  {/each}
-{:else}
-  <PageTitle title={m.reset_password_title()} />
-  <form method="POST" novalidate {@attach form.send}>
-    {#if form.failure}<Message kind="error" text={form.failure.message} />{/if}
-    <PasswordField
-      name="password"
-      autocomplete="new-password"
-      showLabel={m.form_show_password()}
-      label={m.reset_password_new()}
-      hint={m.form_password_hint()}
-      required
-      bind:value={form.values.password}
-      {...form.controls.password}
-    />
-    <Button type="submit" busy={form.busy} busyLabel={m.reset_password_busy()}>
-      {m.reset_password_submit()}
-    </Button>
-  </form>
-{/if}
+<div class="mx-auto flex max-w-md flex-col gap-6 sm:gap-8">
+  {#if reason}
+    <PageTitle title={m.confirm_email_failed_title()} text={reason.text} />
+    <div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+      {#each reason.links as { href, text }, index (href)}
+        <Link {href} look={index === 0 ? "main" : "second"}>{text}</Link>
+      {/each}
+    </div>
+  {:else}
+    <PageTitle title={m.reset_password_title()} text={m.reset_password_text()} />
+    <form method="POST" novalidate {@attach form.send} class="flex flex-col gap-6">
+      {#if form.failure}
+        <Message kind="error" text={form.failure.message} />
+      {/if}
+      <PasswordField
+        name="password"
+        autocomplete="new-password"
+        showLabel={m.form_show_password()}
+        label={m.reset_password_new()}
+        hint={m.form_password_hint()}
+        required
+        bind:value={form.values.password}
+        {...form.controls.password}
+      />
+      <!-- As wide as its text, and on small screens as the form. -->
+      <div class="flex flex-col sm:flex-row">
+        <Button type="submit" busy={form.busy} busyLabel={m.reset_password_busy()}>
+          {m.reset_password_submit()}
+        </Button>
+      </div>
+    </form>
+  {/if}
+</div>

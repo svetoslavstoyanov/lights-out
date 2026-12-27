@@ -129,6 +129,7 @@
   "forgot_password_sent": "If an account uses this email address, you will get an email in a few minutes. It tells you what to do next. If you asked more than once, use the newest one.",
   "forgot_password_no_account": "Is there no account with this address yet? Then you will get no email.",
   "reset_password_title": "Set a new password",
+  "reset_password_text": "When you save it, you are logged out on all your devices.",
   "reset_password_new": "New password",
   "reset_password_submit": "Save new password",
   "reset_password_busy": "Saving…",
