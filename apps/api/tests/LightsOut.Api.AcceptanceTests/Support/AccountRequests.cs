@@ -27,6 +27,7 @@ public sealed record SignUpDetails(string Email, string Password, string Display
 public static class AccountRequests
 {
     public const string ConfirmEmailPage = "/confirm-email";
+    public const string ResetPasswordPage = "/reset-password";
 
     public static Task<HttpResponseMessage> SignUpAsync(this HttpClient client, SignUpDetails details) =>
         client.PostAsync(
@@ -47,6 +48,12 @@ public static class AccountRequests
 
     public static Task<HttpResponseMessage> ConfirmEmailAsync(this HttpClient client, string token, string password) =>
         client.PostAsync("/api/v1/email-confirmations", new { token, password });
+
+    public static Task<HttpResponseMessage> RequestPasswordResetEmailAsync(this HttpClient client, string email) =>
+        client.PostAsync("/api/v1/password-reset-emails", new { email });
+
+    public static Task<HttpResponseMessage> ResetPasswordAsync(this HttpClient client, string token, string password) =>
+        client.PostAsync("/api/v1/password-resets", new { token, password });
 
     /// <summary>
     /// Signs up from a new connection, expects the usual answer and returns the confirmation email
