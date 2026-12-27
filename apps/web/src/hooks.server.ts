@@ -38,6 +38,8 @@ export const handle: Handle = async (input) => {
   let status = 500;
   try {
     const response = protect(await answer(input));
+    // The answer to a form may have what was typed. The page's own `load` does not always run.
+    if (request.method === "POST") response.headers.set("cache-control", "no-store");
     status = response.status;
     return response;
   } finally {
