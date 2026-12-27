@@ -22,13 +22,24 @@ it("has the skip link, header, content and footer in this order", () => {
   expect(texts).toEqual([
     "Skip to content",
     "Test Product",
+    "Account",
     "The page",
     "Questions or problems?",
     "support@example.com",
+    "Terms of use",
+    "Privacy policy",
     "Licences",
     "Version 1.2.3",
   ]);
   expect(body).toMatch(/href="#content".*<header.*<main id="content" tabindex="-1".*<footer/s);
+});
+
+it("links to the account page from the header, after the product name", () => {
+  expect(body).toMatch(/<header[^>]*>.*href="\/".*href="\/account"[^>]*>Account.*<\/header>/s);
+});
+
+it("links to the terms and the privacy policy from the footer", () => {
+  expect(body).toMatch(/<footer.*href="\/terms".*href="\/privacy"/s);
 });
 
 it("lets the browser open the licences, which are no page of the app", () => {
