@@ -490,7 +490,7 @@ public class LoginLockTests(TestServices services)
         return (details, email.TokenFor(AccountRequests.ConfirmEmailPage));
     }
 
-    private static async Task<SignUpDetails> ConfirmedAsync(TestHost host)
+    internal static async Task<SignUpDetails> ConfirmedAsync(TestHost host)
     {
         var (details, token) = await UnconfirmedAsync(host);
         using var client = host.Connect();
@@ -556,4 +556,67 @@ public class LoginLockTests(TestServices services)
     /// <summary>The whole answer with its time to wait replaced, which depends on the moment.</summary>
     private static string WithoutTheWait(string answer) =>
         Regex.Replace(answer, @"(Retry-After: |""retryAfter"":)\d+", "$1N");
+}
+
+/// <summary>SC-002. It measures time, so it runs alone.</summary>
+[Collection(nameof(Timing))]
+[Trait("Needs", "Docker")]
+public class LoginTimeTests(TestServices services)
+{
+    [Fact(DisplayName = "SC-002 95% of 50 logins at the same moment from 50 connections are answered within 1 second")]
+    public async Task SC002LoginsOf50PlayersAtTheSameMomentAreAnsweredWithin1Second()
+    {
+        const int Players = 50;
+        var cancel = TestContext.Current.CancellationToken;
+        await using var host = await services.StartHostAsync();
+        // One more for the warm-up. Real Argon2id settings, as in production.
+        var accounts = await Task.WhenAll(
+            Enumerable.Range(0, Players + 1).Select(_ => LoginLockTests.ConfirmedAsync(host)));
+        var clients = accounts.Select(_ => host.Connect()).ToArray();
+        var start = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        async Task<TimeSpan> MeasureAsync(int player)
+        {
+            var waited = Stopwatch.StartNew();
+            using var response = await clients[player].PostAsJsonAsync(
+                new Uri("/api/v1/sessions", UriKind.Relative),
+                new { email = accounts[player].Email, password = accounts[player].Password, stayLoggedIn = false },
+                cancel);
+            var took = waited.Elapsed;
+            Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+            return took;
+        }
+
+        // The first login pays for compiling and for the first database connections.
+        await MeasureAsync(Players);
+        // One alone shows how fast this computer and the code are without the others.
+        var alone = await MeasureAsync(Players);
+        var logins = Enumerable.Range(0, Players)
+            .Select(async player =>
+            {
+                await start.Task;
+                return await MeasureAsync(player);
+            })
+            .ToArray();
+        start.SetResult();
+        var times = (await Task.WhenAll(logins)).Order().ToArray();
+        foreach (var client in clients)
+        {
+            client.Dispose();
+        }
+
+        // The time from sending a request to its answer, inside one process, without a network or a
+        // browser. So it is the share of the API and its database in what SC-002 allows.
+        // How to read a failure: the last login should take about `alone x Players / processors`.
+        // If one login alone is already slow, the computer is slow, or every login is. If alone is
+        // fast and the slowest is far above that product, logins wait for each other in the code.
+        var inTime = times.Count(time => time <= TimeSpan.FromSeconds(1));
+        Assert.True(
+            inTime * 100 >= Players * 95,
+            $"only {inTime} of {Players} logins were answered within 1 second. "
+            + $"Median {times[Players / 2].TotalMilliseconds:F0} ms, slowest {times[^1].TotalMilliseconds:F0} ms. "
+            + $"One login alone took {alone.TotalMilliseconds:F0} ms, "
+            + $"so {Players} of them on {Environment.ProcessorCount} processors need about "
+            + $"{alone.TotalMilliseconds * Players / Environment.ProcessorCount:F0} ms.");
+    }
 }
