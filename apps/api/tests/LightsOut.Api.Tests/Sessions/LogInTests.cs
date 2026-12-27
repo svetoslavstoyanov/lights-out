@@ -14,6 +14,7 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Net.Http.Headers;
+using NSec.Cryptography;
 
 namespace LightsOut.Api.Tests.Sessions;
 
@@ -26,6 +27,9 @@ public sealed class LogInTests : IClassFixture<TestDatabase>, IAsyncDisposable
 {
     private const string Password = "violet kettle orbit 9";
     private const string WrongPassword = "copper lantern river 4";
+
+    // Less memory than today's settings.
+    private const string OldSettings = "$argon2id$v=19$m=4882,t=2,p=1$";
 
     private readonly StoppedClock _clock = new();
     private readonly TestDatabase _database;
@@ -48,6 +52,22 @@ public sealed class LogInTests : IClassFixture<TestDatabase>, IAsyncDisposable
     }
 
     private static Task<string> HashAsync(string password) => new Argon2idHasher(new SemaphoreSlim(1)).HashAsync(password);
+
+    /// <summary>A hash of the password from before the settings changed.</summary>
+    private static string OldHash()
+    {
+        var salt = RandomNumberGenerator.GetBytes(16);
+        var hash = PasswordBasedKeyDerivationAlgorithm
+            .Argon2id(new Argon2Parameters { DegreeOfParallelism = 1, MemorySize = 4882, NumberOfPasses = 2 })
+            .DeriveBytes(Encoding.UTF8.GetBytes(Password), salt, 32);
+        return OldSettings + $"{Convert.ToBase64String(salt).TrimEnd('=')}${Convert.ToBase64String(hash).TrimEnd('=')}";
+    }
+
+    private async Task<string> StoredHashAsync(Account account)
+    {
+        await using var data = _database.Open();
+        return (await data.Users.SingleAsync(one => one.Id == account.Id, Cancel)).PasswordHash!;
+    }
 
     private async Task<Account> SaveAsync(bool confirmed = true, string? hash = null)
     {
@@ -165,6 +185,30 @@ public sealed class LogInTests : IClassFixture<TestDatabase>, IAsyncDisposable
         Assert.Equal("""{"stayLoggedIn":["required"]}""", error.GetProperty("errors").GetRawText());
     }
 
+    // After the settings of the hash changed
+
+    [Fact]
+    public async Task OnlyALoginReplacesAHashWithOldSettings()
+    {
+        var old = OldHash();
+        var player = await SaveAsync(hash: old);
+        var unconfirmed = await SaveAsync(confirmed: false, hash: old);
+
+        Assert.Equal("invalid_credentials", (await LogInAsync(_app, player.Email!, WrongPassword)).Code);
+        // A new hash would take time that shows that the password was right.
+        Assert.Equal("invalid_credentials", (await LogInAsync(_app, unconfirmed.Email!, Password)).Code);
+        Assert.Equal(old, await StoredHashAsync(player));
+        Assert.Equal(old, await StoredHashAsync(unconfirmed));
+
+        Assert.NotNull((await LogInAsync(_app, player.Email!, Password)).Key);
+        var renewed = await StoredHashAsync(player);
+        Assert.StartsWith("$argon2id$v=19$m=19456,t=2,p=1$", renewed, StringComparison.Ordinal);
+
+        // The same password still works, and the new hash stays.
+        Assert.NotNull((await LogInAsync(_app, player.Email!, Password)).Key);
+        Assert.Equal(renewed, await StoredHashAsync(player));
+    }
+
     // While the password is checked
 
     /// <summary>
@@ -236,5 +280,34 @@ public sealed class LogInTests : IClassFixture<TestDatabase>, IAsyncDisposable
         Assert.Equal("invalid_credentials", Assert.Single(answers).Code);
         Assert.Equal(0, await SessionsAsync(account));
         Assert.Equal(1, await AttemptsAsync(account.Email!));
+    }
+
+    [Fact]
+    public async Task LoginsAtTheSameMomentAllSucceedWhenOneOfThemReplacesTheHash()
+    {
+        var account = await SaveAsync(hash: OldHash());
+
+        // All check the old hash before the first of them can replace it.
+        var answers = await LogInDuringAsync(account.Email!, Password, () => Task.CompletedTask, times: 3);
+
+        Assert.All(answers, answer => Assert.NotNull(answer.Key));
+        Assert.Equal(3, await SessionsAsync(account));
+        Assert.Equal(0, await AttemptsAsync(account.Email!));
+        Assert.StartsWith("$argon2id$v=19$m=19456,", await StoredHashAsync(account), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ANewHashOfTheOldPasswordDoesNotReplaceANewPassword()
+    {
+        var account = await SaveAsync(hash: OldHash());
+        var newHash = await HashAsync(WrongPassword);
+
+        var answers = await LogInDuringAsync(account.Email!, Password, () => ChangeAsync(data =>
+            data.Users.Where(one => one.Id == account.Id)
+                .ExecuteUpdateAsync(set => set.SetProperty(one => one.PasswordHash, newHash), Cancel)));
+
+        Assert.Equal("invalid_credentials", Assert.Single(answers).Code);
+        Assert.Equal(newHash, await StoredHashAsync(account));
+        Assert.Equal(0, await SessionsAsync(account));
     }
 }

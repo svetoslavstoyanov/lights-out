@@ -35,9 +35,9 @@ public sealed class LogIns(
             return (null, ApiErrors.TooManyRequests("login_locked", wait));
         }
 
-        while (await CheckAsync(email, request.Password!) is { } account)
+        while (await CheckAsync(email, request.Password!) is var (account, hash))
         {
-            if (await TryStartSessionAsync(account, request.StayLoggedIn!.Value, oldKey, visitor) is { } key)
+            if (await TryStartSessionAsync(account, hash, request.StayLoggedIn!.Value, oldKey, visitor) is { } key)
             {
                 return (key, null);
             }
@@ -50,10 +50,11 @@ public sealed class LogIns(
     }
 
     /// <summary>
-    /// The account that may log in with this password, or null. It takes long, so nothing in the
-    /// database is locked meanwhile.
+    /// The account that may log in with this password, or null. The hash is the one to store, which is
+    /// new if the settings of the stored one are not today's. It takes long, so nothing in the database
+    /// is locked meanwhile.
     /// </summary>
-    private async Task<Account?> CheckAsync(string email, string password)
+    private async Task<(Account Account, string Hash)?> CheckAsync(string email, string password)
     {
         var account = await database.Users.AsNoTracking().SingleOrDefaultAsync(one => one.NormalizedEmail == email);
         if (account is null)
@@ -65,19 +66,33 @@ public sealed class LogIns(
 
         // The password first, so that an unconfirmed address takes as long as any other.
         var result = await hasher.VerifyAsync(account.PasswordHash!, password);
-        return result != PasswordVerificationResult.Failed && account.EmailConfirmed ? account : null;
+        if (result == PasswordVerificationResult.Failed || !account.EmailConfirmed)
+        {
+            return null;
+        }
+
+        return (account, result == PasswordVerificationResult.SuccessRehashNeeded
+            ? await hasher.HashAsync(password)
+            : account.PasswordHash!);
     }
 
     /// <summary>Returns the key, or null if the password changed or the account was deleted since the check.</summary>
     private async Task<string?> TryStartSessionAsync(
-        Account account, bool stayLoggedIn, string? oldKey, IPAddress visitor)
+        Account account, string hash, bool stayLoggedIn, string? oldKey, IPAddress visitor)
     {
         await using var transaction = await database.Database.BeginTransactionAsync();
         var current = await database.LockAccountAsync(account.NormalizedEmail!);
-        // Every hash has its own salt, so it changes even with the same password.
+        // Every hash has its own salt, so it changes even with the same password, such as when another
+        // login has just stored a new hash.
         if (current?.PasswordHash != account.PasswordHash)
         {
             return null;
+        }
+
+        if (hash != account.PasswordHash)
+        {
+            await database.Users.Where(one => one.Id == account.Id)
+                .ExecuteUpdateAsync(set => set.SetProperty(one => one.PasswordHash, hash));
         }
 
         await LoginLock.ForgetAsync(database, account.NormalizedEmail!);
