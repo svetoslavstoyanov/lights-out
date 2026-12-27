@@ -3,12 +3,13 @@ using System.Security.Cryptography;
 using LightsOut.Api.Accounts;
 using LightsOut.Api.Data;
 using LightsOut.Api.Security;
+using LightsOut.Api.Sessions;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
 namespace LightsOut.Api.Tests.Data;
 
-/// <summary>The tables around the accounts: reserved names, email links, login attempts and security records.</summary>
+/// <summary>The tables around the accounts: reserved names, sessions, email links, login attempts and security records.</summary>
 [Trait("Needs", "Docker")]
 public class AccountDataTests(TestDatabase database) : IClassFixture<TestDatabase>
 {
@@ -32,6 +33,22 @@ public class AccountDataTests(TestDatabase database) : IClassFixture<TestDatabas
         var kept = await data.SecurityRecords.AsNoTracking().SingleAsync(one => one.Id == record.Id, Cancel);
         Assert.Null(kept.AccountId);
         Assert.Equal((SecurityRecordType.SignedUp, Now, record.IpAddress), (kept.Type, kept.At, kept.IpAddress));
+    }
+
+    [Fact]
+    public async Task DeletingAnAccountDeletesItsSessionsAndNoOthers()
+    {
+        await using var data = database.Open();
+        var (first, second) = (NewSession(await SaveAccountAsync(data)), NewSession(await SaveAccountAsync(data)));
+        data.AddRange(first, NewSession(first.AccountId), second);
+        await data.SaveChangesAsync(Cancel);
+
+        await data.Users.Where(one => one.Id == first.AccountId).ExecuteDeleteAsync(Cancel);
+
+        var kept = await data.Sessions.AsNoTracking()
+            .SingleAsync(one => one.AccountId == first.AccountId || one.AccountId == second.AccountId, Cancel);
+        Assert.Equal(second.KeyHash, kept.KeyHash);
+        Assert.Equal((true, Now, Now.AddMinutes(5)), (kept.StayLoggedIn, kept.StartedAt, kept.LastActivityAt));
     }
 
     [Fact]
@@ -146,6 +163,15 @@ public class AccountDataTests(TestDatabase database) : IClassFixture<TestDatabas
         TokenHash = RandomNumberGenerator.GetBytes(32),
         CreatedAt = Now,
         ExpiresAt = Now.AddHours(24),
+    };
+
+    private static Session NewSession(Guid account) => new()
+    {
+        KeyHash = RandomNumberGenerator.GetBytes(32),
+        AccountId = account,
+        StayLoggedIn = true,
+        StartedAt = Now,
+        LastActivityAt = Now.AddMinutes(5),
     };
 
     private static SecurityRecord NewRecord(Guid account, SecurityRecordType type) => new()

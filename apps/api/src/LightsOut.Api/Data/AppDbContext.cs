@@ -1,5 +1,6 @@
 using LightsOut.Api.Accounts;
 using LightsOut.Api.Security;
+using LightsOut.Api.Sessions;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
@@ -9,6 +10,8 @@ namespace LightsOut.Api.Data;
 public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityUserContext<Account, Guid>(options)
 {
     public DbSet<ReservedName> ReservedNames => Set<ReservedName>();
+
+    public DbSet<Session> Sessions => Set<Session>();
 
     public DbSet<EmailLink> EmailLinks => Set<EmailLink>();
 
@@ -37,6 +40,11 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityUser
             name.Property(one => one.NormalizedName).HasMaxLength(20);
             name.HasIndex(one => one.NormalizedName).IsUnique();
             name.HasOne<Account>().WithOne().HasForeignKey<ReservedName>(one => one.AccountId).OnDelete(DeleteBehavior.Cascade);
+        });
+        builder.Entity<Session>(session =>
+        {
+            session.HasKey(one => one.KeyHash);
+            session.HasOne<Account>().WithMany().HasForeignKey(one => one.AccountId).OnDelete(DeleteBehavior.Cascade);
         });
         builder.Entity<EmailLink>(link =>
         {
