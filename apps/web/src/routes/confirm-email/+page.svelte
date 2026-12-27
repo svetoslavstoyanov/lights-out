@@ -78,9 +78,12 @@
         bind:value={form.values.password}
         {...form.controls.password}
       />
-      <Button type="submit" busy={form.busy} busyLabel={m.confirm_email_busy()}>
-        {m.confirm_email_submit()}
-      </Button>
+      <!-- As wide as its text, and on small screens as the form. -->
+      <div class="flex flex-col sm:flex-row">
+        <Button type="submit" busy={form.busy} busyLabel={m.confirm_email_busy()}>
+          {m.confirm_email_submit()}
+        </Button>
+      </div>
     </form>
   {/if}
 </div>

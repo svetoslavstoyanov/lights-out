@@ -56,9 +56,12 @@
         bind:value={form.values.email}
         {...form.controls.email}
       />
-      <Button type="submit" busy={form.busy} busyLabel={m.confirm_email_new_busy()}>
-        {m.confirm_email_new_submit()}
-      </Button>
+      <!-- As wide as its text, and on small screens as the form. -->
+      <div class="flex flex-col sm:flex-row">
+        <Button type="submit" busy={form.busy} busyLabel={m.confirm_email_new_busy()}>
+          {m.confirm_email_new_submit()}
+        </Button>
+      </div>
     </form>
     {#if sent}<HintList title={m.no_email_title()} items={hints} />{/if}
   </div>

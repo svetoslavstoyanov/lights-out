@@ -104,9 +104,12 @@
               {text}
             </Link>{:else}{text}{/if}{/each}
       </Checkbox>
-      <Button type="submit" busy={form.busy} busyLabel={m.sign_up_busy()}>
-        {m.sign_up_submit()}
-      </Button>
+      <!-- As wide as its text, and on small screens as the form. -->
+      <div class="flex flex-col sm:flex-row">
+        <Button type="submit" busy={form.busy} busyLabel={m.sign_up_busy()}>
+          {m.sign_up_submit()}
+        </Button>
+      </div>
     </form>
     <p class="flex flex-wrap items-center gap-x-2 wrap-anywhere">
       {m.sign_up_have_account()}
