@@ -1,0 +1,14 @@
+# Settings of the secret check (vp run verify:secrets). All default rules of Gitleaks stay on.
+# Format: https://github.com/gitleaks/gitleaks/tree/v8.30.1#configuration
+[extend]
+useDefault = true
+
+[[allowlists]]
+# This is a well-known common password, listed publicly, and no account or service uses it. The
+# browser tests type it to see the app refuse it as too common. The history holds it, and the check
+# reads every commit.
+description = "The common password of the browser tests"
+targetRules = ["generic-api-key"]
+# Compared with the whole value that the rule found, so a value that only contains it is not allowed.
+regexTarget = "secret"
+regexes = ['''^1q2w3e4r5t6y$''']

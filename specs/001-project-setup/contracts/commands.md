@@ -30,7 +30,7 @@ All commands run from the repository root. They end with an exit code other than
 - **Start** applies database changes, prints the addresses and keeps running. Ctrl+C stops the web app and API. The containers and their data stay.
 - **All checks** runs every check from the pull request except `release-source`, which exists only there. Independent parts run at the same time. It shows every failure, not only the first.
 - **`verify:browser`** tests the pages, and **`verify:tooling`** the commands. `verify:tooling` passes `--shard=1/3` on, so that several runners can share the work.
-- **`verify:secrets`** searches the whole history of the branch, because a secret that was committed and removed again is still public. It never prints the secret itself.
+- **`verify:secrets`** searches the whole history of the branch, because a secret that was committed and removed again is still public. It never prints the secret itself. It keeps all the default rules, with one exception for a common password that the browser tests type, which `.gitleaks.toml` explains and this command also tests.
 - **Fast checks** covers formatting, linting, colours in components, types, unit tests and the API tests that need no Docker. The `Stop` hook uses it.
 - **Generate** updates the OpenAPI file, API client, design token CSS, test language and licence texts of the code that players receive. The same input always gives the same files.
 - **Reset** deletes only this checkout's development database. It names the database and asks first. Only `y` or `yes` confirms, and the answer may be piped. `--yes` skips the question. It also works while the project runs.
