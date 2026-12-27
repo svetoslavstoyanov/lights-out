@@ -34,6 +34,15 @@ public sealed class AccountEmails(
     public void AddConfirmation(string email, IPAddress visitor) =>
         queue.Add(new EmailJob(EmailKind.Confirm, visitor, (job, cancel) => SendConfirmationAsync(job, email, cancel)));
 
+    /// <summary>
+    /// A link to reset the password. An unconfirmed account gets the way to sign up again instead, and
+    /// an unknown address nothing.
+    /// </summary>
+    /// <param name="email">The normalised address.</param>
+    /// <param name="visitor">Who asked for it.</param>
+    public void AddPasswordReset(string email, IPAddress visitor) =>
+        queue.Add(new EmailJob(EmailKind.PasswordReset, visitor, (job, cancel) => SendPasswordResetAsync(job, email, cancel)));
+
     private async Task SendAccountExistsAsync(EmailJob job, string email, CancellationToken cancel)
     {
         await using var database = await databases.CreateDbContextAsync(cancel);
@@ -67,18 +76,79 @@ public sealed class AccountEmails(
             await transaction.CommitAsync(cancel);
         }
 
-        try
+        await SendLinkAsync(
+            database,
+            job,
+            EmailKind.Confirm,
+            account,
+            link,
+            new Dictionary<string, string>
+            {
+                ["displayName"] = account.UserName!,
+                ["link"] = LinkTo($"/confirm-email?token={link.Token}"),
+            },
+            cancel);
+    }
+
+    private async Task SendPasswordResetAsync(EmailJob job, string email, CancellationToken cancel)
+    {
+        await using var database = await databases.CreateDbContextAsync(cancel);
+        Account account;
+        NewEmailLink? link = null;
+        await using (var transaction = await database.Database.BeginTransactionAsync(cancel))
+        {
+            if (await database.LockAccountAsync(email, cancel) is not { } found
+                || !await job.TryTakePlaceAsync(limits.Resets, found))
+            {
+                return;
+            }
+
+            account = found;
+            if (account.EmailConfirmed)
+            {
+                link = await links.AddAsync(database, account.Id, EmailLinkPurpose.ResetPassword, cancel);
+            }
+
+            await transaction.CommitAsync(cancel);
+        }
+
+        if (link is null)
         {
             await sender.SendAsync(
                 job,
-                EmailKind.Confirm,
+                EmailKind.FinishSignUp,
                 account,
-                new Dictionary<string, string>
-                {
-                    ["displayName"] = account.UserName!,
-                    ["link"] = LinkTo($"/confirm-email?token={link.Token}"),
-                },
+                new Dictionary<string, string> { ["signUpLink"] = LinkTo("/sign-up") },
                 cancel);
+            return;
+        }
+
+        await SendLinkAsync(
+            database,
+            job,
+            EmailKind.PasswordReset,
+            account,
+            link,
+            new Dictionary<string, string> { ["link"] = LinkTo($"/reset-password?token={link.Token}") },
+            cancel);
+    }
+
+    /// <summary>
+    /// Sends the email with a link that was just saved. The link takes the place of the older ones only
+    /// when the mail server has accepted the email, and is deleted if it does not.
+    /// </summary>
+    private async Task SendLinkAsync(
+        AppDbContext database,
+        EmailJob job,
+        EmailKind kind,
+        Account account,
+        NewEmailLink link,
+        IReadOnlyDictionary<string, string> values,
+        CancellationToken cancel)
+    {
+        try
+        {
+            await sender.SendAsync(job, kind, account, values, cancel);
         }
         catch
         {
@@ -87,9 +157,9 @@ public sealed class AccountEmails(
             throw;
         }
 
-        // A sign-up or a confirmation during the sending has dealt with all links, so none is left here.
+        // What used or replaced links during the sending has dealt with all of them, so none is left here.
         await using var end = await database.Database.BeginTransactionAsync(CancellationToken.None);
-        await database.LockAccountAsync(email, CancellationToken.None);
+        await database.LockAccountAsync(account.NormalizedEmail!, CancellationToken.None);
         await links.ReplaceOlderAsync(database, link);
         await end.CommitAsync(CancellationToken.None);
     }

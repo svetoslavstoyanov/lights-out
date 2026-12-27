@@ -17,7 +17,7 @@ using Npgsql;
 namespace LightsOut.Api.Tests.Accounts;
 
 /// <summary>
-/// The emails with a confirmation link, and what may happen while one waits or is sent. The mail
+/// The emails about accounts, and what may happen while one waits or is sent. The mail
 /// server of these tests can hold an email back, so that something else happens first.
 /// </summary>
 [Trait("Needs", "Docker")]
@@ -75,11 +75,13 @@ public sealed class AccountEmailsTests : IClassFixture<TestDatabase>, IAsyncDisp
 
     private Task AskAsync() => PostAsync("/api/v1/confirmation-emails", new { email = _email });
 
-    private async Task<string> StateAsync(string token)
+    private Task AskForResetAsync() => PostAsync("/api/v1/password-reset-emails", new { email = _email });
+
+    private async Task<string> StateAsync(string token, string purpose = "confirmEmail")
     {
         using var client = _app.ConnectFrom("127.0.0.1", "192.0.2.1");
         using var response = await client.PostAsJsonAsync(
-            new Uri("/api/v1/email-link-checks", UriKind.Relative), new { token, purpose = "confirmEmail" }, Cancel);
+            new Uri("/api/v1/email-link-checks", UriKind.Relative), new { token, purpose }, Cancel);
         return (await response.Content.ReadFromJsonAsync<JsonElement>(Cancel)).GetProperty("state").GetString()!;
     }
 
@@ -107,7 +109,10 @@ public sealed class AccountEmailsTests : IClassFixture<TestDatabase>, IAsyncDisp
     }
 
     private static string TokenIn((string Subject, string Text) email) =>
-        Regex.Match(email.Text, @"^http://web\.test/confirm-email\?token=([0-9a-f]{64})\r?$", RegexOptions.Multiline).Groups[1].Value;
+        Regex.Match(
+            email.Text,
+            @"^http://web\.test/(?:confirm-email|reset-password)\?token=([0-9a-f]{64})\r?$",
+            RegexOptions.Multiline).Groups[1].Value;
 
     /// <summary>Waits until all jobs have ended, and counts the emails that arrived.</summary>
     private async Task<int> StopAsync()
@@ -230,6 +235,112 @@ public sealed class AccountEmailsTests : IClassFixture<TestDatabase>, IAsyncDisp
         Assert.Equal("valid", await StateAsync(second));
         var newest = Assert.Single(await LinksAsync(), link => link.Id != left.Id);
         Assert.DoesNotContain(during, link => link.Id == newest.Id);
+    }
+
+    // After a request to reset the password
+
+    /// <summary>Signs up and confirms, which sends one email.</summary>
+    private async Task SignUpAndConfirmAsync()
+    {
+        await SignUpAsync();
+        await ConfirmAsync(TokenIn((await EmailsAsync(1))[0]));
+    }
+
+    [Fact]
+    public async Task AConfirmedAccountGetsTheLinkToResetItsPassword()
+    {
+        await SignUpAndConfirmAsync();
+
+        await AskForResetAsync();
+
+        var email = (await EmailsAsync(2))[1];
+        var token = TokenIn(email);
+        Assert.Equal("Reset your password", email.Subject);
+        Assert.StartsWith(
+            $"""
+            Someone asked to reset the password of the Test Product account with this email address.
+
+            If this was you, open this link and choose a new password:
+
+            http://web.test/reset-password?token={token}
+
+            The link works for 1 hour. If you got several of these emails, only the link in the newest one works.
+
+            If this was not you, please ignore this email. Your password stays as it is.
+
+
+            """.ReplaceLineEndings("\n"),
+            email.Text.ReplaceLineEndings("\n"),
+            StringComparison.Ordinal);
+        Assert.Equal("valid", await StateAsync(token, "resetPassword"));
+        Assert.All(_api.Logs.Lines, line =>
+        {
+            Assert.DoesNotContain(_email, line, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain(token, line, StringComparison.OrdinalIgnoreCase);
+        });
+    }
+
+    [Fact]
+    public async Task AnUnconfirmedAccountIsToldToFinishSigningUpAndGetsNoLink()
+    {
+        await SignUpAsync();
+        await EmailsAsync(1);
+
+        await AskForResetAsync();
+
+        var email = (await EmailsAsync(2))[1];
+        Assert.Equal("Finish signing up", email.Subject);
+        Assert.StartsWith(
+            """
+            Someone asked to reset the password for this email address at Test Product. Signing up with this address was not finished, so there is no password to reset.
+
+            If this was you, sign up again and choose a new password:
+
+            http://web.test/sign-up
+
+            Then open the link in the email that we send you after that.
+
+            If this was not you, you do not need to do anything. An account that is not confirmed cannot be used, and we delete it 7 days after the latest sign-up.
+
+
+            """.ReplaceLineEndings("\n"),
+            email.Text.ReplaceLineEndings("\n"),
+            StringComparison.Ordinal);
+        await StopAsync();
+        Assert.Equal(EmailLinkPurpose.ConfirmEmail, Assert.Single(await LinksAsync()).Purpose);
+    }
+
+    // Nothing in the database may wait for the mail server.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task TheAccountIsFreeWhileAnEmailAfterAResetRequestIsSent(bool confirmed)
+    {
+        await SignUpAsync();
+        var first = TokenIn((await EmailsAsync(1))[0]);
+        if (confirmed)
+        {
+            await ConfirmAsync(first);
+        }
+
+        await WhileSendingAsync(AskForResetAsync, async () =>
+        {
+            await using var data = _database.Open();
+            await data.Users.FromSql($"""SELECT * FROM "Accounts" WHERE "NormalizedEmail" = {Normalized} FOR UPDATE NOWAIT""")
+                .SingleAsync(Cancel);
+        });
+    }
+
+    [Fact]
+    public async Task AnAccountThatWasConfirmedBeforeTheNextTryGetsTheResetLinkInstead()
+    {
+        await SignUpAsync();
+        var first = TokenIn((await EmailsAsync(1))[0]);
+
+        await WhileSendingAsync(AskForResetAsync, () => ConfirmAsync(first), "451 Later");
+        _clock.Advance(TimeSpan.FromSeconds(10));
+
+        Assert.Equal("valid", await StateAsync(TokenIn((await EmailsAsync(2))[1]), "resetPassword"));
     }
 
     // Changes while an email is at the mail server

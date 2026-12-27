@@ -14,6 +14,12 @@ public sealed record EmailKind(string Name, params string[] Values)
     /// <summary>"You already have an account", after a sign-up with the address of a confirmed account.</summary>
     public static EmailKind AccountExists { get; } = new("account_exists", "logInLink", "resetLink");
 
+    /// <summary>"Reset your password", after a reset request for a confirmed account.</summary>
+    public static EmailKind PasswordReset { get; } = new("password_reset", "link");
+
+    /// <summary>"Finish signing up", after a reset request for an unconfirmed account.</summary>
+    public static EmailKind FinishSignUp { get; } = new("finish_sign_up", "signUpLink");
+
     /// <summary>Every email. A new one is added here, so that its texts are checked in all languages.</summary>
-    public static IReadOnlyList<EmailKind> All { get; } = [Confirm, AccountExists];
+    public static IReadOnlyList<EmailKind> All { get; } = [Confirm, AccountExists, PasswordReset, FinishSignUp];
 }

@@ -42,6 +42,16 @@ public static class AccountEndpoints
             .WithDescription("The answer is the same for every email address. Only an unconfirmed account gets an email.")
             .DescribeAnswers("202", "Accepted");
 
+        app.MapPost("/password-reset-emails", RequestPasswordResetEmail)
+            .AllowAnonymous()
+            .LimitEachConnection(limits => limits.EmailRequests)
+            .WithName("requestPasswordResetEmail")
+            .WithSummary("Send a link to set a new password")
+            .WithDescription(
+                "The answer is the same for every email address. A confirmed account gets the link. An "
+                + "unconfirmed one gets an email that leads to the sign-up page.")
+            .DescribeAnswers("202", "Accepted");
+
         app.MapPost("/email-link-checks", CheckEmailLinkAsync)
             .AllowAnonymous()
             .WithName("checkEmailLink")
@@ -107,6 +117,15 @@ public static class AccountEndpoints
         EmailRequest request, AccountEmails emails, ILookupNormalizer normalizer, HttpContext http)
     {
         emails.AddConfirmation(normalizer.NormalizeEmail(request.Email!), http.Connection.RemoteIpAddress!);
+        http.Response.Headers.CacheControl = "no-store";
+        return TypedResults.Accepted((string?)null);
+    }
+
+    // As above, it only adds a job.
+    private static Accepted RequestPasswordResetEmail(
+        EmailRequest request, AccountEmails emails, ILookupNormalizer normalizer, HttpContext http)
+    {
+        emails.AddPasswordReset(normalizer.NormalizeEmail(request.Email!), http.Connection.RemoteIpAddress!);
         http.Response.Headers.CacheControl = "no-store";
         return TypedResults.Accepted((string?)null);
     }

@@ -99,6 +99,21 @@ public class OpenApiTests
     }
 
     [Fact]
+    public void TheOperationThatAsksForAResetIsDescribed()
+    {
+        var operation = ReadDocument().GetProperty("paths").GetProperty("/api/v1/password-reset-emails").GetProperty("post");
+
+        Assert.Equal("requestPasswordResetEmail", operation.GetProperty("operationId").GetString());
+        var answers = operation.GetProperty("responses");
+        Assert.Equal(["202", "400", "429", "500"], answers.EnumerateObject().Select(answer => answer.Name).Order(StringComparer.Ordinal));
+        Assert.True(answers.GetProperty("429").GetProperty("headers").TryGetProperty("Retry-After", out _));
+        Assert.Equal(
+            "#/components/schemas/EmailRequest",
+            operation.GetProperty("requestBody").GetProperty("content").GetProperty("application/json")
+                .GetProperty("schema").GetProperty("$ref").GetString());
+    }
+
+    [Fact]
     public void TheConfirmOperationIsDescribed()
     {
         var document = ReadDocument();
