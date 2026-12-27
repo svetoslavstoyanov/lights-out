@@ -135,7 +135,7 @@
 
 ### Check User Story 2
 
-- [ ] T042 [QA] [US2] Run all tests except the slow `verify:tooling`, list requirements of spec.md that are not met, not tested or unclear, and check steps 1, 4, 7, 8 and 9 of quickstart.md in the browser against the Penpot design; turn each bug into a failing test in `tests/e2e/browser/` or `API acceptance/`
+- [X] T042 [QA] [US2] Run all tests except the slow `verify:tooling`, list requirements of spec.md that are not met, not tested or unclear, and check steps 1, 4, 7, 8 and 9 of quickstart.md in the browser against the Penpot design; turn each bug into a failing test in `tests/e2e/browser/` or `API acceptance/`
 
 **Checkpoint**: A player can sign up, confirm, log in and log out
 
@@ -160,7 +160,7 @@
 
 - [ ] T046 [DEV] [US3] Build `requestPasswordResetEmail` and `resetPassword` in `API/Accounts/` as described under "Rules for the API" in plan.md, with the emails "Reset your password", "Finish signing up" and "Your password was changed" and their texts in `apps/web/messages/en.json`, then run `vp run generate`
 - [ ] T047 [DEV] [US3] Write the loading and form actions of `/forgot-password` and `/reset-password` in `apps/web/src/routes/`, with `no-store`
-- [ ] T048 [DESIGN] [US3] Build the markup of `/forgot-password` and `/reset-password`, and the new parts of `/log-in`, in `apps/web/src/routes/`, with a test for each state
+- [ ] T048 [DESIGN] [US3] Build the markup of `/forgot-password` and `/reset-password`, and the new parts of `/log-in`, in `apps/web/src/routes/`, with a test for each state; also complete the text of `/privacy`: only pages that need a login count as activity, the note about login attempts of an unconfirmed account stays until the cleanup, and we store hashes of email links with their times
 
 ### Check User Story 3
 
