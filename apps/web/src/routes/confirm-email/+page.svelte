@@ -51,12 +51,14 @@
   <title>{isFailedTry ? m.layout_page_title_error(title) : m.layout_page_title(title)}</title>
 </svelte:head>
 
-<div class="mx-auto flex max-w-md flex-col gap-6">
+<div class="mx-auto flex max-w-md flex-col gap-6 sm:gap-8">
   {#if reason}
     <PageTitle title={m.confirm_email_failed_title()} text={reason.text} />
-    {#each reason.links as { href, text }, index (href)}
-      <Link {href} look={index === 0 ? "main" : "second"}>{text}</Link>
-    {/each}
+    <div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+      {#each reason.links as { href, text }, index (href)}
+        <Link {href} look={index === 0 ? "main" : "second"}>{text}</Link>
+      {/each}
+    </div>
   {:else}
     <PageTitle title={m.confirm_email_title()} text={m.confirm_email_text()} />
     <form method="POST" novalidate {@attach form.send} class="flex flex-col gap-6">
