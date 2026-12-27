@@ -12,6 +12,7 @@
     "./card": "./src/card.svelte",
     "./checkbox": "./src/checkbox.svelte",
     "./field-error": "./src/field-error.svelte",
+    "./hint-list": "./src/hint-list.svelte",
     "./icons": "./src/icons.ts",
     "./link": "./src/link.svelte",
     "./mark": "./src/mark.svelte",
