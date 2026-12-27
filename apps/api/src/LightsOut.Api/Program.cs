@@ -47,5 +47,6 @@ app.UseSessions();
 var api = app.MapApiGroup();
 api.MapStatus();
 api.MapAccounts();
+api.MapSessions();
 
 app.Run();

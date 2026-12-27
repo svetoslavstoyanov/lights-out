@@ -11,6 +11,7 @@ public static class SessionServices
     {
         services.AddSingleton<SessionStore>();
         services.AddSingleton<SessionCookie>();
+        services.AddScoped<LogIns>();
         services.AddAuthentication(SessionHandler.Name)
             .AddScheme<AuthenticationSchemeOptions, SessionHandler>(SessionHandler.Name, configureOptions: null);
         services.AddAuthorization();

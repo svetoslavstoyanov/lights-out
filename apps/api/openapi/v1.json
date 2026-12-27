@@ -283,6 +283,86 @@
           }
         }
       }
+    },
+    "/api/v1/sessions": {
+      "post": {
+        "tags": [
+          "Sessions"
+        ],
+        "summary": "Start a session",
+        "operationId": "logIn",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LogInRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Logged in",
+            "headers": {
+              "Set-Cookie": {
+                "description": "The session cookie, described in web.md",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "login_locked or too_many_requests",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds until the next try",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "validation_failed or bad_request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "invalid_credentials, the same for a wrong password, an unknown address and one that is not confirmed yet",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected failure",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -407,6 +487,28 @@
           }
         }
       },
+      "LogInRequest": {
+        "required": [
+          "email",
+          "password",
+          "stayLoggedIn"
+        ],
+        "type": "object",
+        "properties": {
+          "email": {
+            "maxLength": 254,
+            "type": "string",
+            "format": "email"
+          },
+          "password": {
+            "maxLength": 128,
+            "type": "string"
+          },
+          "stayLoggedIn": {
+            "type": "boolean"
+          }
+        }
+      },
       "SignUpRequest": {
         "required": [
           "email",
@@ -494,6 +596,9 @@
     },
     {
       "name": "Accounts"
+    },
+    {
+      "name": "Sessions"
     }
   ]
 }

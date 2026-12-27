@@ -122,6 +122,34 @@ public class OpenApiTests
         Assert.Equal(128, fields.GetProperty("password").GetProperty("maxLength").GetInt32());
     }
 
+    [Fact]
+    public void TheLogInOperationIsDescribed()
+    {
+        var document = ReadDocument();
+        var operation = document.GetProperty("paths").GetProperty("/api/v1/sessions").GetProperty("post");
+
+        Assert.Equal("logIn", operation.GetProperty("operationId").GetString());
+        Assert.Equal("Sessions", Assert.Single(operation.GetProperty("tags").EnumerateArray()).GetString());
+        Assert.False(operation.TryGetProperty("security", out _));
+        var answers = operation.GetProperty("responses");
+        Assert.Equal(["204", "400", "401", "429", "500"], answers.EnumerateObject().Select(answer => answer.Name).Order(StringComparer.Ordinal));
+        Assert.True(answers.GetProperty("204").GetProperty("headers").TryGetProperty("Set-Cookie", out _));
+        Assert.StartsWith("invalid_credentials", answers.GetProperty("401").GetProperty("description").GetString(), StringComparison.Ordinal);
+        Assert.Equal("login_locked or too_many_requests", answers.GetProperty("429").GetProperty("description").GetString());
+        Assert.True(answers.GetProperty("429").GetProperty("headers").TryGetProperty("Retry-After", out _));
+        var request = document.GetProperty("components").GetProperty("schemas").GetProperty("LogInRequest");
+        Assert.Equal(
+            ["email", "password", "stayLoggedIn"], request.GetProperty("required").EnumerateArray().Select(one => one.GetString()));
+        var fields = request.GetProperty("properties");
+        Assert.Equal("email", fields.GetProperty("email").GetProperty("format").GetString());
+        Assert.Equal(254, fields.GetProperty("email").GetProperty("maxLength").GetInt32());
+        // The rules for new passwords do not count here.
+        Assert.Equal(
+            ["maxLength", "type"], fields.GetProperty("password").EnumerateObject().Select(rule => rule.Name).Order(StringComparer.Ordinal));
+        Assert.Equal(128, fields.GetProperty("password").GetProperty("maxLength").GetInt32());
+        Assert.Equal("boolean", fields.GetProperty("stayLoggedIn").GetProperty("type").ToString());
+    }
+
     // Only declared answers reach the generated client.
     [Fact]
     public void EveryOperationDeclaresItsErrorAnswers()
