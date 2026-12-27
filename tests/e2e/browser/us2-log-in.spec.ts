@@ -1206,6 +1206,16 @@ test("SC-005 after a failed login, focus stays where it was and the message is a
   await expect(announcement(page)).toContainText(english.error_invalid_credentials);
 });
 
+// The link changes the address, but not the page, so only an announcement tells a screen reader
+// what has changed (plan.md, "Messages of arrival"). The login page is the first one opened here.
+test("SC-005 'Account' on the login page announces why to log in", async ({ page }) => {
+  await open(page, "/log-in", english.log_in_title);
+  await headerAccount(page).click();
+
+  await expect(shown(page, english.log_in_needed)).toBeVisible();
+  await expect(announcement(page)).toContainText(english.log_in_needed);
+});
+
 test("SC-005 after a failed check, focus moves to the first wrong field", async ({ page }) => {
   await open(page, "/log-in", english.log_in_title);
   await logInButton(page).click();
