@@ -742,6 +742,72 @@ for (const javaScript of [true, false]) {
       await expect(page.locator("body")).not.toContainText(account.email);
       expect(await sessionCookie(context), "the player stays logged in").toBeDefined();
     });
+
+    // The header link leads to the login page again, without a new page when JavaScript runs.
+    // What was said about the last try does not belong to this visit (plan.md, "Arriving from
+    // /account").
+    test("US2-AS6 after a failed login, 'Account' in the header takes the error away", async ({
+      page,
+    }) => {
+      for (const start of ["/log-in", "/log-in?next=%2Faccount"]) {
+        await test.step(start, async () => {
+          await open(page, start, english.log_in_title);
+          await logInAndWait(page, { email: newEmail(), password: newPassword() });
+          await expect(shown(page, english.error_invalid_credentials)).toBeVisible();
+          await expect(page).toHaveTitle(errorTitle(english.log_in_title));
+
+          await headerAccount(page).click();
+
+          await expect(shown(page, english.log_in_needed)).toBeVisible();
+          await expectAddress(page, { path: "/log-in", next: "/account" });
+          await expect(shown(page, english.error_invalid_credentials)).toHaveCount(0);
+          await expect(page).toHaveTitle(pageTitle(english.log_in_title));
+        });
+      }
+    });
+
+    // Without a correction of the address, the form would go to /account and log out again.
+    test("US2-AS1 US2-AS5 after logging out and going back, the player can log in again", async ({
+      page,
+      browser,
+    }) => {
+      const account = await sharedAccount(browser);
+      await logInToAccount(page, account);
+      await logOutButton(page).click();
+      await expectAddress(page, { path: "/" });
+      await page.goBack({ waitUntil: "networkidle" });
+      await expectAddress(page, { path: "/log-in", next: "/account" });
+
+      await logIn(page, account);
+
+      await expectAccountPage(page, account);
+      await expectAddress(page, { path: "/account" });
+      expect(await sessionCookie(page.context()), "logged in").toBeDefined();
+    });
+
+    test("FR-014 a second player in the same browser never sees the first player's account", async ({
+      page,
+      browser,
+    }) => {
+      const first = await createAccount(browser);
+      const second = await sharedAccount(browser);
+      await logInToAccount(page, first);
+      await logOutButton(page).click();
+      await expectAddress(page, { path: "/" });
+
+      await headerAccount(page).click();
+      await expectLogInPage(page);
+      await logIn(page, second);
+      await expectAccountPage(page, second);
+
+      // Back through the whole history, also to the account page that the first player saw.
+      for (let step = 1; step <= 4; step++) {
+        await page.goBack({ waitUntil: "networkidle" });
+        await expect(heading(page)).toBeVisible();
+        await expect(page.locator("body")).not.toContainText(first.email);
+        await expect(page.locator("body")).not.toContainText(first.displayName);
+      }
+    });
   });
 }
 
