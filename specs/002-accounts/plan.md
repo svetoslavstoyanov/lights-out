@@ -469,7 +469,7 @@ One column of at most 448 px: the `h1`, a card with the two details as a `dl`, a
 
 #### Pages of user story 3
 
-`/forgot-password`, `/reset-password` and the new parts of `/log-in` use only the existing parts and tokens, in the style of `/confirm-email` and `/confirm-email/new`. The design goes on the Penpot pages **Forgot password**, **Reset password** and, in new boards, **Log in**, in light mode at 1280 and 320 px. These boards are not drawn yet, because Penpot stopped answering. Until then, this section is the design. Only colours differ in dark mode.
+`/forgot-password`, `/reset-password` and the new parts of `/log-in` use only the existing parts and tokens, in the style of `/confirm-email` and `/confirm-email/new`. The design is on the Penpot pages **Forgot password**, **Reset password** and, in new boards, **Log in**, in light mode at 1280 and 320 px. Only colours differ in dark mode.
 
 **`/forgot-password`**
 
