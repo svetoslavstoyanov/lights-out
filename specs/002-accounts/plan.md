@@ -432,6 +432,20 @@ If this was not you, you do not need to do anything. The other person has no acc
 
 All are added to `docs/licences.md` before use.
 
+## Legal check before public launch
+
+The drafts of T030 say only what the software does. They leave out what a lawyer has to add or decide:
+
+- Who runs the service, with name and address
+- The legal basis for each use of data, also for the 90-day records and the language cookie, and whether accepting a privacy policy is the right wording at sign-up
+- The rights of players, how fast a request is answered, and how support checks who is asking
+- What happens to security records and backups after a request for deletion
+- The mail and hosting providers, their countries, and the agreements with them
+- Liability, governing law, removing accounts, ending the service, and how players hear about changed terms
+- Whether the age limit of 16 fits every market
+
+Check two things at the first deployment, because they would make the drafts untrue: the hosting must not log IP addresses, and the mail provider must not add tracking to emails. T042 and T049 compare the texts about sessions and password resets with what was built. A change of a text needs a new version in `legal.ts` and `LegalVersions.cs` once the documents are public.
+
 ## Risks
 
 | Risk | Answer |
