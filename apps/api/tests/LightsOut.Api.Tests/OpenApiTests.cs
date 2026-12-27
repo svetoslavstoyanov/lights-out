@@ -150,6 +150,24 @@ public class OpenApiTests
         Assert.Equal("boolean", fields.GetProperty("stayLoggedIn").GetProperty("type").ToString());
     }
 
+    [Fact]
+    public void TheAccountOperationIsDescribed()
+    {
+        var document = ReadDocument();
+        var operation = document.GetProperty("paths").GetProperty("/api/v1/account").GetProperty("get");
+
+        Assert.Equal("getAccount", operation.GetProperty("operationId").GetString());
+        Assert.Equal("Accounts", Assert.Single(operation.GetProperty("tags").EnumerateArray()).GetString());
+        Assert.Equal("""[{"session":[]}]""", JsonSerializer.Serialize(operation.GetProperty("security")));
+        var answers = operation.GetProperty("responses");
+        Assert.Equal(["200", "401", "500"], answers.EnumerateObject().Select(answer => answer.Name).Order(StringComparer.Ordinal));
+        Assert.Equal("not_logged_in", answers.GetProperty("401").GetProperty("description").GetString());
+        var account = document.GetProperty("components").GetProperty("schemas").GetProperty("AccountDetails");
+        Assert.Equal(["displayName", "email"], account.GetProperty("required").EnumerateArray().Select(one => one.GetString()));
+        Assert.All(account.GetProperty("properties").EnumerateObject(), field =>
+            Assert.Equal("string", field.Value.GetProperty("type").ToString()));
+    }
+
     // Only declared answers reach the generated client.
     [Fact]
     public void EveryOperationDeclaresItsErrorAnswers()

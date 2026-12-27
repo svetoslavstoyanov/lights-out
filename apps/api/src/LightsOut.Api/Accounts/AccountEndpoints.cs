@@ -1,9 +1,12 @@
 using System.Net.Mime;
+using System.Security.Claims;
 using LightsOut.Api.Data;
 using LightsOut.Api.Errors;
 using LightsOut.Api.Security;
+using LightsOut.Api.Sessions;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 
 namespace LightsOut.Api.Accounts;
 
@@ -18,6 +21,18 @@ public static class AccountEndpoints
             .WithSummary("Create an unconfirmed account and send an email")
             .WithDescription("The answer is the same whether or not the email address has an account.")
             .DescribeAnswers("202", "Accepted. An email follows.");
+
+        app.MapGet("/account", GetAccountAsync)
+            .WithName("getAccount")
+            .WithSummary("The account of the logged-in player")
+            .WithTags("Accounts")
+            .Produces<ApiError>(StatusCodes.Status500InternalServerError, MediaTypeNames.Application.ProblemJson)
+            .AddOpenApiOperationTransformer((operation, _, _) =>
+            {
+                operation.Responses!["200"].Description = "The account";
+                operation.Responses["500"].Description = "Unexpected failure";
+                return Task.CompletedTask;
+            });
 
         app.MapPost("/confirmation-emails", RequestConfirmationEmail)
             .AllowAnonymous()
@@ -72,6 +87,19 @@ public static class AccountEndpoints
 
         http.Response.Headers.CacheControl = "no-store";
         return TypedResults.Accepted((string?)null);
+    }
+
+    private static async Task<Results<Ok<AccountDetails>, ProblemHttpResult>> GetAccountAsync(
+        ClaimsPrincipal player, AppDbContext database)
+    {
+        var id = SessionHandler.AccountOf(player);
+        var account = await database.Users.Where(one => one.Id == id)
+            .Select(one => new AccountDetails(one.UserName!, one.Email!))
+            .SingleOrDefaultAsync();
+        // It can be deleted after its session was found.
+        return account is null
+            ? ApiErrors.Problem(StatusCodes.Status401Unauthorized, "not_logged_in")
+            : TypedResults.Ok(account);
     }
 
     // It does not look for an account, so its answer and time are the same for every address.
