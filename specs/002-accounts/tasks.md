@@ -131,7 +131,7 @@
 - [X] T038 [DEV] [US2] Build `logIn` in `API/Sessions/` with the lock from T025: the same work for an unknown address, the same answer and a counted attempt for the right password of an unconfirmed account (FR-011), a new key for every login, an old session of the same browser ended, and a new hash when the hash settings changed
 - [X] T039 [DEV] [US2] Build `logOut` in `API/Sessions/` and `getAccount` in `API/Accounts/`, then run `vp run generate`
 - [X] T040 [DEV] [US2] Write `apps/web/src/lib/server/session.ts` (passes the session cookie on) and `apps/web/src/lib/server/return-address.ts` (accepts only addresses of this website), and the loading and form actions of `/log-in` and `/account` in `apps/web/src/routes/`, with `no-store`; logging out without a valid session follows `contracts/web.md`
-- [ ] T041 [DESIGN] [US2] Build the markup of `/log-in` and `/account` in `apps/web/src/routes/`, with a test for each state
+- [X] T041 [DESIGN] [US2] Build the markup of `/log-in` and `/account` in `apps/web/src/routes/`, with a test for each state
 
 ### Check User Story 2
 
