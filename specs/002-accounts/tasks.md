@@ -99,7 +99,7 @@
 - [X] T028 [DEV] [US1] Write the loading and form actions of `/confirm-email` and `/confirm-email/new` in `apps/web/src/routes/confirm-email/`, with `no-store`, and a test that the token appears in no log line of the web server
 - [X] T029 [DESIGN] [US1] Build the markup of `/sign-up`, `/sign-up/sent`, `/confirm-email`, `/confirm-email/new`, and of `/log-in` with only its message after confirming, in `apps/web/src/routes/`, with a test for each state
 - [X] T030 [DEV] [US1] Write the drafts of the terms and privacy policy in `apps/web/messages/en.json`, marked as drafts, with the versions from `apps/web/src/lib/legal.ts`; the privacy policy names the stored data, the 90 days for security records with IP addresses, and both name the product, its domain and the support address (FR-018)
-- [ ] T031 [DESIGN] [US1] Build `/terms` and `/privacy`, and add the account link and footer links to `apps/web/src/routes/+layout.svelte`
+- [X] T031 [DESIGN] [US1] Build `/terms` and `/privacy`, and add the account link and footer links to `apps/web/src/routes/+layout.svelte`
 
 ### Check User Story 1
 

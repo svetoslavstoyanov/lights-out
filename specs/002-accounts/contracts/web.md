@@ -32,7 +32,7 @@
 | `HttpOnly`, `SameSite=Lax`, `Path=/` | Yes | Yes |
 | Lifetime | Until the browser closes, or 400 days with "Stay logged in" | The same |
 
-- 400 days is only how long the browser keeps the cookie. The server ends the session after 14 days without activity.
+- 400 days is only how long the browser keeps the cookie. The server ends the session after 14 days without activity, or after 24 hours without "Stay logged in".
 - The API sets the cookie. The web server passes it on to the browser, and sends only this cookie back to the API.
 - The key never appears in a page, an address, a log or a JSON answer.
 
