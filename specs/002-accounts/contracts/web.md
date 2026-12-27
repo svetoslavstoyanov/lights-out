@@ -17,7 +17,10 @@
 - Every form works without JavaScript.
 - A failed form keeps everything except passwords. If the terms or privacy policy have changed meanwhile, it also clears their check mark, because the visitor has not accepted the new version.
 - `/account` without a valid session leads to `/log-in?next=/account`.
-- `next` is used only when it is an address of this website. Any other `next` leads to `/`. Without `next`, also right after confirming, the player goes to `/account`.
+- `next` is used only when it is an address of this website. Any other `next` leads to `/`. Without `next`, or with an empty one, the player goes to `/account`, also right after confirming.
+- An address of this website in `next` starts with one `/` and is only a path, with or without a query. A full address with `https:` leads to `/`, even one of our own.
+- `next` and `done` stay in the address of `/log-in` after a failed try.
+- When the API cannot be reached, `/account` shows the error page of 001, with or without a session. Without JavaScript, this also happens after a logout that failed for this reason.
 - The header has a link to `/account` on every page. It is the same for everyone, because the layout must work without the server. A visitor who is not logged in arrives at the login page.
 - Logging out when the session has already ended, for example in a second tab, also removes the cookie and leads to `/`, without an error.
 - The footer gets links to `/terms` and `/privacy`.
