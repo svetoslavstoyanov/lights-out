@@ -14,6 +14,7 @@
     "./field-error": "./src/field-error.svelte",
     "./hint-list": "./src/hint-list.svelte",
     "./icons": "./src/icons.ts",
+    "./legal-page": "./src/legal-page.svelte",
     "./link": "./src/link.svelte",
     "./mark": "./src/mark.svelte",
     "./message": "./src/message.svelte",
