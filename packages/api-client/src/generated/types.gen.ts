@@ -4,6 +4,11 @@ export type ClientOptions = {
     baseUrl: `${string}://${string}` | (string & {});
 };
 
+export type AccountDetails = {
+    displayName: string;
+    email: string;
+};
+
 export type ApiError = {
     status: number;
     /**
@@ -138,6 +143,35 @@ export type SignUpResponses = {
     202: unknown;
 };
 
+export type GetAccountData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/account';
+};
+
+export type GetAccountErrors = {
+    /**
+     * not_logged_in
+     */
+    401: ApiError;
+    /**
+     * Unexpected failure
+     */
+    500: ApiError;
+};
+
+export type GetAccountError = GetAccountErrors[keyof GetAccountErrors];
+
+export type GetAccountResponses = {
+    /**
+     * The account
+     */
+    200: AccountDetails;
+};
+
+export type GetAccountResponse = GetAccountResponses[keyof GetAccountResponses];
+
 export type RequestConfirmationEmailData = {
     body: EmailRequest;
     path?: never;
@@ -267,3 +301,32 @@ export type LogInResponses = {
 };
 
 export type LogInResponse = LogInResponses[keyof LogInResponses];
+
+export type LogOutData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/sessions/current';
+};
+
+export type LogOutErrors = {
+    /**
+     * not_logged_in
+     */
+    401: ApiError;
+    /**
+     * Unexpected failure
+     */
+    500: ApiError;
+};
+
+export type LogOutError = LogOutErrors[keyof LogOutErrors];
+
+export type LogOutResponses = {
+    /**
+     * Logged out
+     */
+    204: void;
+};
+
+export type LogOutResponse = LogOutResponses[keyof LogOutResponses];

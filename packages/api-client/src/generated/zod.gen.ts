@@ -2,6 +2,11 @@
 
 import * as z from 'zod';
 
+export const zAccountDetails = z.object({
+    displayName: z.string(),
+    email: z.string()
+});
+
 export const zApiError = z.object({
     status: z.int().min(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }).max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' }),
     code: z.string(),
@@ -70,6 +75,11 @@ export const zGetStatusResponse = zStatusReport;
 
 export const zSignUpBody = zSignUpRequest;
 
+/**
+ * The account
+ */
+export const zGetAccountResponse = zAccountDetails;
+
 export const zRequestConfirmationEmailBody = zEmailRequest;
 
 export const zCheckEmailLinkBody = zEmailLinkCheckRequest;
@@ -92,3 +102,8 @@ export const zLogInBody = zLogInRequest;
  * Logged in
  */
 export const zLogInResponse = z.void();
+
+/**
+ * Logged out
+ */
+export const zLogOutResponse = z.void();
