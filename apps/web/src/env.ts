@@ -12,7 +12,7 @@ const text = z.string().trim().min(1, "Must not be empty");
 // so the same build runs in every environment.
 export const variables = defineEnvVars({
   PRODUCT_NAME: { public: true, schema: setting(text, ""), description: "Product name" },
-  PRODUCT_DOMAIN: { schema: setting(text, ""), description: "Product domain" },
+  PRODUCT_DOMAIN: { public: true, schema: setting(text, ""), description: "Product domain" },
   SUPPORT_EMAIL: {
     public: true,
     schema: setting(z.string().regex(/^[^\s@]+@[^\s@]+$/, "Must be an email address"), ""),

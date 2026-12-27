@@ -62,13 +62,14 @@ it("needs no settings while the app is built", async () => {
   for (const value of Object.values(await check({}, true))) expect(value).not.toBeInstanceOf(Array);
 });
 
-it("lets only the settings of the base page reach the browser, and fixes none in the build", async () => {
+it("lets only the settings that pages show reach the browser, and fixes none in the build", async () => {
   vi.resetModules();
   const { variables } = await import("./env.ts");
   const settings = Object.entries<EnvVarConfig<unknown>>(variables);
 
   expect(settings.filter(([, one]) => one.public).map(([name]) => name)).toEqual([
     "PRODUCT_NAME",
+    "PRODUCT_DOMAIN",
     "SUPPORT_EMAIL",
     "APP_VERSION",
   ]);
