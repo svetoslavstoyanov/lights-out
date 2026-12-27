@@ -45,7 +45,7 @@ Versions were read from npm, NuGet and GitHub on this date. **To prove** marks a
 ## 4. Locking login
 
 - **Decision**: Our own table with one row for each email address that had a failed login, also for addresses without an account. The key is a hash of the address. An attempt is counted **before** the password is checked, and the row is removed after a successful login or a reset.
-- **Rationale**: Identity can only lock accounts that exist, which would reveal them (FR-011). Counting first stops someone from sending many guesses at the same moment. A login for an unknown address checks the password against a fixed hash, so it takes about as long.
+- **Rationale**: Identity can only lock accounts that exist, which would reveal them (FR-011). Counting first stops someone from sending many guesses at the same moment. A login for an unknown address hashes the password and ignores the result, so it takes about as long (decision 0005).
 - **Alternatives considered**: Counting in memory is simpler, but every restart would unlock everything.
 - **Sources**: [Authentication, OWASP](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html)
 

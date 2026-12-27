@@ -29,6 +29,6 @@ ASP.NET Core Identity hashes with PBKDF2 by default. Its 100,000 rounds are fewe
 
 - `UserManager` methods that take a password, such as `CreateAsync(user, password)` and `CheckPasswordAsync`, are correct but hold a thread while they wait. Endpoints hash or check with `Argon2idHasher` first and give Identity the result.
 - One hash and one check cost the same. A login with an unknown address calls `HashAsync` and ignores the result, so that it takes as long as one with a known address.
-- To raise the settings, change the two numbers in `Argon2idHasher.cs`. Old hashes keep working and are replaced at the next login. Raising memory or passes makes logins slower, so check SC-002 again.
+- To raise the settings, change the two numbers in `Argon2idHasher.cs`. Old hashes keep working and are replaced at the next login. Raising memory or passes makes logins slower, so check SC-002 again. Until an account has its new hash, a wrong password for it takes the time of the old settings, but an unknown address takes the time of the new ones. That can show that the account exists, so solve this before raising them.
 - To change the method, `Argon2idHasher` must still read the old text until no such hash is left.
 - The places are per process. Two copies of the API on one computer would use twice the memory.
