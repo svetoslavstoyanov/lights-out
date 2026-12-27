@@ -1,7 +1,7 @@
 import { join } from "node:path";
-import { type Page } from "@playwright/test";
+import { type Browser, type Page } from "@playwright/test";
 import { repositoryRoot } from "./commands.ts";
-import { expect } from "./connection.ts";
+import { connectionHeaders, expect } from "./connection.ts";
 import { containers, docker, instanceSetting, readSetting } from "./instance.ts";
 import { linkTo, newEmail, waitForEmails } from "./mail.ts";
 import { productName } from "./status.ts";
@@ -172,6 +172,23 @@ export async function signUpForLink(page: Page, details: Details, count = 1): Pr
 export async function confirmWith(page: Page, password: string): Promise<void> {
   await passwordField(page).fill(password);
   await button(page, text.confirm).click();
+}
+
+/**
+ * A confirmed account, made as a visitor makes it: sign-up, email and password. It uses a browser
+ * of its own with its own connection, so the test's pages and limits stay as they were.
+ */
+export async function createAccount(browser: Browser, details = newDetails()): Promise<Details> {
+  const context = await browser.newContext({ extraHTTPHeaders: connectionHeaders() });
+  try {
+    const page = await context.newPage();
+    await page.goto(await signUpForLink(page, details), { waitUntil: "networkidle" });
+    await confirmWith(page, details.password);
+    await expect(heading(page)).toHaveText(text.logInTitle);
+  } finally {
+    await context.close();
+  }
+  return details;
 }
 
 /**

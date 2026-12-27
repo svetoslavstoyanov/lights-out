@@ -5,11 +5,13 @@ import type { Page, Response } from "@playwright/test";
 import {
   button,
   confirmWith,
+  createAccount,
   emailField,
   fillSignUp,
   heading,
   newDetails,
   open,
+  passwordField,
   signUpForLink,
   text,
 } from "../support/accounts.ts";
@@ -33,6 +35,9 @@ const pages: [path: string, status: number][] = [
   ["/confirm-email/new", 200],
   ["/log-in", 200],
   ["/log-in?done=confirmed", 200],
+  ["/log-in?next=/account", 200],
+  // Without a session, this ends on the login page. The account page itself is below.
+  ["/account", 200],
   ["/terms", 200],
   ["/privacy", 200],
 ];
@@ -218,6 +223,73 @@ test("SC-007 signing up and confirming with JavaScript blocks nothing", async ({
   await expect(heading(page)).toHaveText(text.logInTitle);
   await settle(page);
   expect(blocked).toEqual([]);
+});
+
+// ---------------------------------------------------------------------------------------------
+// The pages that need a login
+
+/** Sends the login form of the page that is open, and returns the answer to it. */
+async function logInFrom(page: Page, email: string, password: string): Promise<Response> {
+  await emailField(page).fill(email);
+  await passwordField(page).fill(password);
+  const [response] = await Promise.all([
+    page.waitForResponse((one) => one.request().method() === "POST"),
+    button(page, "Log in").click(),
+  ]);
+  return response;
+}
+
+test("FR-019 SC-007 the account page is protected and blocks nothing", async ({
+  page,
+  browser,
+}) => {
+  const account = await createAccount(browser);
+  await open(page, "/log-in", text.logInTitle);
+  await logInFrom(page, account.email, account.password);
+  await expect(heading(page)).toHaveText("Your account");
+  const blocked = await watchBlockedContent(page);
+
+  const response = await open(page, "/account", "Your account");
+  await expectProtectionHeaders(response);
+  await settle(page);
+  expect(blocked).toEqual([]);
+});
+
+test("SC-007 logging in and out with JavaScript blocks nothing", async ({ page, browser }) => {
+  const account = await createAccount(browser);
+  const blocked = await watchBlockedContent(page);
+  await expectPolicy((await page.goto("/account", { waitUntil: "networkidle" }))!);
+  await logInFrom(page, account.email, account.password);
+  await expect(heading(page)).toHaveText("Your account");
+  await settle(page);
+  await button(page, "Log out").click();
+  await expect.poll(() => new URL(page.url()).pathname).toBe("/");
+  await settle(page);
+  expect(blocked).toEqual([]);
+});
+
+test.describe("without JavaScript, the redirects of logging in and out", () => {
+  test.use({ javaScriptEnabled: false });
+
+  test("FR-019 have every protection header", async ({ page, browser }) => {
+    const account = await createAccount(browser);
+    const shown = (await page.goto("/account"))!;
+    const toLogIn = await shown.request().redirectedFrom()?.response();
+    expect(toLogIn, "a redirect from the account page").toBeTruthy();
+    await expectProtectionHeaders(toLogIn!, redirectPolicy);
+
+    const loggedIn = await logInFrom(page, account.email, account.password);
+    expect(loggedIn.status()).toBe(303);
+    await expectProtectionHeaders(loggedIn, redirectPolicy);
+    await expect(heading(page)).toHaveText("Your account");
+
+    const [loggedOut] = await Promise.all([
+      page.waitForResponse((one) => one.request().method() === "POST"),
+      button(page, "Log out").click(),
+    ]);
+    expect(loggedOut.status()).toBe(303);
+    await expectProtectionHeaders(loggedOut, redirectPolicy);
+  });
 });
 
 // ---------------------------------------------------------------------------------------------
