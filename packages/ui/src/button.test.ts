@@ -103,3 +103,9 @@ describe("busy", () => {
     expectHiddenIcons(busy, 1);
   });
 });
+
+// Otherwise, a long word with large text pushes the button past a small screen.
+it("breaks a word that is too long for its width", () => {
+  const markup = html(Button, { children: content("Save") });
+  expect(classes(markup)).toEqual(expect.arrayContaining(["min-w-0", "wrap-anywhere"]));
+});

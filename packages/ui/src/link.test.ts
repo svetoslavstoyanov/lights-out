@@ -65,3 +65,7 @@ it.each([undefined, "main"] as const)("with the look %s can open a new tab", (lo
   expect(html(Link, props)).not.toContain("target");
   expect(html(Link, { ...props, newTab: true })).toMatch(/^<a[^>]* target="_blank"/);
 });
+
+it.each(["main", "second"] as const)("with the look %s breaks a word that is too long", (look) => {
+  expect(classes(look)).toEqual(expect.arrayContaining(["min-w-0", "wrap-anywhere"]));
+});
