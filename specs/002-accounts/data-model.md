@@ -126,6 +126,7 @@ stateDiagram-v2
 - Confirming an email address uses the same steps, and a password reset deletes the row.
 - If the link stops working while the right password is checked, because another request used it, the answer is the code of the link and the row is still deleted. If a new sign-up replaced the password meanwhile, the attempt keeps counting.
 - Whoever locks an account and its row here locks the account first.
+- Logging out does not lock the account, but its record needs the account for a moment. A later feature that deletes confirmed accounts must handle a logout at the same moment, or the two could wait for each other.
 
 ## Security record
 
