@@ -33,6 +33,10 @@
 - Q: A stranger can also sign up with someone's address and then log in with the password they chose. "Please confirm your address" appears only if the address had no confirmed account. How should login behave? → A: Every failed login gets the same message, which says that the details are wrong or the address is not confirmed yet, with a way to get a new confirmation email.
 - Q: Sign-ups and requests for a new confirmation link share one limit of 3 emails per hour to one address. Such requests count only for unconfirmed accounts, so a stranger could use the limit to see whether an address has an account. Should sign-ups get a limit of their own? → A: Yes, also 3 emails per hour, so that one address can get up to 6 of these emails per hour.
 
+### Session 2026-12-27
+
+- Q: Should a sign-up with the address of a confirmed account be recorded, although no account is created? → A: No. Only a sign-up that creates or replaces an account is recorded. A reached limit is recorded as before.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Sign up by email (Priority: P1)
@@ -165,7 +169,7 @@ stateDiagram-v2
 
 **Security records**
 
-- **FR-020**: The system MUST record each sign-up, confirmation, login, failed login, lock, logout, password reset and reached limit, with its time and IP address. Repeated refusals by the same limit are recorded once for each period of that limit, and login attempts during a lock are covered by the record of the lock. Records MUST NOT contain passwords, email links or session keys, and MUST be deleted after 90 days.
+- **FR-020**: The system MUST record each sign-up, confirmation, login, failed login, lock, logout, password reset and reached limit, with its time and IP address. A sign-up is recorded when it creates or replaces an account, so not when the address already has a confirmed one. Repeated refusals by the same limit are recorded once for each period of that limit, and login attempts during a lock are covered by the record of the lock. Records MUST NOT contain passwords, email links or session keys, and MUST be deleted after 90 days.
 
 ### Key Entities
 
