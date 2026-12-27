@@ -56,6 +56,11 @@ test.use({ actionTimeout: 10_000 });
 // ---------------------------------------------------------------------------------------------
 // The texts, by their message key
 
+/** A text of the message files, by its key. */
+function fromMessages(key: string): string {
+  return translations("en")[key] ?? `${key} is not in en.json`;
+}
+
 const english = {
   log_in_title: "Log in",
   log_in_confirmed: "Your email address is confirmed. You can now log in.",
@@ -83,6 +88,9 @@ const english = {
   required: "Please fill this in.",
   invalidEmail: "Please enter an email address, such as name@example.com.",
   passwordTooLong: "Please use at most 128 characters.",
+  // The parts of story 3, from the message files.
+  log_in_forgot: fromMessages("log_in_forgot"),
+  forgot_password_title: fromMessages("forgot_password_title"),
 };
 
 /** The message keys of the names above that are not keys themselves. */
@@ -241,7 +249,10 @@ for (const javaScript of [true, false]) {
       await expect(logInButton(page)).toBeVisible();
 
       await expect(main(page)).toContainText(english.log_in_no_account);
-      await expect(main(page).getByRole("link")).toHaveText([english.sign_up_link]);
+      await expect(main(page).getByRole("link")).toHaveText([
+        english.log_in_forgot,
+        english.sign_up_link,
+      ]);
       await link(page, english.sign_up_link).click();
       await expect(heading(page)).toHaveText(text.signUpTitle);
     });
@@ -314,6 +325,7 @@ for (const javaScript of [true, false]) {
           await expect(page).toHaveTitle(errorTitle(english.log_in_title));
           await expect(main(page).getByRole("link")).toHaveText([
             english.log_in_new_confirmation,
+            english.log_in_forgot,
             english.sign_up_link,
           ]);
           await expect(emailInput(page)).toHaveValue(details.email);
@@ -680,8 +692,12 @@ for (const javaScript of [true, false]) {
           await expect(shown(page, english.error_login_locked)).toBeVisible();
           await expect(shown(page, english.error_invalid_credentials)).toHaveCount(0);
           await expect(page).toHaveTitle(errorTitle(english.log_in_title));
-          // No link to a new confirmation email, and none to the reset of story 3 yet.
-          await expect(main(page).getByRole("link")).toHaveText([english.sign_up_link]);
+          // No link to a new confirmation email, but the one to a reset.
+          await expect(main(page).getByRole("link")).toHaveText([
+            english.forgot_password_title,
+            english.log_in_forgot,
+            english.sign_up_link,
+          ]);
           await expect(emailInput(page)).toHaveValue(email);
           await expect(passwordInput(page)).toHaveValue("");
           expect(await page.content()).not.toContain(account.password);
@@ -1246,6 +1262,7 @@ test("SC-005 the keyboard reaches every control of the login page in order, with
     ["show password button", button(page, english.show_password)],
     ["checkbox", stayBox(page)],
     ["button", logInButton(page)],
+    ["reset link", link(page, english.log_in_forgot)],
     ["sign-up link", link(page, english.sign_up_link)],
   ]);
 });
