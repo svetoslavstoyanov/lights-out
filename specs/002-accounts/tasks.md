@@ -117,7 +117,7 @@
 
 ### Design for User Story 2
 
-- [ ] T033 [DESIGN] [US2] Design in Penpot, with all texts and states: `/log-in` (form, wrong details or not confirmed with a link to `/confirm-email/new`, locked, too many requests, after confirming, and a link to `/sign-up`) and `/account` with the log out button; add the message table to `specs/002-accounts/plan.md`
+- [X] T033 [DESIGN] [US2] Design in Penpot, with all texts and states: `/log-in` (form, wrong details or not confirmed with a link to `/confirm-email/new`, locked, too many requests, after confirming, and a link to `/sign-up`) and `/account` with the log out button; add the message table to `specs/002-accounts/plan.md`
 
 ### Acceptance tests for User Story 2 (REQUIRED)
 

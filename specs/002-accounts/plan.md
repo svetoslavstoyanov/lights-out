@@ -408,7 +408,7 @@ If this was not you, you do not need to do anything. The other person has no acc
 
 #### Pages of user story 2
 
-`/log-in` and `/account` use only the existing parts and tokens. The boards on the Penpot pages **Log in** and **Account** are not finished, so until then this text is the design.
+`/log-in` and `/account` use only the existing parts and tokens. The design is on the Penpot pages **Log in** and **Account**, in light mode at 1280 and 320 px.
 
 **`/log-in`**
 
@@ -441,6 +441,7 @@ One column as in "Form parts": the `h1`, at most one message, the email address,
 - **The API cannot be reached**: The page itself opens. After sending, `error_service_unavailable` is the message above the form, and `error_internal_error` for an unexpected failure. The email address and the check mark stay.
 - **`autocomplete`**: `username` for the email address, which has `type="email"`, and `current-password` for the password. `username` is what password managers look for in a login form ([web.dev](https://web.dev/articles/sign-in-form-best-practices)).
 - **A player who is logged in** and opens `/log-in` sees the same form.
+- **After logging in**: Without `next`, also right after confirming, the login leads to `/account`. An address of another website leads to `/`. See [contracts/web.md](./contracts/web.md).
 
 **`/account`**
 
