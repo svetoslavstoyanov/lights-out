@@ -1,6 +1,7 @@
 using LightsOut.Api.Data;
 using LightsOut.Api.Logging;
 using LightsOut.Api.Security;
+using LightsOut.Api.Sessions;
 using Microsoft.EntityFrameworkCore;
 
 namespace LightsOut.Api.Cleanup;
@@ -56,6 +57,8 @@ public sealed partial class CleanupService(
             DELETE FROM "EmailLinks" WHERE "Id" IN
                 (SELECT "Id" FROM "EmailLinks" WHERE "ExpiresAt" <= {lastWeek} FOR UPDATE SKIP LOCKED)
             """, cancel);
+
+        await SessionStore.DeleteEndedAsync(database, now, cancel);
 
         var firstAttempt = now - LoginLock.Period;
         await database.LoginAttempts

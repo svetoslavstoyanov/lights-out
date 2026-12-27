@@ -226,7 +226,7 @@ public sealed class SessionLookupTests : IClassFixture<TestDatabase>, IAsyncDisp
         await data.Sessions.Where(one => one.AccountId == account).ExecuteDeleteAsync(Cancel);
 
         var request = GetPrivateAsync(key);
-        while (!await OneWaitsAsync())
+        while (!await _database.OneWaitsAsync())
         {
             Assert.False(request.IsCompleted, "The request did not write its activity");
             await Task.Delay(20, Cancel);
@@ -237,12 +237,5 @@ public sealed class SessionLookupTests : IClassFixture<TestDatabase>, IAsyncDisp
         Assert.Equal(account.ToString(), await request);
         Assert.Null(await ReadAsync(account));
         Assert.Equal("not_logged_in", await GetPrivateAsync(key));
-    }
-
-    private async Task<bool> OneWaitsAsync()
-    {
-        await using var data = _database.Open();
-        return await data.Database
-            .SqlQuery<int>($"""SELECT count(*)::int AS "Value" FROM pg_locks WHERE NOT granted""").SingleAsync(Cancel) > 0;
     }
 }

@@ -3,6 +3,7 @@ using LightsOut.Api.Accounts;
 using LightsOut.Api.Cleanup;
 using LightsOut.Api.Data;
 using LightsOut.Api.Security;
+using LightsOut.Api.Sessions;
 using LightsOut.Api.Tests.Data;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -61,6 +62,15 @@ public class CleanupTests(TestDatabase database) : IClassFixture<TestDatabase>
         TokenHash = Guid.NewGuid().ToByteArray(),
         CreatedAt = Now - expiredFor - TimeSpan.FromHours(24),
         ExpiresAt = Now - expiredFor,
+    };
+
+    private Session SessionOf(Account account, bool stayLoggedIn, TimeSpan idle) => new()
+    {
+        KeyHash = Guid.NewGuid().ToByteArray(),
+        AccountId = account.Id,
+        StayLoggedIn = stayLoggedIn,
+        StartedAt = Now - TimeSpan.FromDays(100),
+        LastActivityAt = Now - idle,
     };
 
     private static LoginAttempts AttemptsOf(DateTimeOffset? lockedUntil, params DateTimeOffset[] attempts) =>
@@ -124,6 +134,23 @@ public class CleanupTests(TestDatabase database) : IClassFixture<TestDatabase>
         Assert.True(await ExistsAsync<EmailLink>(young.Id));
     }
 
+    // The same limits as for a request with the session.
+    [Theory]
+    [InlineData(false, 1)]
+    [InlineData(true, 14)]
+    public async Task ASessionGoesAfterExactlyItsTimeWithoutActivity(bool stayLoggedIn, int days)
+    {
+        var account = AccountOf(TimeSpan.Zero, confirmed: true);
+        var ended = SessionOf(account, stayLoggedIn, TimeSpan.FromDays(days));
+        var valid = SessionOf(account, stayLoggedIn, TimeSpan.FromDays(days) - Moment);
+        await SaveAsync(account, ended, valid);
+
+        await CleanAsync();
+
+        Assert.False(await ExistsAsync<Session>(ended.KeyHash));
+        Assert.True(await ExistsAsync<Session>(valid.KeyHash));
+    }
+
     // The same limits as in LoginLock: an attempt counts for less than 15 minutes.
     [Fact]
     public async Task LoginAttemptsStayWhileThereIsALockOrARecentAttempt()
@@ -167,7 +194,7 @@ public class CleanupTests(TestDatabase database) : IClassFixture<TestDatabase>
         await using var transaction = await data.Database.BeginTransactionAsync(Cancel);
         await change(data);
         var cleaning = CleanAsync();
-        for (var time = 0; next is null && !await OneWaitsAsync(); time++)
+        for (var time = 0; next is null && !await database.OneWaitsAsync(); time++)
         {
             Assert.True(time < 400, "The cleanup does not wait");
             await Task.Delay(50, Cancel);
@@ -182,13 +209,6 @@ public class CleanupTests(TestDatabase database) : IClassFixture<TestDatabase>
 
         await transaction.CommitAsync(Cancel);
         await cleaning;
-    }
-
-    private async Task<bool> OneWaitsAsync()
-    {
-        await using var data = database.Open();
-        return await data.Database
-            .SqlQuery<int>($"""SELECT count(*)::int AS "Value" FROM pg_locks WHERE NOT granted""").SingleAsync(Cancel) > 0;
     }
 
     [Theory]
@@ -249,7 +269,7 @@ public class CleanupTests(TestDatabase database) : IClassFixture<TestDatabase>
         await using var transaction = await data.Database.BeginTransactionAsync(Cancel);
         await data.LockAccountAsync(account.NormalizedEmail!, Cancel);
         var cleaning = CleanAsync();
-        while (!await OneWaitsAsync())
+        while (!await database.OneWaitsAsync())
         {
             await Task.Delay(50, Cancel);
         }
@@ -280,6 +300,42 @@ public class CleanupTests(TestDatabase database) : IClassFixture<TestDatabase>
 
         Assert.False(await ExistsAsync<EmailLink>(first.Id));
         Assert.False(await ExistsAsync<EmailLink>(second.Id));
+    }
+
+    // A password reset deletes all sessions of an account. The order of the rows is open.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ADeletionOfSeveralSessionsAndTheCleanupDoNotWaitForEachOther(bool isInOrder)
+    {
+        var account = AccountOf(TimeSpan.Zero, confirmed: true);
+        var (first, second) = (SessionOf(account, false, TimeSpan.FromDays(2)), SessionOf(account, false, TimeSpan.FromDays(2)));
+        await SaveAsync(account, first);
+        await SaveAsync(second);
+        var (early, late) = isInOrder ? (first, second) : (second, first);
+        Task DeleteAsync(AppDbContext data, Session session) =>
+            data.Sessions.Where(one => one.KeyHash == session.KeyHash).ExecuteDeleteAsync(Cancel);
+
+        await CleanDuringAsync(data => DeleteAsync(data, early), data => DeleteAsync(data, late));
+
+        Assert.False(await ExistsAsync<Session>(first.KeyHash));
+        Assert.False(await ExistsAsync<Session>(second.KeyHash));
+    }
+
+    [Fact]
+    public async Task ASessionStaysThatIsActiveMeanwhile()
+    {
+        var account = AccountOf(TimeSpan.Zero, confirmed: true);
+        var session = SessionOf(account, false, TimeSpan.FromDays(1));
+        await SaveAsync(account, session);
+
+        // A request that began just before the end of the session, and is a little late.
+        await CleanDuringAsync(
+            data => data.Sessions.Where(one => one.KeyHash == session.KeyHash)
+                .ExecuteUpdateAsync(set => set.SetProperty(one => one.LastActivityAt, Now - Moment), Cancel),
+            _ => Task.CompletedTask);
+
+        Assert.True(await ExistsAsync<Session>(session.KeyHash));
     }
 
     [Fact]
@@ -323,6 +379,7 @@ public class CleanupTests(TestDatabase database) : IClassFixture<TestDatabase>
                     account,
                     LinkOf(account, TimeSpan.FromDays(8)),
                     LinkOf(account, TimeSpan.FromDays(8)),
+                    SessionOf(account, false, TimeSpan.FromDays(8)),
                     RecordOf(account, TimeSpan.FromDays(100)),
                     AttemptsOf(null),
                 };

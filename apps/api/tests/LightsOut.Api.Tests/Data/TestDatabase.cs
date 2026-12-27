@@ -30,6 +30,14 @@ public sealed class TestDatabase : IAsyncLifetime
 
     public AppDbContext Open() => Services.GetRequiredService<IDbContextFactory<AppDbContext>>().CreateDbContext();
 
+    /// <summary>Whether a query waits for another transaction right now.</summary>
+    public async Task<bool> OneWaitsAsync()
+    {
+        await using var data = Open();
+        return await data.Database
+            .SqlQuery<int>($"""SELECT count(*)::int AS "Value" FROM pg_locks WHERE NOT granted""").SingleAsync() > 0;
+    }
+
     /// <summary>An account that is not saved yet. Without a name or address, it gets new ones.</summary>
     public static Account NewAccount(string? name = null, string? email = null)
     {

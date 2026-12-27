@@ -58,6 +58,20 @@ public sealed class SessionStore(TimeProvider time)
         return session.AccountId;
     }
 
+    /// <summary>
+    /// Deletes the sessions that ended before this time. It leaves those that someone changes or deletes
+    /// right now for the next run. A password reset deletes several too, and in another order the two
+    /// would wait for each other.
+    /// </summary>
+    public static Task DeleteEndedAsync(AppDbContext database, DateTimeOffset now, CancellationToken cancel) =>
+        database.Database.ExecuteSqlAsync($"""
+            DELETE FROM "Sessions" WHERE "KeyHash" IN
+                (SELECT "KeyHash" FROM "Sessions"
+                WHERE "LastActivityAt" <=
+                    CASE WHEN "StayLoggedIn" THEN {now - IdleTime(stayLoggedIn: true)} ELSE {now - IdleTime(stayLoggedIn: false)} END
+                FOR UPDATE SKIP LOCKED)
+            """, cancel);
+
     /// <summary>A session ends when its last activity is this long ago.</summary>
     private static TimeSpan IdleTime(bool stayLoggedIn) => stayLoggedIn ? TimeSpan.FromDays(14) : TimeSpan.FromHours(24);
 
