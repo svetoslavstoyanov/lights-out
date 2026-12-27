@@ -149,7 +149,7 @@
 
 ### Design for User Story 3
 
-- [ ] T043 [DESIGN] [US3] Design in Penpot, with all texts and states: `/forgot-password`, `/reset-password` with each reason why a link fails, `/log-in` after a reset with its link to `/forgot-password`; add the message tables, also for the three emails of this story, to `specs/002-accounts/plan.md`
+- [X] T043 [DESIGN] [US3] Design in Penpot, with all texts and states: `/forgot-password`, `/reset-password` with each reason why a link fails, `/log-in` after a reset with its link to `/forgot-password`; add the message tables, also for the three emails of this story, to `specs/002-accounts/plan.md`
 
 ### Acceptance tests for User Story 3 (REQUIRED)
 
