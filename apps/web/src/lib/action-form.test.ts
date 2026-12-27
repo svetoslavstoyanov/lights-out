@@ -320,6 +320,28 @@ it.each([
   expect(live.announcement).toBe(message);
 });
 
+// Such as the one to log out.
+it("sends a form without fields, and shows its own text when nobody answers", async () => {
+  const form = createActionForm({
+    rules: {},
+    values: {},
+    answer: null,
+    busyText: "Sending…",
+    failedText: "Not sent",
+  });
+
+  const { isSent, answer } = await send();
+  expect(isSent).toBe(true);
+  expect(form.busy).toBe(true);
+  expect((await send()).isSent).toBe(false);
+
+  const error = { message: "", code: "service_unavailable" };
+  await answer({ type: "error", error } as ActionResult);
+  expect(form.failure).toEqual({ code: "service_unavailable", message: "Not sent" });
+  expect(live.announcement).toBe("Not sent");
+  expect((await send()).isSent).toBe(true);
+});
+
 it("starts with the answer of the server when the form was sent without JavaScript", async () => {
   const { form, leave, errors, type } = open({
     code: "validation_failed",

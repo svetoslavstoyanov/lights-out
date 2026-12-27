@@ -17,6 +17,8 @@ interface ActionFormOptions<Values> {
   busyText: string;
   /** Announced when the form was accepted without a redirect. The page shows this text too. */
   doneText?: string;
+  /** Shown when the web app does not answer, instead of the general text for that error. */
+  failedText?: string;
 }
 
 /**
@@ -30,6 +32,7 @@ export function createActionForm<Values extends FailedForm["values"]>({
   answer,
   busyText,
   doneText = "",
+  failedText,
 }: ActionFormOptions<Values>) {
   let failure = $state.raw(answer && { code: answer.code, message: answer.message });
   let busy = $state(false);
@@ -168,7 +171,7 @@ export function createActionForm<Values extends FailedForm["values"]>({
       if (result.type === "error") {
         // Not the error page, because it would lose what was typed.
         const code = result.error.code ?? "internal_error";
-        return fail({ code, message: getErrorMessage({ code }) }, formElement);
+        return fail({ code, message: failedText ?? getErrorMessage({ code }) }, formElement);
       }
       const focused = result.type === "success" ? document.activeElement : null;
       // The answer has all that changed, so the data of the page is not loaded again.
