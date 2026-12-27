@@ -103,7 +103,7 @@
 
 ### Check User Story 1
 
-- [ ] T032 [QA] [US1] Run all tests except the slow `verify:tooling`, list requirements of spec.md that are not met, not tested or unclear, and check steps 2, 3, 5, 6 and 11 of quickstart.md in the browser against the Penpot design; turn each bug into a failing test in `tests/e2e/browser/` or `API acceptance/`
+- [X] T032 [QA] [US1] Run all tests except the slow `verify:tooling`, list requirements of spec.md that are not met, not tested or unclear, and check steps 2, 3, 5, 6 and 11 of quickstart.md in the browser against the Penpot design; turn each bug into a failing test in `tests/e2e/browser/` or `API acceptance/`
 
 **Checkpoint**: A visitor can sign up and confirm. With a person's agreement, open the draft pull request now (see CLAUDE.md), so that its checks run from here on.
 

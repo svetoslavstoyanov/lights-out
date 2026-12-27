@@ -25,7 +25,7 @@ It prints the addresses of the web app and of the mail page, which shows every e
 | 8. Open `/account` in a second tab, log out in the first, reload the second | The login page |
 | 9. Log in with a wrong password 5 times, then with the right one | The same message about waiting or resetting. An address without an account behaves the same. |
 | 10. Reset the password through `/forgot-password` | The lock is gone, the new password works, and an email says that it changed |
-| 11. Sign up again with your confirmed address | The same page as in step 3, and an email that you already have an account |
+| 11. Sign up again with your confirmed address and a new display name | The same page as in step 3, and an email that you already have an account |
 
 One address gets at most 3 emails in an hour after sign-ups, 3 after asking for a new confirmation link and 3 after asking for a reset. If an email does not arrive after several tries, use another address, or set higher limits in `.env` with the names in [contracts/configuration.md](./contracts/configuration.md).
 
