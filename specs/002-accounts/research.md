@@ -108,6 +108,7 @@ Versions were read from npm, NuGet and GitHub on this date. **To prove** marks a
   - **The mouse**: An error that appears when a field is left moves the button while the mouse is pressed, and the click is lost. The check waits until the mouse is released.
   - **Zod and the security policy**: Zod tries to create code when a rule for an object is made. The browser blocks and reports this, so `@lights-out/api-client/rules` turns it off (`jitless`).
   - **Lost connection to the web server**: SvelteKit would show the error page. The form shows a message instead and keeps everything, also the password.
+  - **A form that stays on its page after a success**, such as `/confirm-email/new`: SvelteKit moves the focus to the start of the page. The form gives it back and announces `doneText`. If something else takes the place of the form, the focus moves to the `h1`.
   - **Size**: `/sign-up` has 90 KB of JavaScript with its plain look. The limit is 150 KB, and `/status` has 53 KB.
 - **Alternatives considered**: Plain forms with only the server's checks are simpler and would meet the spec. That needs an exception to the constitution, so it is the fallback if the first form shows problems.
 - **Sources**: [Form actions](https://svelte.dev/docs/kit/form-actions), [Remote functions](https://svelte.dev/docs/kit/remote-functions), [TanStack Form validation](https://tanstack.com/form/latest/docs/framework/svelte/guides/validation)

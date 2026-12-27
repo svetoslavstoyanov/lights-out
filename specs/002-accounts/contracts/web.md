@@ -21,7 +21,7 @@
 - The header has a link to `/account` on every page. It is the same for everyone, because the layout must work without the server. A visitor who is not logged in arrives at the login page.
 - Logging out when the session has already ended, for example in a second tab, also removes the cookie and leads to `/`, without an error.
 - The footer gets links to `/terms` and `/privacy`.
-- Pages with forms, tokens or account data are sent with `Cache-Control: no-store`.
+- Pages with forms, tokens or account data are sent with `Cache-Control: no-store`. So is every answer to a sent form.
 
 ## Session cookie
 
