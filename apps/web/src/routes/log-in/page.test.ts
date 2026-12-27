@@ -10,7 +10,7 @@ function show(confirmed: boolean) {
     appVersion: "1.2.3",
     confirmed,
   };
-  return render(Page, { props: { data, params: {} } });
+  return render(Page, { props: { data, form: null, params: {} } });
 }
 
 it("says after confirming that the visitor can now log in", () => {
