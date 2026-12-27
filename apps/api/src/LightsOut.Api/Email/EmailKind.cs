@@ -20,6 +20,9 @@ public sealed record EmailKind(string Name, params string[] Values)
     /// <summary>"Finish signing up", after a reset request for an unconfirmed account.</summary>
     public static EmailKind FinishSignUp { get; } = new("finish_sign_up", "signUpLink");
 
+    /// <summary>"Your password was changed", after a reset.</summary>
+    public static EmailKind PasswordChanged { get; } = new("password_changed", "resetLink");
+
     /// <summary>Every email. A new one is added here, so that its texts are checked in all languages.</summary>
-    public static IReadOnlyList<EmailKind> All { get; } = [Confirm, AccountExists, PasswordReset, FinishSignUp];
+    public static IReadOnlyList<EmailKind> All { get; } = [Confirm, AccountExists, PasswordReset, FinishSignUp, PasswordChanged];
 }

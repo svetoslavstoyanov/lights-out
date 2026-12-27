@@ -383,6 +383,25 @@ public sealed class AccountEmailsTests : IClassFixture<TestDatabase>, IAsyncDisp
     }
 
     [Fact]
+    public async Task AResetDuringTheSendingUsesUpTheNewerLinkToo()
+    {
+        await SignUpAndConfirmAsync();
+        await AskForResetAsync();
+        var older = TokenIn((await EmailsAsync(2))[1]);
+
+        await WhileSendingAsync(AskForResetAsync, () => PostAsync(
+            "/api/v1/password-resets", new { token = older, password = "copper lantern river 4" }, HttpStatusCode.NoContent));
+
+        // The email that was on its way arrives, and then the notice.
+        var emails = await EmailsAsync(4);
+        Assert.Equal(["Reset your password", "Your password was changed"], emails[2..].Select(email => email.Subject));
+        await StopAsync();
+        var links = (await LinksAsync()).Where(link => link.Purpose == EmailLinkPurpose.ResetPassword).ToArray();
+        Assert.Equal(2, links.Length);
+        Assert.All(links, link => Assert.True(link is { UsedAt: not null, ReplacedAt: null }));
+    }
+
+    [Fact]
     public async Task AnAccountThatWasConfirmedBeforeTheNextTryGetsNothingMore()
     {
         await SignUpAsync();

@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Net;
 using LightsOut.Api.Data;
 using LightsOut.Api.Errors;
@@ -24,14 +23,14 @@ public sealed class EmailConfirmations(
         var link = await EmailLinks.FindAsync(database, request.Token!, EmailLinkPurpose.ConfirmEmail);
         if (links.StateOf(link) is not EmailLinkState.Valid and var state)
         {
-            return DoesNotWork(state);
+            return EmailLinks.DoesNotWork(state);
         }
 
         var account = await database.Users.AsNoTracking().SingleOrDefaultAsync(one => one.Id == link!.AccountId);
         if (account is null)
         {
             // Deleted since the query before, together with the link.
-            return DoesNotWork(EmailLinkState.Unknown);
+            return EmailLinks.DoesNotWork(EmailLinkState.Unknown);
         }
 
         var email = account.NormalizedEmail!;
@@ -53,7 +52,7 @@ public sealed class EmailConfirmations(
         }
 
         link = await EmailLinks.FindAsync(database, request.Token!, EmailLinkPurpose.ConfirmEmail);
-        return DoesNotWork(links.StateOf(link));
+        return EmailLinks.DoesNotWork(links.StateOf(link));
     }
 
     /// <summary>
@@ -84,14 +83,4 @@ public sealed class EmailConfirmations(
         await transaction.CommitAsync();
         return used;
     }
-
-    private static ProblemHttpResult DoesNotWork(EmailLinkState state) =>
-        ApiErrors.Problem(StatusCodes.Status400BadRequest, state switch
-        {
-            EmailLinkState.Unknown => "link_unknown",
-            EmailLinkState.Used => "link_used",
-            EmailLinkState.Replaced => "link_replaced",
-            EmailLinkState.Expired => "link_expired",
-            _ => throw new UnreachableException("The link still works"),
-        });
 }

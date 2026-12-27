@@ -71,6 +71,18 @@ public static class AccountEndpoints
                 operation.Responses["429"].Description = "login_locked or too_many_requests";
                 return Task.CompletedTask;
             });
+
+        // Without a limit, because a token cannot be guessed and a wrong one costs only one query.
+        app.MapPost("/password-resets", ResetPasswordAsync)
+            .AllowAnonymous()
+            .WithName("resetPassword")
+            .WithSummary("Set a new password with a link and end all sessions")
+            .DescribeAnswers("204", "The new password is set")
+            .AddOpenApiOperationTransformer((operation, _, _) =>
+            {
+                operation.Responses!["400"].Description = "validation_failed or one of the link codes";
+                return Task.CompletedTask;
+            });
     }
 
     /// <summary>Describes the successful answer, and the errors that every request with a body can get.</summary>
@@ -142,6 +154,18 @@ public static class AccountEndpoints
         ConfirmEmailRequest request, EmailConfirmations confirmations, HttpContext http)
     {
         if (await confirmations.ConfirmAsync(request, http.Connection.RemoteIpAddress!) is { } error)
+        {
+            return error;
+        }
+
+        http.Response.Headers.CacheControl = "no-store";
+        return TypedResults.NoContent();
+    }
+
+    private static async Task<Results<NoContent, ProblemHttpResult>> ResetPasswordAsync(
+        ResetPasswordRequest request, PasswordResets resets, HttpContext http)
+    {
+        if (await resets.ResetAsync(request, http.Connection.RemoteIpAddress!) is { } error)
         {
             return error;
         }

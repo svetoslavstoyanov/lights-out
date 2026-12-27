@@ -29,6 +29,7 @@ public sealed class PrivateByDefaultTests : IAsyncDisposable
         "POST /api/v1/email-confirmations",
         "POST /api/v1/email-link-checks",
         "POST /api/v1/password-reset-emails",
+        "POST /api/v1/password-resets",
         "POST /api/v1/sessions",
     ];
 

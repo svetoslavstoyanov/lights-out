@@ -190,5 +190,7 @@
   "email_password_reset_text": "Someone asked to reset the password of the {productName} account with this email address.\n\nIf this was you, open this link and choose a new password:\n\n{link}\n\nThe link works for 1 hour. If you got several of these emails, only the link in the newest one works.\n\nIf this was not you, please ignore this email. Your password stays as it is.",
   "email_finish_sign_up_subject": "Finish signing up",
   "email_finish_sign_up_text": "Someone asked to reset the password for this email address at {productName}. Signing up with this address was not finished, so there is no password to reset.\n\nIf this was you, sign up again and choose a new password:\n\n{signUpLink}\n\nThen open the link in the email that we send you after that.\n\nIf this was not you, you do not need to do anything. An account that is not confirmed cannot be used, and we delete it 7 days after the latest sign-up.",
+  "email_password_changed_subject": "Your password was changed",
+  "email_password_changed_text": "The password of your {productName} account was changed, and you were logged out on all your devices.\n\nIf this was you, you do not need to do anything.\n\nIf this was not you, set a new password now:\n\n{resetLink}\n\nAlso change the password of your email account, because someone else may be able to read your emails.",
   "email_footer": "{productName}\n{productDomain}\nQuestions or problems? {supportEmail}"
 }

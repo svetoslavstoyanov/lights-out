@@ -36,4 +36,19 @@ public sealed class ConfirmEmailRequest
     public string? Password { get; init; }
 }
 
+public sealed class ResetPasswordRequest
+{
+    [NotEmpty(ErrorMessage = "required")]
+    [MaxLength(100, ErrorMessage = "too_long")]
+    public string? Token { get; init; }
+
+    // The same rules as in SignUpRequest.
+    [Required(ErrorMessage = "required")]
+    [MinLength(12, ErrorMessage = "too_short")]
+    [MaxLength(128, ErrorMessage = "too_long")]
+    [RegularExpression("^[ -~]+$", ErrorMessage = "invalid_characters")]
+    [UncommonPassword]
+    public string? Password { get; init; }
+}
+
 public sealed record EmailLinkCheck(EmailLinkState State);

@@ -1,7 +1,10 @@
+using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json.Serialization;
 using LightsOut.Api.Data;
+using LightsOut.Api.Errors;
+using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 
 namespace LightsOut.Api.Accounts;
@@ -89,6 +92,17 @@ public sealed class EmailLinks(TimeProvider time)
         _ when link.ExpiresAt <= time.GetUtcNow() => EmailLinkState.Expired,
         _ => EmailLinkState.Valid,
     };
+
+    /// <summary>The answer for a link in any state but valid.</summary>
+    public static ProblemHttpResult DoesNotWork(EmailLinkState state) =>
+        ApiErrors.Problem(StatusCodes.Status400BadRequest, state switch
+        {
+            EmailLinkState.Unknown => "link_unknown",
+            EmailLinkState.Used => "link_used",
+            EmailLinkState.Replaced => "link_replaced",
+            EmailLinkState.Expired => "link_expired",
+            _ => throw new UnreachableException("The link still works"),
+        });
 
     /// <summary>
     /// Uses up a link. Of several uses at the same moment, only one gets true. The caller has locked

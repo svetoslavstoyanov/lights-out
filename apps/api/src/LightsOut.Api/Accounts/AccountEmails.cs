@@ -43,6 +43,12 @@ public sealed class AccountEmails(
     public void AddPasswordReset(string email, IPAddress visitor) =>
         queue.Add(new EmailJob(EmailKind.PasswordReset, visitor, (job, cancel) => SendPasswordResetAsync(job, email, cancel)));
 
+    /// <summary>The notice after a reset. It has no limit, so that nobody can use one up to hide a reset.</summary>
+    /// <param name="email">The normalised address.</param>
+    /// <param name="visitor">Who set the new password.</param>
+    public void AddPasswordChanged(string email, IPAddress visitor) =>
+        queue.Add(new EmailJob(EmailKind.PasswordChanged, visitor, (job, cancel) => SendPasswordChangedAsync(job, email, cancel)));
+
     private async Task SendAccountExistsAsync(EmailJob job, string email, CancellationToken cancel)
     {
         await using var database = await databases.CreateDbContextAsync(cancel);
@@ -131,6 +137,20 @@ public sealed class AccountEmails(
             link,
             new Dictionary<string, string> { ["link"] = LinkTo($"/reset-password?token={link.Token}") },
             cancel);
+    }
+
+    private async Task SendPasswordChangedAsync(EmailJob job, string email, CancellationToken cancel)
+    {
+        await using var database = await databases.CreateDbContextAsync(cancel);
+        if (await database.Users.SingleOrDefaultAsync(one => one.NormalizedEmail == email, cancel) is { } account)
+        {
+            await sender.SendAsync(
+                job,
+                EmailKind.PasswordChanged,
+                account,
+                new Dictionary<string, string> { ["resetLink"] = LinkTo("/forgot-password") },
+                cancel);
+        }
     }
 
     /// <summary>

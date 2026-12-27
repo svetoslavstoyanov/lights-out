@@ -114,6 +114,27 @@ public class OpenApiTests
     }
 
     [Fact]
+    public void TheResetOperationIsDescribedWithTheRulesOfANewPassword()
+    {
+        var document = ReadDocument();
+        var operation = document.GetProperty("paths").GetProperty("/api/v1/password-resets").GetProperty("post");
+
+        Assert.Equal("resetPassword", operation.GetProperty("operationId").GetString());
+        var answers = operation.GetProperty("responses");
+        Assert.Equal(["204", "400", "500"], answers.EnumerateObject().Select(answer => answer.Name).Order(StringComparer.Ordinal));
+        Assert.Equal(
+            "validation_failed or one of the link codes", answers.GetProperty("400").GetProperty("description").GetString());
+        var schemas = document.GetProperty("components").GetProperty("schemas");
+        var request = schemas.GetProperty("ResetPasswordRequest");
+        Assert.Equal(["token", "password"], request.GetProperty("required").EnumerateArray().Select(one => one.GetString()));
+        var fields = request.GetProperty("properties");
+        Assert.Equal(100, fields.GetProperty("token").GetProperty("maxLength").GetInt32());
+        Assert.Equal(
+            schemas.GetProperty("SignUpRequest").GetProperty("properties").GetProperty("password").GetRawText(),
+            fields.GetProperty("password").GetRawText());
+    }
+
+    [Fact]
     public void TheConfirmOperationIsDescribed()
     {
         var document = ReadDocument();

@@ -11,6 +11,7 @@ public static class AccountServices
             .AddSingleton<AccountEmails>()
             .AddScoped<SignUps>()
             .AddScoped<EmailConfirmations>()
+            .AddScoped<PasswordResets>()
             .AddIdentityCore<Account>(options =>
             {
                 options.User.AllowedUserNameCharacters =
