@@ -7,7 +7,7 @@
   import PasswordField from "@lights-out/ui/password-field";
   import TextField from "@lights-out/ui/text-field";
   import { untrack } from "svelte";
-  import { afterNavigate } from "$app/navigation";
+  import { afterNavigate, onNavigate } from "$app/navigation";
   import { createActionForm } from "#lib/action-form.svelte.ts";
   import { m } from "#lib/paraglide/messages.js";
   import { live } from "#lib/refresh.svelte.ts";
@@ -35,10 +35,13 @@
   });
   const title = $derived({ title: m.log_in_title(), productName: data.productName });
 
-  // Confirming and the header link lead here without a new page, so the message has to be
-  // announced. The layout has emptied the announcement just before.
+  // Confirming and the header link lead here without a new page. It is reset before the page
+  // changes, so that SvelteKit does not announce the old title.
+  onNavigate(({ to }) => {
+    if (to?.route.id === "/log-in") tried = false;
+  });
+  // The message has to be announced. The layout has emptied the announcement just before.
   afterNavigate(() => {
-    tried = !!answer;
     if (arrival) live.announcement = arrival.text;
   });
 </script>
