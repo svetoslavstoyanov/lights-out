@@ -42,8 +42,9 @@ internal sealed class TestMailServer : IAsyncDisposable
     public async ValueTask DisposeAsync()
     {
         await _stopped.CancelAsync();
-        _listener.Dispose();
+        // Before the listener is closed, because the loop may be about to wait for the next caller.
         await _accepting;
+        _listener.Dispose();
         _stopped.Dispose();
     }
 
