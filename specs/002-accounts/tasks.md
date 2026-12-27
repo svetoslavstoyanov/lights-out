@@ -127,7 +127,7 @@
 
 ### Build for User Story 2
 
-- [ ] T037 [DEV] [US2] Add the session table, its migration and the lookup in the authentication handler from T010 in `API/Sessions/`, with `Session.keyHash`, `Session.accountId`, `Session.stayLoggedIn`, `Session.startedAt` and `Session.lastActivityAt` as defined in `data-model.md`; a request without a valid session answers `not_logged_in`; extend `API/Cleanup/` with ended sessions, and write `docs/decisions/0004-sessions.md`
+- [X] T037 [DEV] [US2] Add the session table, its migration and the lookup in the authentication handler from T010 in `API/Sessions/`, with `Session.keyHash`, `Session.accountId`, `Session.stayLoggedIn`, `Session.startedAt` and `Session.lastActivityAt` as defined in `data-model.md`; a request without a valid session answers `not_logged_in`; extend `API/Cleanup/` with ended sessions, and write `docs/decisions/0004-sessions.md`
 - [ ] T038 [DEV] [US2] Build `logIn` in `API/Sessions/` with the lock from T025: the same work for an unknown address, the same answer and a counted attempt for the right password of an unconfirmed account (FR-011), a new key for every login, an old session of the same browser ended, and a new hash when the hash settings changed
 - [ ] T039 [DEV] [US2] Build `logOut` in `API/Sessions/` and `getAccount` in `API/Accounts/`, then run `vp run generate`
 - [ ] T040 [DEV] [US2] Write `apps/web/src/lib/server/session.ts` (passes the session cookie on) and `apps/web/src/lib/server/return-address.ts` (accepts only addresses of this website), and the loading and form actions of `/log-in` and `/account` in `apps/web/src/routes/`, with `no-store`; logging out without a valid session follows `contracts/web.md`
