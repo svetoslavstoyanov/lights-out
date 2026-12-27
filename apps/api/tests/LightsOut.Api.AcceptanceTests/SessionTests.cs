@@ -18,8 +18,7 @@ namespace LightsOut.Api.AcceptanceTests;
 /// <c>getAccount</c>. The login lock, the limit of a connection and the comparison of answers for
 /// all addresses are in LoginLockTests.
 ///
-/// data-model.md names no table for sessions, so what no endpoint shows is read from "Sessions" with
-/// the columns "KeyHash", "AccountId", "StayLoggedIn", "StartedAt" and "LastActivityAt".
+/// What no endpoint shows is read from the table "Sessions" of data-model.md.
 /// </summary>
 [Trait("Needs", "Docker")]
 public class SessionTests(TestServices services)

@@ -62,8 +62,9 @@ public sealed class MailServer : IAsyncDisposable
         }
 
         await stopped.CancelAsync();
-        listener.Dispose();
+        // Before the listener is closed, because the loop may be about to wait for the next caller.
         await accepting;
+        listener.Dispose();
         stopped.Dispose();
     }
 
