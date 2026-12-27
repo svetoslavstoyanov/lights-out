@@ -104,8 +104,8 @@ it.each(reasons)("says the same about a link that is %s, before and after sendin
   expect(opened.body).not.toContain("<form");
   expect(links(opened.body)).toEqual(expected);
   // The first link looks like the main button, and a second one like the second button.
-  const looks = [...opened.body.matchAll(/<a href="[^"]*" class="([^"]*)"/g)].map(([, one]) =>
-    one!.includes("bg-primary ") ? "main" : "second",
+  const looks = [...opened.body.matchAll(/<a href="[^"]*" class="([^"]*)"/g)].map(([, classes]) =>
+    classes!.includes("bg-primary ") ? "main" : "second",
   );
   expect(looks).toEqual(["main", "second"].slice(0, expected.length));
   expect(show("valid", { link })).toEqual(opened);
