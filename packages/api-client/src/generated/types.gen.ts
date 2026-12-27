@@ -58,6 +58,11 @@ export type LogInRequest = {
     stayLoggedIn: boolean;
 };
 
+export type ResetPasswordRequest = {
+    token: string;
+    password: string;
+};
+
 export type SignUpRequest = {
     email: string;
     password: string;
@@ -203,6 +208,37 @@ export type RequestConfirmationEmailResponses = {
     202: unknown;
 };
 
+export type RequestPasswordResetEmailData = {
+    body: EmailRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/password-reset-emails';
+};
+
+export type RequestPasswordResetEmailErrors = {
+    /**
+     * validation_failed or bad_request
+     */
+    400: ApiError;
+    /**
+     * too_many_requests
+     */
+    429: ApiError;
+    /**
+     * Unexpected failure
+     */
+    500: ApiError;
+};
+
+export type RequestPasswordResetEmailError = RequestPasswordResetEmailErrors[keyof RequestPasswordResetEmailErrors];
+
+export type RequestPasswordResetEmailResponses = {
+    /**
+     * Accepted
+     */
+    202: unknown;
+};
+
 export type CheckEmailLinkData = {
     body: EmailLinkCheckRequest;
     path?: never;
@@ -264,6 +300,35 @@ export type ConfirmEmailResponses = {
 };
 
 export type ConfirmEmailResponse = ConfirmEmailResponses[keyof ConfirmEmailResponses];
+
+export type ResetPasswordData = {
+    body: ResetPasswordRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/password-resets';
+};
+
+export type ResetPasswordErrors = {
+    /**
+     * validation_failed or one of the link codes
+     */
+    400: ApiError;
+    /**
+     * Unexpected failure
+     */
+    500: ApiError;
+};
+
+export type ResetPasswordError = ResetPasswordErrors[keyof ResetPasswordErrors];
+
+export type ResetPasswordResponses = {
+    /**
+     * The new password is set
+     */
+    204: void;
+};
+
+export type ResetPasswordResponse = ResetPasswordResponses[keyof ResetPasswordResponses];
 
 export type LogInData = {
     body: LogInRequest;

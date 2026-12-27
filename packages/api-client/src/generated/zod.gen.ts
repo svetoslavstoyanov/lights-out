@@ -51,6 +51,11 @@ export const zLogInRequest = z.object({
     stayLoggedIn: z.boolean()
 });
 
+export const zResetPasswordRequest = z.object({
+    token: z.string().max(100),
+    password: z.string().min(12).max(128).regex(/^[ -~]+$/)
+});
+
 export const zSignUpRequest = z.object({
     email: z.email().max(254),
     password: z.string().min(12).max(128).regex(/^[ -~]+$/),
@@ -82,6 +87,8 @@ export const zGetAccountResponse = zAccountDetails;
 
 export const zRequestConfirmationEmailBody = zEmailRequest;
 
+export const zRequestPasswordResetEmailBody = zEmailRequest;
+
 export const zCheckEmailLinkBody = zEmailLinkCheckRequest;
 
 /**
@@ -95,6 +102,13 @@ export const zConfirmEmailBody = zConfirmEmailRequest;
  * Confirmed
  */
 export const zConfirmEmailResponse = z.void();
+
+export const zResetPasswordBody = zResetPasswordRequest;
+
+/**
+ * The new password is set
+ */
+export const zResetPasswordResponse = z.void();
 
 export const zLogInBody = zLogInRequest;
 
