@@ -39,13 +39,14 @@ export async function sendForm(
 
 /**
  * The answer of an action when a form was not accepted, by our own rules or by the API. All of it
- * is in the page's HTML, so never give it the password.
+ * is in the page's HTML, so never give it the password. `message` is for a page with its own text.
  */
 export function refuse<Shown extends Pick<FailedForm, "errors" | "values">>(
   shown: Shown,
   error: RequestError = { code: "validation_failed", status: 400 },
+  message = getErrorMessage(error),
 ) {
   // Without an answer, or with one that makes no sense, the API is the one that failed.
   const status = error.status && error.status >= 400 ? error.status : 503;
-  return fail(status, { code: error.code, message: getErrorMessage(error), ...shown });
+  return fail(status, { code: error.code, message, ...shown });
 }

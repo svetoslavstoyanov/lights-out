@@ -36,6 +36,7 @@ function open(answer?: FailedForm) {
     values: empty,
     answer,
     busyText: "Sending…",
+    doneText: "Sent",
   });
   // On the server, where these tests run, Svelte does not start the fields.
   for (const name of Object.keys(empty) as (keyof typeof empty)[]) {
@@ -183,7 +184,7 @@ it("is busy until the server has answered, and sends nothing else", async () => 
   });
   first.update.mockImplementation(during);
   await first.answer({ type: "redirect", status: 303, location: "/sent" });
-  expect(first.update).toHaveBeenCalledWith({ reset: false });
+  expect(first.update).toHaveBeenCalledWith({ reset: false, refreshAll: false });
   expect(form.busy).toBe(false);
   expect(form.failure).toBeUndefined();
 });
@@ -248,6 +249,46 @@ it("announces a message that no field explains", async () => {
 
   expect(form.failure).toEqual({ code: "too_many_requests", message: "Wait" });
   expect(live.announcement).toBe("Wait");
+});
+
+const success = { type: "success", status: 200, location: "/form", data: {} } as ActionResult;
+
+/** What had the focus when the server answered. SvelteKit takes it away after a success. */
+function watchFocus() {
+  const focused = { focus: vi.fn<() => void>() };
+  const heading = { focus: vi.fn<() => void>() };
+  vi.stubGlobal("document", { activeElement: focused, querySelector: () => heading });
+  onTestFinished(() => void vi.unstubAllGlobals());
+  return { focused, heading };
+}
+
+it("keeps the focus and announces the result when the form stays after a success", async () => {
+  const { focused, heading } = watchFocus();
+  const { form, type } = open();
+  type(right);
+  const { answer, update } = await send();
+  await answer(success);
+
+  // Without loading the page's data again, because the answer has everything.
+  expect(update).toHaveBeenCalledWith({ reset: false, refreshAll: false });
+  expect(focused.focus).toHaveBeenCalledOnce();
+  expect(heading.focus).not.toHaveBeenCalled();
+  expect(live.announcement).toBe("Sent");
+  expect(form.busy).toBe(false);
+  expect(form.failure).toBeUndefined();
+  expect(form.values).toEqual(right);
+});
+
+it("moves the focus to the heading when something else takes the place of the form", async () => {
+  const { focused, heading } = watchFocus();
+  const { type } = open();
+  type(right);
+  const { answer, formElement } = await send();
+  formElement.isConnected = false;
+  await answer(success);
+
+  expect(heading.focus).toHaveBeenCalledOnce();
+  expect(focused.focus).not.toHaveBeenCalled();
 });
 
 it("announces nothing when the visitor has left the page meanwhile", async () => {

@@ -15,6 +15,8 @@ interface ActionFormOptions<Values> {
   answer: FailedForm | null | undefined;
   /** Announced while the form is sent. */
   busyText: string;
+  /** Announced when the form was accepted without a redirect. The page shows this text too. */
+  doneText?: string;
 }
 
 /**
@@ -27,6 +29,7 @@ export function createActionForm<Values extends FailedForm["values"]>({
   values,
   answer,
   busyText,
+  doneText = "",
 }: ActionFormOptions<Values>) {
   let failure = $state.raw(answer && { code: answer.code, message: answer.message });
   let busy = $state(false);
@@ -137,6 +140,17 @@ export function createActionForm<Values extends FailedForm["values"]>({
     live.announcement = why.code === "validation_failed" ? "" : why.message;
   }
 
+  /**
+   * After an answer without a redirect. SvelteKit has taken the focus away, so it goes back to where
+   * it was, or to the heading when the page shows something else instead of the form.
+   */
+  async function finish(focused: Element | null, form: HTMLFormElement) {
+    await tick();
+    const target = form.isConnected ? focused : document.querySelector("h1");
+    (target as HTMLElement | null)?.focus();
+    live.announcement = doneText;
+  }
+
   const submit: SubmitFunction = async ({ cancel, formElement }) => {
     // Enter in a field sends a form even while its button is busy.
     if (busy || api.state.isSubmitting) return cancel();
@@ -156,8 +170,11 @@ export function createActionForm<Values extends FailedForm["values"]>({
         const code = result.error.code ?? "internal_error";
         return fail({ code, message: getErrorMessage({ code }) }, formElement);
       }
-      await update({ reset: false });
+      const focused = result.type === "success" ? document.activeElement : null;
+      // The answer has all that changed, so the data of the page is not loaded again.
+      await update({ reset: false, refreshAll: false });
       busy = false;
+      if (result.type === "success") return finish(focused, formElement);
       if (result.type !== "failure") return;
       const answered = result.data as unknown as FailedForm;
       // As without JavaScript: only what the server sent back, which is never the password.
