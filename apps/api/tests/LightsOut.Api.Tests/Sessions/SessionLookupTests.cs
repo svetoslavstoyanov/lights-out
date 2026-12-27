@@ -202,6 +202,35 @@ public sealed class SessionLookupTests : IClassFixture<TestDatabase>, IAsyncDisp
         Assert.Equal(account.ToString(), await GetAsync(_app, "private", cookies.Replace("{0}", $"session={key}", StringComparison.Ordinal)));
     }
 
+    // Ending a session
+
+    [Fact]
+    public async Task EndingASessionGivesItsAccountOnceAndLeavesTheOthers()
+    {
+        var (key, account) = await StartAsync();
+        var (otherKey, other) = await StartAsync();
+
+        // As after two clicks on "Log out".
+        var ended = await Task.WhenAll(Enumerable.Range(0, 10).Select(_ => EndAsync(key)));
+
+        Assert.Equal(account, Assert.Single(ended, one => one is not null));
+        Assert.Equal("not_logged_in", await GetPrivateAsync(key));
+        Assert.Equal(other.ToString(), await GetPrivateAsync(otherKey));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("made-up-key")]
+    [InlineData("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA")]
+    public async Task EndingNoSessionChangesNothing(string? key) => Assert.Null(await EndAsync(key));
+
+    private async Task<Guid?> EndAsync(string? key)
+    {
+        await using var data = _database.Open();
+        return await SessionStore.EndAsync(data, key);
+    }
+
     // At the same moment
 
     [Fact]

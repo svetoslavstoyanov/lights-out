@@ -20,4 +20,23 @@ public sealed class SessionCookie(IOptions<ApiSettings> settings)
         CookieHeaderValue.TryParseList(request.Headers.Cookie, out var cookies)
             ? cookies.FirstOrDefault(one => one.Name.Equals(Name, StringComparison.Ordinal))?.Value.Value
             : null;
+
+    /// <summary>Gives the browser a key.</summary>
+    public void Write(HttpResponse response, string key, bool stayLoggedIn)
+    {
+        var parts = Parts();
+        // The most that browsers allow. The server ends the session long before.
+        parts.MaxAge = stayLoggedIn ? TimeSpan.FromDays(400) : null;
+        response.Cookies.Append(Name, key, parts);
+    }
+
+    public void Remove(HttpResponse response) => response.Cookies.Delete(Name, Parts());
+
+    private CookieOptions Parts() => new()
+    {
+        Path = "/",
+        HttpOnly = true,
+        Secure = _isHttps,
+        SameSite = Microsoft.AspNetCore.Http.SameSiteMode.Lax,
+    };
 }

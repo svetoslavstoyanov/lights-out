@@ -59,6 +59,24 @@ public sealed class SessionStore(TimeProvider time)
     }
 
     /// <summary>
+    /// Deletes the session with this key, if there is one, and returns its account. Of several calls at
+    /// the same moment, only one gets it. Whoever needs the row of an account too locks that one first,
+    /// so that nobody waits in a circle.
+    /// </summary>
+    public static async Task<Guid?> EndAsync(AppDbContext database, string? key)
+    {
+        if (key?.Length != KeyLength)
+        {
+            return null;
+        }
+
+        var ended = await database.Database
+            .SqlQuery<Guid?>($"""DELETE FROM "Sessions" WHERE "KeyHash" = {HashOf(key)} RETURNING "AccountId" AS "Value" """)
+            .ToListAsync();
+        return ended.SingleOrDefault();
+    }
+
+    /// <summary>
     /// Deletes the sessions that ended before this time. It leaves those that someone changes or deletes
     /// right now for the next run. A password reset deletes several too, and in another order the two
     /// would wait for each other.
