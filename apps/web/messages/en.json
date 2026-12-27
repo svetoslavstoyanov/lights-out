@@ -45,7 +45,7 @@
   "error_request_failed": "That did not work. Please try again.",
   "error_service_unavailable": "We cannot be reached right now. Please try again in a moment.",
   "error_unexpected_response": "Something went wrong on the way to you. Please try again in a moment.",
-  "error_invalid_credentials": "The email address or password is wrong. Please try again.",
+  "error_invalid_credentials": "The email address or password is wrong, or the email address is not confirmed yet. Please check what you typed and try again.",
   "error_not_logged_in": "Please log in first.",
   "error_login_locked": "Too many attempts. Please wait 15 minutes or reset your password.",
   "error_too_many_requests": "Too many attempts. Please try again later.",

@@ -9,6 +9,7 @@ function show(confirmed: boolean) {
     supportEmail: "support@example.com",
     appVersion: "1.2.3",
     confirmed,
+    needed: false,
   };
   return render(Page, { props: { data, form: null, params: {} } });
 }
