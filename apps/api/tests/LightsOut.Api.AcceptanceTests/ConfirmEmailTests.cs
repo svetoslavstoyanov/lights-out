@@ -160,6 +160,33 @@ public class ConfirmEmailTests(TestServices services)
         await AssertConfirmedAsync(another);
     }
 
+    [Fact(DisplayName = "FR-010 entering the password to confirm counts towards the 30 attempts of one connection")]
+    public async Task FR010ThePasswordsOfTheConfirmationPageCountAsLoginAttempts()
+    {
+        await using var host = await services.StartHostAsync();
+        using var busy = host.Connect();
+        // 5 wrong passwords lock one address, so 30 attempts need 6 of them.
+        for (var account = 0; account < 6; account++)
+        {
+            var player = await SignUpAsync(host);
+            for (var attempt = 0; attempt < 5; attempt++)
+            {
+                using var wrong = await busy.ConfirmEmailAsync(player.Token, WrongPassword);
+                Assert.Equal(HttpStatusCode.BadRequest, wrong.StatusCode);
+            }
+        }
+
+        var next = await SignUpAsync(host);
+        using var refused = await busy.ConfirmEmailAsync(next.Token, next.Details.Password);
+        var seconds = await refused.AssertTooManyRequestsAsync();
+
+        Assert.InRange(seconds, 1, 900);
+        Assert.False(await IsConfirmedAsync(host, next.Details));
+        using var other = host.Connect();
+        using var confirmed = await other.ConfirmEmailAsync(next.Token, next.Details.Password);
+        await AssertConfirmedAsync(confirmed);
+    }
+
     [Fact]
     public async Task US1AS7TheLockOpensAfter15MinutesAndRefusedAttemptsDoNotMakeItLonger()
     {
