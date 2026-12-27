@@ -104,6 +104,7 @@ Versions were read from npm, NuGet and GitHub on this date. **To prove** marks a
   - **When a field is checked**: TanStack's own logic drops the errors of the server in all fields as soon as one field changes, or when a field is left without a change. The option `validationLogic` replaces it with the rules of plan.md.
   - **Errors of the server**: They go into `onServer` of each field with `setFieldMeta`. This also works while the server makes the page, so the page is the same without JavaScript.
   - **Text typed before the scripts have loaded**: TanStack's fields for Svelte notice changes only after the page has started, and emptied the inputs. Our helper reads TanStack's store itself.
+  - **Spreading into a component**: `{...form.controls.email}` is always the same object with getters. With a new object for each change, Svelte resets the component's own values that nobody bound, and the password field forgot its input and stayed readable while sending.
   - **The mouse**: An error that appears when a field is left moves the button while the mouse is pressed, and the click is lost. The check waits until the mouse is released.
   - **Zod and the security policy**: Zod tries to create code when a rule for an object is made. The browser blocks and reports this, so `@lights-out/api-client/rules` turns it off (`jitless`).
   - **Lost connection to the web server**: SvelteKit would show the error page. The form shows a message instead and keeps everything, also the password.
