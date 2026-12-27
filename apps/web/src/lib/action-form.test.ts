@@ -43,13 +43,13 @@ function open(answer?: FailedForm) {
   }
   /** Leaves a field with the keyboard. */
   const leave = async (name: keyof typeof empty) => {
-    form.control(name).onblur();
+    form.controls[name].onblur();
     await Promise.resolve();
   };
   const errors = () => ({
-    email: form.control("email").errors,
-    password: form.control("password").errors,
-    displayName: form.control("displayName").errors,
+    email: form.controls.email.errors,
+    password: form.controls.password.errors,
+    displayName: form.controls.displayName.errors,
   });
   const type = (values: Partial<typeof empty>) => Object.assign(form.values, values);
   return { form, leave, errors, type };
@@ -84,6 +84,15 @@ it("shows no errors in a new form, and nothing when an empty field is left", asy
   expect(form.busy).toBe(false);
 });
 
+// Svelte would reset what a component keeps for itself, such as its input, with each new object.
+it("gives a control the same object after every change", () => {
+  const { form, type } = open();
+  const before = form.controls.password;
+  type({ password: "short" });
+
+  expect(form.controls.password).toBe(before);
+});
+
 it("checks a field when it is left with something in it, and not while it is typed", async () => {
   const { leave, errors, type } = open();
   type({ displayName: "a" });
@@ -103,7 +112,7 @@ it("waits with the check of a field that is left by pressing the mouse", async (
   type({ displayName: "a" });
 
   page.dispatchEvent(new Event("pointerdown"));
-  form.control("displayName").onblur();
+  form.controls.displayName.onblur();
   await sleep(20);
   expect(errors()).toEqual(none);
 

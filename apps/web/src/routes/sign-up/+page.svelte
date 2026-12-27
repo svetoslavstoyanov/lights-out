@@ -43,7 +43,7 @@
       hint={m.sign_up_email_hint()}
       required
       bind:value={form.values.email}
-      {...form.control("email")}
+      {...form.controls.email}
     />
     <PasswordField
       name="password"
@@ -53,7 +53,7 @@
       hint={m.form_password_hint()}
       required
       bind:value={form.values.password}
-      {...form.control("password")}
+      {...form.controls.password}
     />
     <TextField
       name="displayName"
@@ -62,13 +62,13 @@
       hint={m.sign_up_display_name_hint()}
       required
       bind:value={form.values.displayName}
-      {...form.control("displayName")}
+      {...form.controls.displayName}
     />
     <Checkbox
       name="isAtLeast16"
       required
       bind:checked={form.values.isAtLeast16}
-      {...form.control("isAtLeast16")}
+      {...form.controls.isAtLeast16}
     >
       {m.sign_up_age()}
     </Checkbox>
@@ -82,7 +82,7 @@
         () => form.values.termsVersion !== "",
         (checked) => (form.values.termsVersion = checked ? versions.terms : "")
       }
-      {...form.control("termsVersion")}
+      {...form.controls.termsVersion}
     >
       {m.sign_up_accept()}
     </Checkbox>

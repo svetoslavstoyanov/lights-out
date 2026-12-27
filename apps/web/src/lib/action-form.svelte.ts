@@ -106,6 +106,25 @@ export function createActionForm<Values extends FailedForm["values"]>({
     window.addEventListener("pointercancel", release, pressed);
   }
 
+  // Always the same objects, with getters. Svelte resets what a component keeps for itself, such as
+  // its input, when an object that is spread into it is replaced.
+  type Control = { busy: boolean; errors: string[]; onblur: () => void };
+  const controls = Object.fromEntries<Control>(
+    names.map((name) => [
+      name,
+      {
+        get busy() {
+          return busy;
+        },
+        get errors() {
+          const meta = read().fieldMeta[name as never] as { errors: string[] } | undefined;
+          return meta?.errors ?? [];
+        },
+        onblur: () => released.then(() => void api.validateField(name as never, "blur")),
+      },
+    ]),
+  ) as Record<keyof Values, Control>;
+
   /** Shows why the form was not accepted. The focus moves only when a field is wrong. */
   async function fail(why: Pick<FailedForm, "code" | "message">, form: HTMLFormElement) {
     failure = { code: why.code, message: why.message };
@@ -163,12 +182,8 @@ export function createActionForm<Values extends FailedForm["values"]>({
     api,
     /** What is in the fields: `bind:value={form.values.email}`. */
     values: current,
-    /** What the control of a field also needs: `{...form.control("email")}`. */
-    control: (name: keyof Values & string) => ({
-      busy,
-      errors: (read().fieldMeta[name as never] as { errors: string[] } | undefined)?.errors ?? [],
-      onblur: () => released.then(() => void api.validateField(name as never, "blur")),
-    }),
+    /** What the control of a field also needs: `{...form.controls.email}`. */
+    controls,
     /** For the form element, which also needs `method="POST"` and `novalidate`. */
     send,
     /** Whether the form is sent now. */
