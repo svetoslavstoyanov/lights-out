@@ -90,7 +90,7 @@ stateDiagram-v2
 ## Session
 
 - Valid while `lastActivityAt` is less than 24 hours old, or 14 days with `stayLoggedIn`.
-- `lastActivityAt` is updated when it is more than one minute old.
+- `lastActivityAt` is updated by requests that need a session, when it is more than one minute old.
 - A successful login ends the session that the same browser had. A failed one leaves it.
 - Logging out deletes one session. A password reset deletes all sessions of the account.
 

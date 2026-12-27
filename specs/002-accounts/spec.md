@@ -36,6 +36,8 @@
 ### Session 2026-12-27
 
 - Q: Should a sign-up with the address of a confirmed account be recorded, although no account is created? → A: No. Only a sign-up that creates or replaces an account is recorded. A reached limit is recorded as before.
+- Q: What counts as activity of a session? → A: Opening or using a page that needs a login, such as the account page. Public pages do not count, so that they stay fast and work without the API.
+- Q: Where does a player go after logging in without coming from another page? → A: To the account page, which shows that the login worked.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -69,7 +71,7 @@ A player with a confirmed account logs in, stays logged in between visits if the
 
 **Acceptance Scenarios**:
 
-1. **Given** a confirmed account, **When** the player enters the right details, **Then** they are logged in and returned to the page they came from.
+1. **Given** a confirmed account, **When** the player enters the right details, **Then** they are logged in and returned to the page they came from, or to the account page if there is none.
 2. **Given** wrong details, **When** the player tries to log in, **Then** one general message appears that does not say whether the email address exists.
 3. **Given** the right password for an unconfirmed account, **When** the player logs in, **Then** they see the same message as for wrong details. It also names an unconfirmed address as a possible reason and offers a new confirmation email.
 4. **Given** "Stay logged in" is selected, **When** the player reopens the browser, **Then** they are still logged in.
@@ -135,7 +137,7 @@ stateDiagram-v2
 **Login and sessions**
 
 - **FR-007**: Players MUST be able to log in with their email address and password, and log out.
-- **FR-008**: A session MUST end when the browser closes or after 24 hours without activity. If "Stay logged in" was selected, it MUST instead end after 14 days without activity. Some browsers keep the session when they reopen earlier tabs. For them, the limit of 24 hours applies.
+- **FR-008**: A session MUST end when the browser closes or after 24 hours without activity. If "Stay logged in" was selected, it MUST instead end after 14 days without activity. Activity is a request that needs a login. Public pages do not count. Some browsers keep the session when they reopen earlier tabs. For them, the limit of 24 hours applies.
 - **FR-009**: The system MUST lock password login for an email address for 15 minutes after 5 failed attempts within 15 minutes. This applies in the same way, with the same message, to addresses without an account. Password reset keeps working.
 - **FR-010**: The system MUST limit repeated requests. The numbers MUST be adjustable in settings, with these defaults:
   - from one connection (IP address): 30 login attempts per 15 minutes, 10 sign-ups per hour, and 10 requests per hour for a confirmation or reset email. Entering the password to confirm an email address counts as a login attempt. Over the limit, the person is told when to try again.

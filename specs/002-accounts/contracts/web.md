@@ -8,7 +8,7 @@
 | `/sign-up/sent` | That an email is on its way, the same for every address | |
 | `/confirm-email?token=…` | The password field and a button, or why the link does not work with a way to get a new one | `/log-in?done=confirmed` |
 | `/confirm-email/new` | Email, to ask for a new confirmation link | The same page with a message |
-| `/log-in` | Email, password and "Stay logged in" | The address in `next`, otherwise `/` |
+| `/log-in` | Email, password and "Stay logged in" | The address in `next`, or `/account` without one |
 | `/account` | Display name, email and "Log out". Private. | Log out leads to `/` |
 | `/forgot-password` | Email, to ask for a reset link | The same page with a message |
 | `/reset-password?token=…` | The new password, or why the link does not work with a way to get a new one | `/log-in?done=reset` |
@@ -17,7 +17,7 @@
 - Every form works without JavaScript.
 - A failed form keeps everything except passwords. If the terms or privacy policy have changed meanwhile, it also clears their check mark, because the visitor has not accepted the new version.
 - `/account` without a valid session leads to `/log-in?next=/account`.
-- `next` is used only when it is an address of this website. Everything else leads to `/`.
+- `next` is used only when it is an address of this website. Any other `next` leads to `/`. Without `next`, also right after confirming, the player goes to `/account`.
 - The header has a link to `/account` on every page. It is the same for everyone, because the layout must work without the server. A visitor who is not logged in arrives at the login page.
 - Logging out when the session has already ended, for example in a second tab, also removes the cookie and leads to `/`, without an error.
 - The footer gets links to `/terms` and `/privacy`.
