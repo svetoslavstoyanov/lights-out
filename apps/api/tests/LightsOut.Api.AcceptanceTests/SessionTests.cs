@@ -330,6 +330,28 @@ public class SessionTests(TestServices services)
         await AssertErrorAsync(late, 401, "not_logged_in");
     }
 
+    [Fact(DisplayName = "US2-AS8 FR-008 requests that need no login are no activity")]
+    public async Task US2AS8PublicRequestsAreNoActivity()
+    {
+        await using var host = await services.StartHostAsync();
+        var player = await ConfirmedAsync(host);
+        var session = await LogInPlayerAsync(host, player);
+
+        // A browser sends its cookie with every request, also with the public ones.
+        host.Clock.Advance(ShortIdle - Margin);
+        using var status = await SendWithCookieAsync(host, HttpMethod.Get, "/api/v1/status", session.Pair);
+        Assert.Equal(HttpStatusCode.OK, status.StatusCode);
+        using var client = host.Connect();
+        client.DefaultRequestHeaders.Add("Cookie", session.Pair);
+        using var asked = await client.PostAsJsonAsync(
+            "/api/v1/confirmation-emails", new { email = player.Email }, Cancel);
+        Assert.Equal(HttpStatusCode.Accepted, asked.StatusCode);
+
+        host.Clock.Advance(Margin + TimeSpan.FromSeconds(1));
+        using var late = await GetAccountAsync(host, session.Pair);
+        await AssertErrorAsync(late, 401, "not_logged_in");
+    }
+
     [Fact(DisplayName = "FR-008 the last activity is written only when it is more than one minute old")]
     public async Task FR008ActivityIsWrittenAtMostOnceAMinute()
     {
