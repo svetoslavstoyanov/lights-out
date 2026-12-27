@@ -467,6 +467,137 @@ One column of at most 448 px: the `h1`, a card with the two details as a `dl`, a
 - The header link "Account" stays the same and has no mark for the current page. On `/account` it opens the same page. On `/log-in` it leads to `/account` and from there to `/log-in?next=/account`, which shows `log_in_needed`.
 - Tab follows the order on the screen: header, the link of a message, the fields and the show button, the checkbox, the button, the link below, footer.
 
+#### Pages of user story 3
+
+`/forgot-password`, `/reset-password` and the new parts of `/log-in` use only the existing parts and tokens, in the style of `/confirm-email` and `/confirm-email/new`. The design goes on the Penpot pages **Forgot password**, **Reset password** and, in new boards, **Log in**, in light mode at 1280 and 320 px. These boards are not drawn yet, because Penpot stopped answering. Until then, this section is the design. Only colours differ in dark mode.
+
+**`/forgot-password`**
+
+One column as in "Form parts": the `h1` with the text below it, the message, the email address and the button. After sending, the list "No email after a few minutes?" follows.
+
+| Message key | English text | Where |
+|---|---|---|
+| `forgot_password_title` | Reset your password | New. `h1` |
+| `forgot_password_text` | Enter the email address of your account. We will send you an email about your password. | New. Below the `h1` |
+| `form_email` | Email address | Label of the only field, without a hint |
+| `forgot_password_submit` | Send reset email | New. Button |
+| `confirm_email_new_busy` | Sending… | Exists. Busy button, and announced |
+| `forgot_password_sent` | If an account uses this email address, you will get an email in a few minutes. It tells you what to do next. If you asked more than once, use the newest one. | New. Message above the form after sending, kind `information`, and announced |
+| `check_email_title` | Check your email | Exists. The `{title}` of the browser title after sending |
+| `no_email_title`, `no_email_spam`, `no_email_limit` | As in `/sign-up/sent` | Below the form after sending: the `h2` and the first two items |
+| `forgot_password_no_account` | Is there no account with this address yet? Then you will get no email. | New. Third item, with the link `sign_up_link` |
+
+- **The same for every address** (FR-011): The page does not say which email is sent, or that one is sent at all. A confirmed account gets the reset link, an unconfirmed one the way to sign up again, and an unknown address nothing. The third item is shown to everyone.
+- **After sending**: As on `/confirm-email/new`. The form stays with the address in it. The message and the list disappear while the next try is sent, and after one that failed.
+- **Errors**: At the field, `error_field_required`, `error_field_invalid_email` and `error_field_too_long`, checked as in the other forms, with `error_validation_failed` above the form. Above the form also `error_too_many_requests_minutes`, `error_service_unavailable` and `error_internal_error`. The address stays.
+- **`autocomplete`**: `email`, as on `/confirm-email/new`.
+
+**`/reset-password`**
+
+| Message key | English text | Where |
+|---|---|---|
+| `reset_password_title` | Set a new password | New. `h1` |
+| `reset_password_text` | When you save it, you are logged out on all your devices. | New. Below the `h1` |
+| `reset_password_new` | New password | New. Label of the only field |
+| `form_password_hint` | Use at least 12 characters. | Exists. Hint |
+| `reset_password_submit` | Save new password | New. Button |
+| `reset_password_busy` | Saving… | New. Busy button, and announced |
+| `confirm_email_failed_title` | This link does not work | Exists. `h1` when the link fails |
+| `reset_password_link_used` | It has already been used. You can log in with your new password, or ask for a new link. | New. Below that `h1`, for `used` |
+| `error_link_replaced` | This link has been replaced. Please use the one in our newest email. | Exists. Below that `h1` |
+| `error_link_expired` | This link is too old. Please ask for a new one. | Exists. Below that `h1` |
+| `reset_password_link_unknown` | Please check that the link is complete, or ask for a new one. | New. Below that `h1`, for `unknown` |
+
+| The link is | First link, like the main button | Second link, like the second button |
+|---|---|---|
+| Used | `log_in_link` | `confirm_email_ask_new`, to `/forgot-password` |
+| Replaced, expired, unknown, or missing in the address | `confirm_email_ask_new`, to `/forgot-password` | None |
+
+- **The new password**: The rules and texts of sign-up: `error_field_required`, `error_field_password_too_short`, `error_field_password_too_long`, `error_field_password_invalid_characters`, and from the server `error_field_too_common`. A refused password does not use up the link, so the form stays and can be sent again. `autocomplete` is `new-password`. The password is typed once; the show button is there to check it.
+- **After a failed try**: As on `/log-in`: the password is empty after an answer of a server and is never sent back, without `form_password_again`. With a field error, focus moves to the field. `error_service_unavailable` and `error_internal_error` stand above the form.
+- **A link that fails**: As in "Behaviour of the pages" of story 1: found when the page opens, and also after sending, when focus moves to the new `h1`. A `token` that is too long counts as unknown. The browser title has `confirm_email_failed_title` then, without "Error:". When the page opens and the API cannot be reached, the error page of 001 appears.
+- **After success**: `/log-in?done=reset`. The page does not log the player in.
+
+**`/log-in`, new parts**
+
+| Message key | English text | Where |
+|---|---|---|
+| `log_in_reset` | Your password was changed. You can now log in. | New. Message, kind `success`, with `?done=reset`, and announced |
+| `log_in_forgot` | Forgot your password? | New. Link to `/forgot-password`, always shown |
+| `forgot_password_title` | Reset your password | Link of the message `error_login_locked`, for `login_locked`, to `/forgot-password` |
+
+- **The link that is always there**: Below the button, on its own line above "Do you not have an account yet?", with 12 px between the two lines. It stays outside the order of the fields, so Tab goes from the password to the checkbox and the button as before.
+- **Which message of arrival**: `done` wins over `next`: `log_in_confirmed` for `done=confirmed` and `log_in_reset` for `done=reset`, then `log_in_needed`. Any other `done` is ignored. The rest is as in story 2: only one message shows, and the first try takes it away.
+- **Tab**: header, the link of a message, the fields and the show button, the checkbox, the button, "Forgot your password?", "Sign up", footer.
+
+**Both new pages**
+
+- The browser title is `layout_page_title`, and `layout_page_title_error` after a failed try, with and without JavaScript.
+- Sending is as in "Form parts". Both forms have one field, so there is no sentence about required fields.
+- Both work without JavaScript. A player who is logged in sees the same pages.
+
+**Emails**
+
+| Message key | English text |
+|---|---|
+| `email_password_reset_subject` | Reset your password |
+| `email_finish_sign_up_subject` | Finish signing up |
+| `email_password_changed_subject` | Your password was changed |
+
+`email_password_reset_text`, with the value `link` to `/reset-password?token=…`:
+
+```text
+Someone asked to reset the password of the {productName} account with this email address.
+
+If this was you, open this link and choose a new password:
+
+{link}
+
+The link works for 1 hour. If you got several of these emails, only the link in the newest one works.
+
+If this was not you, please ignore this email. Your password stays as it is.
+```
+
+`email_finish_sign_up_text`, with the value `signUpLink` to `/sign-up`:
+
+```text
+Someone asked to reset the password for this email address at {productName}. Signing up with this address was not finished, so there is no password to reset.
+
+If this was you, sign up again and choose a new password:
+
+{signUpLink}
+
+Then open the link in the email that we send you after that.
+
+If this was not you, you do not need to do anything. An account that is not confirmed cannot be used, and we delete it 7 days after the latest sign-up.
+```
+
+`email_password_changed_text`, with the value `resetLink` to `/forgot-password`:
+
+```text
+The password of your {productName} account was changed, and you were logged out on all your devices.
+
+If this was you, you do not need to do anything.
+
+If this was not you, set a new password now:
+
+{resetLink}
+
+Also change the password of your email account, because someone else may be able to read your emails.
+```
+
+The API adds `email_footer` to all three, and the rules under "Emails" of story 1 apply.
+
+**Additions to `/privacy`**
+
+T048 makes these three changes in `apps/web/messages/en.json`. The documents are not public yet, so their version stays.
+
+| Message key | Change |
+|---|---|
+| `privacy_sessions_text` | Add to the end of the first paragraph: "Only opening or using a page that needs a login, such as your account page, counts as using the session. Public pages do not count." |
+| `privacy_limits_text` | Replace "After the right password, we delete the note. Otherwise, we delete it within about two hours." with "After the right password, we delete the note. If your email address is not confirmed yet, a login with the right password counts like a wrong one, so the note stays. We delete every other note within about two hours." |
+| `privacy_emails_text` | Add a second paragraph: "Some of these emails have a link that works only once. We store only a hash of the link, with when we made it, when it stops working, and when it was used or replaced by a newer one. We delete this about 7 days after the link stops working, or earlier together with the account." |
+
 ### Tests
 
 | What | Where |
