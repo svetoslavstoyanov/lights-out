@@ -36,7 +36,7 @@ export async function load(event: PageServerLoadEvent): Promise<{ link: EmailLin
 
   logApiError(event.locals.traceId, failure, reason);
   if (failure.code === "service_unavailable") {
-    error(503, { message: errorMessage, code: failure.code });
+    error(503, errorMessage, { code: failure.code });
   }
   // Not the status of the API, because a 404 would show that this page does not exist.
   error(500, errorMessage);
