@@ -36,4 +36,5 @@ The format and rules are those of [001](../../001-project-setup/contracts/errors
 - `taken` never belongs to the visitor's own unconfirmed sign-up, so that signing up again with the same details works. This is the one accepted exception to the rule above (FR-011): someone who enters both the email address and the display name of an unconfirmed account can notice that it exists.
 - A login with a password that is too short or has other characters than allowed is `invalid_credentials`, not `validation_failed`. In the same way, confirming with one is `wrong_password`. A password of more than 128 characters is `too_long` everywhere.
 - Confirming checks the link first. A link that does not work gives its own code, and the password is neither checked nor counted as a failed attempt.
+- A reset checks the fields first, so a wrong new password is `validation_failed` also with a link that does not work. The new password may be the same as the old one.
 - Checking a link for another purpose than its own gives `unknown`.
