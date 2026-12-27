@@ -31,6 +31,7 @@
   const arrival = $derived.by(() => {
     if (tried) return undefined;
     if (data.confirmed) return { kind: "success" as const, text: m.log_in_confirmed() };
+    if (data.reset) return { kind: "success" as const, text: m.log_in_reset() };
     return data.needed ? { kind: "information" as const, text: m.log_in_needed() } : undefined;
   });
   const title = $derived({ title: m.log_in_title(), productName: data.productName });

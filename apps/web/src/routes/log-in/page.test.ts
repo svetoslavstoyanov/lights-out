@@ -33,17 +33,19 @@ beforeEach(() => {
 
 interface Opening {
   confirmed?: boolean;
+  reset?: boolean;
   needed?: boolean;
   form?: PageProps["form"];
 }
 
 /** The page as the server sends it, which is all that a visitor without JavaScript has. */
-function show({ confirmed = false, needed = false, form = null }: Opening = {}) {
+function show({ confirmed = false, reset = false, needed = false, form = null }: Opening = {}) {
   const data = {
     productName: "Test Product",
     supportEmail: "support@example.com",
     appVersion: "1.2.3",
     confirmed,
+    reset,
     needed,
   };
   const { head, body } = render(Page, { props: { data, form, params: {} } });
@@ -88,7 +90,14 @@ it("shows an empty form that works without JavaScript", () => {
 
 it.each([
   ["after confirming", { confirmed: true }, m.log_in_confirmed(), "lucide-circle-check "],
+  ["after a reset", { reset: true }, m.log_in_reset(), "lucide-circle-check "],
   ["for the account page", { needed: true }, m.log_in_needed(), "lucide-info "],
+  [
+    "after a reset, for the account page",
+    { reset: true, needed: true },
+    m.log_in_reset(),
+    "lucide-circle-check ",
+  ],
   ["for both", { confirmed: true, needed: true }, m.log_in_confirmed(), "lucide-circle-check "],
 ])("says why the visitor is here: %s", (_, opening, text, icon) => {
   const { title, body } = show(opening);
@@ -96,8 +105,8 @@ it.each([
   expect(title).toBe("Log in - Test Product");
   expect(body).toContain(text);
   expect(body).toContain(icon);
-  const both = [m.log_in_confirmed(), m.log_in_needed()];
-  expect(both.filter((one) => body.includes(one))).toEqual([text]);
+  const all = [m.log_in_confirmed(), m.log_in_reset(), m.log_in_needed()];
+  expect(all.filter((one) => body.includes(one))).toEqual([text]);
 });
 
 it.each([
@@ -107,11 +116,11 @@ it.each([
   ["service_unavailable", ["/sign-up"]],
   ["internal_error", ["/sign-up"]],
 ])("shows only why a try failed, and keeps the address and the choice: %s", (code, expected) => {
-  const { title, body } = show({ confirmed: true, needed: true, form: failed(code) });
+  const { title, body } = show({ reset: true, needed: true, form: failed(code) });
 
   expect(title).toBe("Error: Log in - Test Product");
   expect(body).toContain("Please wait");
-  expect(body).not.toContain(m.log_in_confirmed());
+  expect(body).not.toContain(m.log_in_reset());
   expect(body).not.toContain(m.log_in_needed());
   expect(links(body)).toEqual(expected);
   expect(input(body, "email")).toContain('value="name@example.com"');

@@ -9,9 +9,12 @@ import { logInRules } from "./rules.ts";
 
 export function load({ setHeaders, url }: PageServerLoadEvent) {
   setHeaders({ "cache-control": "no-store" });
+  const done = url.searchParams.get("done");
   return {
     /** Whether the visitor has just confirmed their email address. */
-    confirmed: url.searchParams.get("done") === "confirmed",
+    confirmed: done === "confirmed",
+    /** Whether the visitor has just set a new password. */
+    reset: done === "reset",
     /** Whether the visitor wanted to see their account. */
     needed: url.searchParams.get("next") === "/account",
   };

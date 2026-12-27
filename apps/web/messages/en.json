@@ -134,6 +134,7 @@
   "reset_password_link_unknown": "Please check that the link is complete, or ask for a new one.",
   "log_in_title": "Log in",
   "log_in_confirmed": "Your email address is confirmed. You can now log in.",
+  "log_in_reset": "Your password was changed. You can now log in.",
   "log_in_needed": "Log in to see your account.",
   "log_in_stay": "Stay logged in",
   "log_in_submit": "Log in",

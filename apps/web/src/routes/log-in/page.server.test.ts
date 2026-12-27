@@ -88,6 +88,16 @@ it.each([
 });
 
 it.each([
+  ["?done=reset", true],
+  ["?done=reset&next=/account", true],
+  ["", false],
+  ["?done=confirmed", false],
+  ["?done=other", false],
+])("knows after %j whether the visitor has just set a new password", (search, reset) => {
+  expect(open(search).data).toMatchObject({ reset });
+});
+
+it.each([
   ["?next=/account", true],
   ["?next=%2Faccount", true],
   ["?done=confirmed&next=/account", true],
