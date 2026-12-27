@@ -17,29 +17,13 @@ import {
   signUpForLink,
   text,
 } from "../support/accounts.ts";
+import { openWithoutScriptsYet } from "../support/checks.ts";
 import { expect, test } from "../support/connection.ts";
 import { newEmail, waitForEmails } from "../support/mail.ts";
 import { shown } from "../support/status.ts";
 
 // What a visitor typed is not lost (US1-AS5): before the scripts of a page have loaded, when the
 // browser loses its connection, and when a limit of FR-010 is reached.
-
-/** Keeps back every script of the app until the returned function is called. */
-async function holdScripts(page: Page): Promise<() => void> {
-  const { promise, resolve } = Promise.withResolvers<void>();
-  await page.route("**/_app/**/*.js", async (route) => {
-    await promise;
-    await route.continue();
-  });
-  return resolve;
-}
-
-/** Opens a page without waiting for its scripts, which are held back. */
-async function openWithoutScriptsYet(page: Page, path: string): Promise<() => void> {
-  const release = await holdScripts(page);
-  await page.goto(path, { waitUntil: "commit" });
-  return release;
-}
 
 /** The button that shows the password is there only once the scripts have started the page. */
 const showButton = (page: Page) => button(page, text.showPassword);
