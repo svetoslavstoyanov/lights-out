@@ -6,6 +6,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
 import type { RequestEvent } from "./$types";
 import { actions, load } from "./+page.server.ts";
 import { m } from "#lib/paraglide/messages.js";
+import { missingApi } from "#lib/server/test-api.ts";
 import { createCookies } from "#lib/server/test-cookies.ts";
 import { createTrace } from "#lib/server/trace.ts";
 
@@ -198,8 +199,7 @@ it.each([
 });
 
 it("shows a message above the form when the API cannot be reached", async () => {
-  await accept();
-  await new Promise((done) => server!.close(done));
+  settings.API_INTERNAL_URL = missingApi;
 
   expect((await send()).result).toMatchObject({
     status: 503,

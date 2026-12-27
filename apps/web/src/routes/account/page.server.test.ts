@@ -5,6 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
 import type { PageServerLoadEvent, RequestEvent } from "./$types";
 import { actions, load } from "./+page.server.ts";
 import { m } from "#lib/paraglide/messages.js";
+import { missingApi } from "#lib/server/test-api.ts";
 import { createCookies } from "#lib/server/test-cookies.ts";
 import { createTrace } from "#lib/server/trace.ts";
 
@@ -42,9 +43,8 @@ async function answer(status: number, body?: object, headers = {}): Promise<void
 const refuseWith = (status: number, code: string) =>
   answer(status, { status, code, traceId: "0".repeat(32) });
 
-async function stop() {
-  await answer(204);
-  await new Promise((done) => server!.close(done));
+function stop() {
+  settings.API_INTERNAL_URL = missingApi;
 }
 
 async function createEvent() {
@@ -99,7 +99,7 @@ it("leads to log in without a valid session", async () => {
 });
 
 it("opens the error page of a lost connection when the API cannot be reached", async () => {
-  await stop();
+  stop();
 
   const result = await open();
 

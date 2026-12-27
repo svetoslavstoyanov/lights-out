@@ -7,6 +7,7 @@ import type { RequestEvent } from "./$types";
 import { actions, load } from "./+page.server.ts";
 import { legalVersions } from "#lib/legal.ts";
 import { m } from "#lib/paraglide/messages.js";
+import { missingApi } from "#lib/server/test-api.ts";
 import { createTrace } from "#lib/server/trace.ts";
 
 const settings = vi.hoisted(() => ({ API_INTERNAL_URL: "", WEB_URL: "https://example.com" }));
@@ -234,8 +235,7 @@ const unreachable = {
 };
 
 it("keeps what was typed when nothing listens at the address of the API", async () => {
-  await answer(202);
-  await new Promise((done) => server!.close(done));
+  settings.API_INTERNAL_URL = missingApi;
 
   expect(await send()).toMatchObject({
     ...unreachable,

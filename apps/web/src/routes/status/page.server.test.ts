@@ -1,5 +1,6 @@
 import { createServer, type RequestListener, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
+import { missingApi } from "#lib/server/test-api.ts";
 import { createTrace } from "#lib/server/trace.ts";
 import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
 import type { PageServerLoadEvent } from "./$types";
@@ -17,22 +18,23 @@ const report = {
   checkedAt: "2026-12-24T14:32:05.1234567+00:00",
 };
 
-let server: Server;
+let server: Server | undefined;
 let log = vi.spyOn(console, "log");
 beforeEach(() => {
   log = vi.spyOn(console, "log").mockImplementation(() => {});
 });
 afterEach(() => {
   vi.restoreAllMocks();
-  server.close();
-  server.closeAllConnections();
+  server?.close();
+  server?.closeAllConnections();
 });
 
 /** Starts an API that answers like this. */
 async function answer(listener: RequestListener): Promise<void> {
-  server = createServer(listener);
-  await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
-  settings.API_INTERNAL_URL = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  const started = createServer(listener);
+  server = started;
+  await new Promise<void>((done) => started.listen(0, "127.0.0.1", done));
+  settings.API_INTERNAL_URL = `http://127.0.0.1:${(started.address() as AddressInfo).port}`;
 }
 
 const answerJson = (body: unknown, status = 200) =>
@@ -169,8 +171,7 @@ it.each(failures)(
 );
 
 it("says that the service is unavailable when nothing listens at the address of the API", async () => {
-  await answerJson(report);
-  await new Promise((done) => server.close(done));
+  settings.API_INTERNAL_URL = missingApi;
 
   const { data, lines } = await visit();
 

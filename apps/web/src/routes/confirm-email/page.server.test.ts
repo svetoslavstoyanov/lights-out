@@ -6,6 +6,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
 import type { PageServerLoadEvent, RequestEvent } from "./$types";
 import { actions, load } from "./+page.server.ts";
 import { m } from "#lib/paraglide/messages.js";
+import { missingApi } from "#lib/server/test-api.ts";
 import { createTrace } from "#lib/server/trace.ts";
 
 const settings = vi.hoisted(() => ({ API_INTERNAL_URL: "", WEB_URL: "https://example.com" }));
@@ -108,8 +109,7 @@ it.each(noToken)("does not ask the API about a missing or too long link", async 
 });
 
 it("opens the error page of a lost connection when the API cannot be reached", async () => {
-  await answer(200);
-  await new Promise((done) => server!.close(done));
+  settings.API_INTERNAL_URL = missingApi;
 
   const thrown = await open();
 
@@ -196,8 +196,7 @@ it.each(["used", "replaced", "expired", "unknown"])(
 );
 
 it("shows a message above the form when the API cannot be reached after sending", async () => {
-  await answer(204);
-  await new Promise((done) => server!.close(done));
+  settings.API_INTERNAL_URL = missingApi;
 
   expect(await send()).toMatchObject({
     status: 503,

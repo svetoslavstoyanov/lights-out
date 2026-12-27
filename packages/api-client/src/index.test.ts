@@ -99,8 +99,8 @@ it("reports an error status as an error", async () => {
 });
 
 it("reports an API that is not there as an error", async () => {
-  const baseUrl = await answerJson(report);
-  await new Promise((done) => server!.close(done));
+  // The system never gives this port to a server of another test, unlike one that was just closed.
+  const baseUrl = "http://127.0.0.1:2";
 
   const { data, error } = await getStatus({ client: createApiClient({ baseUrl, timeout: 1000 }) });
 

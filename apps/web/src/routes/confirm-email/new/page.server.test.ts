@@ -5,6 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
 import type { RequestEvent } from "./$types";
 import { actions, load } from "./+page.server.ts";
 import { m } from "#lib/paraglide/messages.js";
+import { missingApi } from "#lib/server/test-api.ts";
 import { createTrace } from "#lib/server/trace.ts";
 
 const settings = vi.hoisted(() => ({ API_INTERNAL_URL: "", WEB_URL: "https://example.com" }));
@@ -108,8 +109,7 @@ it("says when to try again after too many requests", async () => {
 });
 
 it("keeps the address when the API cannot be reached", async () => {
-  await answer(202);
-  await new Promise((done) => server!.close(done));
+  settings.API_INTERNAL_URL = missingApi;
 
   expect(await send(email)).toMatchObject({
     status: 503,
