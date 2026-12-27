@@ -34,6 +34,11 @@
     if (data.reset) return { kind: "success" as const, text: m.log_in_reset() };
     return data.needed ? { kind: "information" as const, text: m.log_in_needed() } : undefined;
   });
+  /** What helps after a failed try, by its code. */
+  const ways: Record<string, { href: string; text: string }> = {
+    invalid_credentials: { href: "/confirm-email/new", text: m.log_in_new_confirmation() },
+    login_locked: { href: "/forgot-password", text: m.forgot_password_title() },
+  };
   const title = $derived({ title: m.log_in_title(), productName: data.productName });
 
   // Confirming and the header link lead here without a new page. It is reset before the page
@@ -63,13 +68,7 @@
       class="flex flex-col gap-6"
     >
       {#if failure}
-        <Message
-          kind="error"
-          text={failure.message}
-          link={failure.code === "invalid_credentials"
-            ? { href: "/confirm-email/new", text: m.log_in_new_confirmation() }
-            : undefined}
-        />
+        <Message kind="error" text={failure.message} link={ways[failure.code]} />
       {:else if arrival}
         <Message kind={arrival.kind} text={arrival.text} />
       {/if}
@@ -105,9 +104,12 @@
         </Button>
       </div>
     </form>
-    <p class="flex flex-wrap items-center gap-x-2 wrap-anywhere">
-      {m.log_in_no_account()}
-      <Link href="/sign-up">{m.sign_up_link()}</Link>
-    </p>
+    <div class="flex flex-col gap-3">
+      <p><Link href="/forgot-password">{m.log_in_forgot()}</Link></p>
+      <p class="flex flex-wrap items-center gap-x-2 wrap-anywhere">
+        {m.log_in_no_account()}
+        <Link href="/sign-up">{m.sign_up_link()}</Link>
+      </p>
+    </div>
   </div>
 </div>

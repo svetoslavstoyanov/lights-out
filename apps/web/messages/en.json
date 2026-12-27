@@ -143,6 +143,7 @@
   "log_in_submit": "Log in",
   "log_in_busy": "Logging in…",
   "log_in_no_account": "Do you not have an account yet?",
+  "log_in_forgot": "Forgot your password?",
   "log_in_new_confirmation": "Get a new confirmation email",
   "account_title": "Your account",
   "account_log_out": "Log out",

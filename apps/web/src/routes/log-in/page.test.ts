@@ -83,7 +83,8 @@ it("shows an empty form that works without JavaScript", () => {
   expect(input(body, "stayLoggedIn")).not.toContain("checked=");
   expect(body).toContain(m.log_in_stay());
   expect(body).toContain(m.log_in_no_account());
-  expect(links(body)).toEqual(["/sign-up"]);
+  expect(body).toContain(m.log_in_forgot());
+  expect(links(body)).toEqual(["/forgot-password", "/sign-up"]);
   expect(body).not.toContain(m.log_in_confirmed());
   expect(body).not.toContain(m.log_in_needed());
 });
@@ -110,11 +111,11 @@ it.each([
 });
 
 it.each([
-  ["invalid_credentials", ["/confirm-email/new", "/sign-up"]],
-  ["login_locked", ["/sign-up"]],
-  ["too_many_requests", ["/sign-up"]],
-  ["service_unavailable", ["/sign-up"]],
-  ["internal_error", ["/sign-up"]],
+  ["invalid_credentials", ["/confirm-email/new", "/forgot-password", "/sign-up"]],
+  ["login_locked", ["/forgot-password", "/forgot-password", "/sign-up"]],
+  ["too_many_requests", ["/forgot-password", "/sign-up"]],
+  ["service_unavailable", ["/forgot-password", "/sign-up"]],
+  ["internal_error", ["/forgot-password", "/sign-up"]],
 ])("shows only why a try failed, and keeps the address and the choice: %s", (code, expected) => {
   const { title, body } = show({ reset: true, needed: true, form: failed(code) });
 
@@ -128,6 +129,12 @@ it.each([
   expect(input(body, "stayLoggedIn")).toContain("checked");
 });
 
+it("offers a new password in the message of a lock", () => {
+  const { body } = show({ form: failed("login_locked") });
+
+  expect(body).toContain(m.forgot_password_title());
+});
+
 it("shows the errors at their fields", () => {
   const form = failed("validation_failed", { email: ["Wrong email"], password: ["No password"] });
   const { title, body } = show({ form });
@@ -137,7 +144,7 @@ it("shows the errors at their fields", () => {
   expect(input(body, "password")).toContain('aria-invalid="true"');
   expect(body).toContain("Wrong email");
   expect(body).toContain("No password");
-  expect(links(body)).toEqual(["/sign-up"]);
+  expect(links(body)).toEqual(["/forgot-password", "/sign-up"]);
 });
 
 it("cannot be changed while it is sent", () => {
