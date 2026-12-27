@@ -50,7 +50,7 @@ erDiagram
   }
 ```
 
-The tables are `Accounts`, `EmailLinks`, `LoginAttempts` and `SecurityRecords`. Their columns have the names above with a capital first letter, except `UserName` for `displayName`. Unique values that ignore case are compared in Identity's columns `NormalizedUserName` and `NormalizedEmail`.
+The tables are `Accounts`, `Sessions`, `EmailLinks`, `LoginAttempts` and `SecurityRecords`. Their columns have the names above with a capital first letter, except `UserName` for `displayName`. Unique values that ignore case are compared in Identity's columns `NormalizedUserName` and `NormalizedEmail`.
 
 ## Account
 
@@ -91,6 +91,7 @@ stateDiagram-v2
 
 - Valid while `lastActivityAt` is less than 24 hours old, or 14 days with `stayLoggedIn`.
 - `lastActivityAt` is updated when it is more than one minute old.
+- A successful login ends the session that the same browser had. A failed one leaves it.
 - Logging out deletes one session. A password reset deletes all sessions of the account.
 
 ## Email link
@@ -119,7 +120,9 @@ stateDiagram-v2
 5. If it is right, delete the row. If it was the fifth wrong one, set `lockedUntil` to 15 minutes from now and empty the list.
 
 - A login with the right password for an unconfirmed account counts as a wrong one, so that the lock does not reveal the account. Confirming the address with the right password deletes the row.
-- A refused attempt does not make the lock longer.
+- A refused attempt does not make the lock longer. It still counts towards the limit of its connection.
+- An attempt that the limit of a connection refuses, or that has a wrong field such as a password of 129 characters, does not count towards the lock.
+- Spaces around the address are removed, and upper and lower case do not matter, as at sign-up.
 - Confirming an email address uses the same steps, and a password reset deletes the row.
 - If the link stops working while the right password is checked, because another request used it, the answer is the code of the link and the row is still deleted. If a new sign-up replaced the password meanwhile, the attempt keeps counting.
 - Whoever locks an account and its row here locks the account first.
