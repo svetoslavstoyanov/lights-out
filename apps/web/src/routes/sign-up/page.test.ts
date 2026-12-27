@@ -66,3 +66,21 @@ it("writes its texts from the translation files", () => {
     expect(body).toContain(text);
   }
 });
+
+it("leads to the terms and the privacy policy in a new tab, from inside the sentence", () => {
+  const { body } = show(null);
+  const label = /<label[^>]*>(?:(?!<\/label>).)*I accept(?:(?!<\/label>).)*<\/label>/s.exec(
+    body.replaceAll(/<!--.*?-->/g, ""),
+  )![0];
+
+  expect(label).toMatch(/<a href="\/terms" target="_blank"[^>]*>terms of use<\/a>/);
+  expect(label).toMatch(/<a href="\/privacy" target="_blank"[^>]*>privacy policy<\/a>/);
+  // The name of the checkbox is the sentence, without space that the marks of the links added.
+  expect(label.replaceAll(/<[^>]*>/g, "").trim()).toBe(m.sign_up_accept());
+});
+
+it("offers to log in to whoever has an account", () => {
+  const { body } = show(null);
+  expect(body).toContain(m.sign_up_have_account());
+  expect(body).toMatch(/<\/form>.*<a href="\/log-in"[^>]*>(<!--.*?-->)*Log in/s);
+});
