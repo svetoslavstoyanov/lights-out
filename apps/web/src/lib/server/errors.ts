@@ -1,4 +1,6 @@
 import type { RequestError } from "@lights-out/api-client";
+import { error as fail } from "@sveltejs/kit";
+import { errorMessage } from "#lib/errors.ts";
 
 /** What the log says about one error. */
 interface ErrorDescription {
@@ -35,4 +37,12 @@ export function describeError(thrown: unknown): ErrorDescription[] {
  */
 export function logApiError(traceId: string, error: RequestError, reason: unknown): void {
   console.log(JSON.stringify({ traceId, apiStatus: error.status, errors: describeError(reason) }));
+}
+
+/** Shows the error page instead of a page that cannot be shown without an answer of the API. */
+export function openErrorPage(traceId: string, error: RequestError, reason: unknown): never {
+  logApiError(traceId, error, reason);
+  if (error.code === "service_unavailable") fail(503, errorMessage, { code: error.code });
+  // Not the status of the API, because a 404 would show that this page does not exist.
+  fail(500, errorMessage);
 }

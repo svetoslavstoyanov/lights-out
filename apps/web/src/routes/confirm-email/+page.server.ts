@@ -5,12 +5,11 @@ import {
   toResult,
 } from "@lights-out/api-client";
 import { zConfirmEmailRequest } from "@lights-out/api-client/rules";
-import { error, redirect } from "@sveltejs/kit";
-import { errorMessage } from "#lib/errors.ts";
+import { redirect } from "@sveltejs/kit";
 import { findErrors } from "#lib/forms.ts";
 import { m } from "#lib/paraglide/messages.js";
 import { createRequestClient } from "#lib/server/api.ts";
-import { logApiError } from "#lib/server/errors.ts";
+import { openErrorPage } from "#lib/server/errors.ts";
 import { readText, refuse, sendForm } from "#lib/server/forms.ts";
 import type { PageServerLoadEvent, RequestEvent } from "./$types";
 import { confirmEmailRules } from "./rules.ts";
@@ -34,12 +33,7 @@ export async function load(event: PageServerLoadEvent): Promise<{ link: EmailLin
   const { data, error: failure, reason } = await toResult(checkEmailLink({ client, body }));
   if (!failure) return { link: data.state };
 
-  logApiError(event.locals.traceId, failure, reason);
-  if (failure.code === "service_unavailable") {
-    error(503, errorMessage, { code: failure.code });
-  }
-  // Not the status of the API, because a 404 would show that this page does not exist.
-  error(500, errorMessage);
+  openErrorPage(event.locals.traceId, failure, reason);
 }
 
 /** Why a link failed, by the codes in contracts/errors.md. */
