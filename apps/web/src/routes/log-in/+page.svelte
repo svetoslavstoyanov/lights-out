@@ -40,9 +40,10 @@
   onNavigate(({ to }) => {
     if (to?.route.id === "/log-in") tried = false;
   });
-  // The message has to be announced. The layout has emptied the announcement just before.
-  afterNavigate(() => {
-    if (arrival) live.announcement = arrival.text;
+  // Without a new page, only an announcement says that the message has appeared. On the first page
+  // that loads ("enter"), it is read with the rest of the page.
+  afterNavigate(({ type }) => {
+    if (type !== "enter" && arrival) live.announcement = arrival.text;
   });
 </script>
 

@@ -2,7 +2,7 @@
   import "@lights-out/ui/styles.css";
   import Link from "@lights-out/ui/link";
   import Mark from "@lights-out/ui/mark";
-  import { afterNavigate } from "$app/navigation";
+  import { afterNavigate, onNavigate } from "$app/navigation";
   import { correctAddress } from "#lib/history.ts";
   import { m } from "#lib/paraglide/messages.js";
   import { live } from "#lib/refresh.svelte.ts";
@@ -10,11 +10,13 @@
 
   let { children, data }: LayoutProps = $props();
 
-  // What was said about the page before does not belong to this one.
-  afterNavigate(({ type }) => {
+  // What was said about the page before does not belong to the next one. It is emptied before the
+  // page changes: in `afterNavigate`, it could empty what the new page has already said, because
+  // the order in which pages and the layout are called depends on when each was created.
+  onNavigate(() => {
     live.announcement = "";
-    void correctAddress(type);
   });
+  afterNavigate(({ type }) => void correctAddress(type));
 </script>
 
 <div class="relative flex min-h-dvh flex-col">

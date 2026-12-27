@@ -3,6 +3,13 @@ import { beforeEach, expect, it, vi } from "vite-plus/test";
 import type { PageProps } from "./$types";
 import Page from "./+page.svelte";
 import { m } from "#lib/paraglide/messages.js";
+import { live } from "#lib/refresh.svelte.ts";
+
+const hooks = vi.hoisted(() => ({ afterNavigate: (_navigation: object) => {} }));
+vi.mock("$app/navigation", async (load) => ({
+  ...(await load<typeof import("$app/navigation")>()),
+  afterNavigate: (callback: (navigation: object) => void) => (hooks.afterNavigate = callback),
+}));
 
 // Only the browser starts sending, so the test says when a form is sent.
 const sending = vi.hoisted(() => ({ now: false }));
@@ -133,4 +140,15 @@ it("cannot be changed while it is sent", () => {
   expect(input(body, "stayLoggedIn")).toContain('aria-disabled="true"');
   expect(body).toMatch(/<button type="submit"[^>]*aria-disabled="true"/);
   expect(body).toContain(m.log_in_busy());
+});
+
+it.each([
+  ["enter", ""],
+  ["link", m.log_in_needed()],
+  ["goto", m.log_in_needed()],
+])("announces why to log in after a navigation of type %s as %j", (type, announced) => {
+  live.announcement = "";
+  show({ needed: true });
+  hooks.afterNavigate({ type });
+  expect(live.announcement).toBe(announced);
 });
