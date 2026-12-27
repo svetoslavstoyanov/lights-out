@@ -33,3 +33,12 @@ it("has every section in its order, with the settings in the texts", () => {
   }
   expect(markup).not.toMatch(/\{|undefined/);
 });
+
+// The sentences of plan.md, which say what the app really stores.
+it.each([
+  "Only opening or using a page that needs a login, such as your account page, counts as using the session. Public pages do not count.",
+  "After the right password, we delete the note. If your email address is not confirmed yet, a login with the right password counts like a wrong one, so the note stays. We delete every other note within about two hours.",
+  "Some of these emails have a link that works only once. We store only a hash of the link, with when we made it, when it stops working, and when it was used or replaced by a newer one. We delete this about 7 days after the link stops working, or earlier together with the account.",
+])("says: %s", (sentence) => {
+  expect(markup).toContain(sentence);
+});
