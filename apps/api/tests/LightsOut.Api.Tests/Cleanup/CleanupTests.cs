@@ -337,6 +337,28 @@ public class CleanupTests(TestDatabase database) : IClassFixture<TestDatabase>
         Assert.False(await ExistsAsync<Session>(second.KeyHash));
     }
 
+    // The deletion of an account changes all its records. The order of the rows is open.
+    [Fact]
+    public async Task ARecordThatIsLockedWaitsForTheNextRunAndNotTheCleanup()
+    {
+        var account = AccountOf(TimeSpan.FromDays(100), confirmed: true);
+        var (locked, free) = (RecordOf(account, TimeSpan.FromDays(91)), RecordOf(null, TimeSpan.FromDays(91)));
+        await SaveAsync(account, locked, free);
+        await using var data = database.Open();
+        await using var transaction = await data.Database.BeginTransactionAsync(Cancel);
+        await data.Users.Where(one => one.Id == account.Id).ExecuteDeleteAsync(Cancel);
+
+        await CleanAsync().WaitAsync(TimeSpan.FromSeconds(10), Cancel);
+
+        Assert.True(await ExistsAsync<SecurityRecord>(locked.Id));
+        Assert.False(await ExistsAsync<SecurityRecord>(free.Id));
+
+        await transaction.CommitAsync(Cancel);
+        await CleanAsync();
+
+        Assert.False(await ExistsAsync<SecurityRecord>(locked.Id));
+    }
+
     [Fact]
     public async Task ASessionStaysThatIsActiveMeanwhile()
     {
