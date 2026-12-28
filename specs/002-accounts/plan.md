@@ -595,7 +595,7 @@ T048 makes these three changes in `apps/web/messages/en.json`. The documents are
 | Message key | Change |
 |---|---|
 | `privacy_sessions_text` | Add to the end of the first paragraph: "Only opening or using a page that needs a login, such as your account page, counts as using the session. Public pages do not count." |
-| `privacy_limits_text` | Replace "After the right password, we delete the note. Otherwise, we delete it within about two hours." with "After the right password, we delete the note. If your email address is not confirmed yet, a login with the right password counts like a wrong one, so the note stays. We delete every other note within about two hours." |
+| `privacy_limits_text` | Replace "After the right password, we delete the note. Otherwise, we delete it within about two hours." with "After the right password, we delete the note. If your email address is not confirmed yet, a login with the right password counts like a wrong one, so the note stays. We delete all notes that are left within about two hours." |
 | `privacy_emails_text` | Add a second paragraph: "Some of these emails have a link that works only once. We store only a hash of the link, with when we made it, when it stops working, and when it was used or replaced by a newer one. We delete this about 7 days after the link stops working, or earlier together with the account." |
 
 ### Tests
