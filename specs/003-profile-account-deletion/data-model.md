@@ -25,7 +25,7 @@ All of it is one transaction. The final email is added to the queue after it.
 | Email address, display name, password hash, language, accepted terms | Gone |
 | Sessions, email links, the name reserved through the address | Gone |
 | Failed logins and a lock of the address | Gone |
-| Emails of the account that wait in memory | They find no account and send nothing. The jobs are gone within about a minute. |
+| Emails of the account that wait in memory | Keep the address until they are done, usually within a minute (FR-007). They find no account and send nothing. One that looks up the address may find a new account, if someone signed up with it again meanwhile. |
 | The final email | In memory with its address and language until it is sent or its last try has failed |
 | Email limits of the address, in memory | Stay for up to one hour (FR-008) |
 | The account ID in the limit of name changes, in memory | Stays for up to one hour |
@@ -74,8 +74,9 @@ A change does this in one transaction:
 
 ## Locks
 
-- Name change, password change and deletion lock the row of the account first, with `FOR UPDATE`, by the ID from the session. If it is gone, the answer is `not_logged_in`.
-- A name change locks the name before the account, as a sign-up does.
+- Name change, password change and deletion lock the row of the account, with `FOR UPDATE`, by the ID from the session. If it is gone, the answer is `not_logged_in`.
+- It is the first lock they take, except in a name change, which locks the name and then the account, as a sign-up does.
+- If the account is gone after an attempt was counted for its address, the row in `LoginAttempts` is deleted, so that nothing of the account stays behind.
 - Logout locks the account with `FOR KEY SHARE` before it deletes its session. This replaces the last point under "Login attempts" of 002.
 - Hashing and checking passwords happens before the locks.
 

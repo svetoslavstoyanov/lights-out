@@ -7,11 +7,12 @@ No new package is needed. The libraries and versions are those of [002](../002-a
 ## 1. Checking the current password
 
 - **Decision**: One new class checks the password of a logged-in player, for the password change and the deletion. It uses the same steps as a login:
-  1. Count the attempt with `LoginLock.TryStartAsync`, before the check.
-  2. Read the account of the session by its ID and verify the password, with nothing locked in the database.
+  1. Read the account of the session by its ID, for its address. Count the attempt with `LoginLock.TryStartAsync`, before the check.
+  2. Read the account again and verify the password, with nothing locked in the database.
   3. If it is wrong, call `LoginLock.FailAsync`, which also writes the records.
   4. If it is right, open a transaction, lock the account and compare the stored hash with the one that was checked. If it changed meanwhile, start again at step 2.
   5. Remove the failed attempts and do the work, in the same transaction.
+  - If the account is gone at any step after the attempt was counted, delete the row of the address in `LoginAttempts` and answer `not_logged_in`. Otherwise, a request at the same moment as a deletion would leave a new row behind.
 - **Rationale**: The lock, the records and the clearing of attempts already exist and are tested. OWASP asks for the current password before sensitive changes, so that an open browser or a stolen session is not enough.
 - **Alternatives considered**: A "recently confirmed" mark on the session would save typing, but adds a state that the spec does not ask for.
 - **Sources**: [Authentication, OWASP](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html)
@@ -35,7 +36,7 @@ No new package is needed. The libraries and versions are those of [002](../002-a
 
 ## 4. Requests at the same moment
 
-- **Decision**: Deletion, name change and password change lock the account first, by its ID, with `FOR UPDATE`. Logout locks it first too, with the weaker `FOR KEY SHARE`.
+- **Decision**: Deletion, name change and password change lock the account by its ID, with `FOR UPDATE`, before any other row. A name change takes the lock on the name before it (section 8). Logout locks it first too, with the weaker `FOR KEY SHARE`.
 - **Rationale**:
   - PostgreSQL's documentation advises to take locks in the same order everywhere, and to take the strongest one that is needed first.
   - A `DELETE` takes `FOR UPDATE`, and so does a change of a column with a unique index, which the display name has. The existing `LockAccountAsync` takes `FOR NO KEY UPDATE`, which would have to become stronger later in the transaction.

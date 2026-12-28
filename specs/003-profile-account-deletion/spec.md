@@ -19,6 +19,7 @@
 - Q: How often should a player be able to change their display name? → A: There is no waiting period, only the limit of 10 attempts per hour.
 - Q: If the database is restored from a backup, how are accounts deleted after that backup kept deleted? → A: A list of deleted account IDs and deletion times is kept for 30 days, apart from the database backups. After a restore, these accounts are deleted again before players can use the game.
 - Q: After a deletion, are earlier failed logins and email limits for the address cleared? → A: Failed logins are cleared. Email limits stay until they expire.
+- Q: What happens to emails of the account that already wait to be sent at deletion? → A: They may keep the address in memory until they are done, usually within a minute.
 - Q: What happens at deletion to a display name held because someone signed up again with the account's email address? → A: It is released at once.
 - Q: If wrong passwords during a password change or deletion start the lock, what happens to the session? → A: The player stays logged in, sees that there were too many attempts, and can wait 15 minutes or reset the password.
 
@@ -104,7 +105,7 @@ A logged-in player changes the name the game shows for them.
 **Deletion**
 
 - **FR-006**: Before deletion, the player MUST see what will be removed and that it cannot be undone.
-- **FR-007**: Deletion MUST remove the account and its personal data at once, end all sessions, make all its email links stop working and send a final email, which names the support address in case the player did not ask for the deletion. Personal data means the email address, display name, password hash, language, accepted terms, sessions, email links, waiting emails, failed logins and held names. The only exceptions are in FR-008 and FR-009. A deletion MUST either complete fully or change nothing. The data MUST be gone from backups within 30 days. For 30 days, the system MUST keep the deleted account's ID and deletion time apart from the database backups. After a restore from a backup, the accounts on this list MUST be deleted again before players can use the game.
+- **FR-007**: Deletion MUST remove the account and its personal data at once, end all sessions, make all its email links stop working and send a final email, which names the support address in case the player did not ask for the deletion. Personal data means the email address, display name, password hash, language, accepted terms, sessions, email links, waiting emails, failed logins and held names. The only exceptions are in FR-008, in FR-009 and for waiting emails: an email that already waits to be sent MAY keep the address in memory until it is done, usually within a minute. A deletion MUST either complete fully or change nothing. The data MUST be gone from backups within 30 days. For 30 days, the system MUST keep the deleted account's ID and deletion time apart from the database backups. After a restore from a backup, the accounts on this list MUST be deleted again before players can use the game.
 - **FR-008**: The email address and display name of a deleted account MUST be free for a new sign-up. Deletion MUST clear the failed logins counted for the address. The limits of 002 (FR-010) on emails to one address are the one exception: they stay until they expire, so that repeated sign-up and deletion cannot send unlimited emails. A display name held through the address under 002 (FR-011) MUST be released at once.
 - **FR-009**: Security records of a deleted account MUST be kept until their 90 days end, and MUST then be deleted. After the deletion, nothing but the IP address may link them to a person.
 
@@ -126,7 +127,7 @@ A logged-in player changes the name the game shows for them.
 ### Measurable Outcomes
 
 - **SC-001**: At least 4 out of 5 test users change their display name and password, and delete their account, without help, in under 2 minutes for each task.
-- **SC-002**: After a deletion, and once the final email is sent, automated tests find none of the account's email address, password hash or display name in the database, the waiting emails or the logs. Backups are covered by FR-007.
+- **SC-002**: After a deletion, and once the final email and the emails that already waited are done, automated tests find none of the account's email address, password hash or display name in the database, the waiting emails or the logs. Backups are covered by FR-007.
 - **SC-003**: Automated tests show that every change and deletion is refused without a valid session, from another website, and for any account but the player's own.
 - **SC-004**: The account pages can be used with a keyboard alone and have no automatically detected WCAG 2.2 AA errors.
 - **SC-005**: A security review finds no open high or critical problems before merge.

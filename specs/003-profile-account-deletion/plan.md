@@ -128,7 +128,7 @@ sequenceDiagram
 ### Rules for the API
 
 - **Current password**: One class for password change and deletion, with the steps in [research.md](./research.md#1-checking-the-current-password). Both endpoints also have the limit for login attempts of the connection.
-- **Same lock for everyone**: The three changes lock the account first, by ID, with `FOR UPDATE`. A new method beside `LockAccountAsync` does this. Logout takes `FOR KEY SHARE` first. This must be done together with the deletion, not later.
+- **Same lock for everyone**: The three changes lock the account by ID, with `FOR UPDATE`. A name change locks the name first, then the account. A new method beside `LockAccountAsync` does this. Logout takes `FOR KEY SHARE` first. This must be done together with the deletion, not later.
 - **Names**: The lock on a name and the check of both tables move from `SignUps` into a class that sign-up and name change share. The behaviour of the sign-up does not change.
 - **Password rules**: `newPassword` has the same attributes as `password` in `SignUpRequest` and `ResetPasswordRequest`. A test compares the three in the OpenAPI document, so that they cannot drift apart.
 - **New key after a password change**: `SessionStore` gets a way to replace all sessions of an account by one with the same choice. The endpoint writes the cookie.
