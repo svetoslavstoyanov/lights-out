@@ -2,8 +2,8 @@ import type { RequestEvent } from "@sveltejs/kit";
 import { getSessionCookieName } from "./api.ts";
 
 /**
- * Gives the browser the session cookie of an answer to `logIn` or `logOut`, with the parts that the
- * API chose, and returns the answer. The key goes nowhere else.
+ * Gives the browser the session cookie of an answer to `logIn`, `logOut` or `deleteAccount`, with the
+ * parts that the API chose, and returns the answer. The key goes nowhere else.
  */
 export function passSessionOn<Answer extends { error?: unknown; response?: Response }>(
   { cookies }: Pick<RequestEvent, "cookies">,
