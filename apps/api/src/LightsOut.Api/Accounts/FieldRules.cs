@@ -14,16 +14,19 @@ public sealed class NotEmptyAttribute() : RequiredAttribute
 }
 
 /// <summary>
-/// Exactly one <c>@</c> with something on both sides, and no spaces or control characters. The
-/// confirmation email proves the rest.
+/// Exactly one <c>@</c> with something on both sides, and no spaces, control characters or
+/// <see cref="NotACharacter"/>. The confirmation email proves the rest.
 /// </summary>
 [AttributeUsage(AttributeTargets.Property)]
 public sealed class EmailFormatAttribute() : ValidationAttribute("invalid_email")
 {
+    /// <summary>The one code unit in a readable request that .NET cannot bring into the normal form.</summary>
+    internal const char NotACharacter = '\uFFFE';
+
     public override bool IsValid(object? value) =>
         value is not string email
         || (email.Split('@') is [not "", not ""]
-            && !email.Any(character => char.IsWhiteSpace(character) || char.IsControl(character)));
+            && !email.Any(character => char.IsWhiteSpace(character) || char.IsControl(character) || character == NotACharacter));
 }
 
 /// <summary>Not on the list of common passwords.</summary>

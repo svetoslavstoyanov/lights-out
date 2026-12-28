@@ -7,14 +7,8 @@ namespace LightsOut.Api.Accounts;
 /// The sign-up form. Every field can be null, so that a missing one is <c>required</c> and not a
 /// request that cannot be read. After the check, none is null.
 /// </summary>
-public sealed class SignUpRequest
+public sealed class SignUpRequest : RequestWithEmail
 {
-    // In the normal form of Unicode, in which addresses are compared and which can be longer.
-    [NotEmpty(ErrorMessage = "required")]
-    [MaxLength(254, ErrorMessage = "too_long")]
-    [EmailFormat]
-    public string? Email { get; init => field = value?.Trim(' ').Normalize(); }
-
     [Required(ErrorMessage = "required")]
     [MinLength(12, ErrorMessage = "too_short")]
     [MaxLength(128, ErrorMessage = "too_long")]
