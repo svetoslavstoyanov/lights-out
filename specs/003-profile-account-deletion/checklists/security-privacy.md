@@ -12,46 +12,46 @@
 
 ## Deletion and Stored Data
 
-- [ ] CHK001 Is "personal data" defined as a list of what deletion removes, including what 002 keeps outside the account: login attempts and locks, email limit counters, waiting email jobs and reserved names? [Completeness, Spec §FR-007]
-- [ ] CHK002 Is "removes personal data at once" consistent with keeping IP addresses in security records for up to 90 days? [Consistency, Spec §FR-007, §FR-009]
-- [ ] CHK003 Can "works as for one that was never used" be met while earlier failed logins and email limits still count for the address? [Conflict, Spec §US1-5, §FR-008, 002 §FR-009–FR-010]
-- [ ] CHK004 Is it specified what happens to a name that a stranger's sign-up reserved through the deleted account's address? [Gap, Spec §FR-008, 002 Data Model "Reserved name"]
-- [ ] CHK005 Is the address that the final email needs reconciled with immediate removal, including how long it may be kept if sending fails? [Conflict, Spec §FR-007, Edge Cases]
-- [ ] CHK006 Does SC-002 name which stored data is searched (database, waiting emails, logs, backups), and ask for the password hash rather than only the password? [Measurability, Spec §SC-002]
-- [ ] CHK007 Is it specified that a deletion either completes fully or changes nothing when it fails part way? [Gap, Recovery, Spec §FR-007]
-- [ ] CHK008 Are requirements defined for keeping a deleted account deleted when a backup is restored? [Gap, Recovery, Spec §FR-007]
-- [ ] CHK009 Is the 30-day backup limit assigned to a deployment spec that is sure to be done before real players' data exists? [Dependency, Assumption, Spec §Assumptions]
-- [ ] CHK010 Is it specified whether the records of name changes hold the old or new name, and is that consistent with "nothing but the IP address"? [Clarity, Spec §FR-009, §FR-010]
-- [ ] CHK011 Are the required privacy policy statements complete (backups, IP addresses, retention), and is the effect of the new policy version on existing players defined? [Completeness, Spec §FR-012]
+- [x] CHK001 Is "personal data" defined as a list of what deletion removes, including what 002 keeps outside the account: login attempts and locks, email limit counters, waiting email jobs and reserved names? [Completeness, Spec §FR-007]
+- [x] CHK002 Is "removes personal data at once" consistent with keeping IP addresses in security records for up to 90 days? [Consistency, Spec §FR-007, §FR-009]
+- [x] CHK003 Can "works as for one that was never used" be met while earlier failed logins and email limits still count for the address? [Conflict, Spec §US1-5, §FR-008, 002 §FR-009–FR-010]
+- [x] CHK004 Is it specified what happens to a name that a stranger's sign-up reserved through the deleted account's address? [Gap, Spec §FR-008, 002 Data Model "Reserved name"]
+- [x] CHK005 Is the address that the final email needs reconciled with immediate removal, including how long it may be kept if sending fails? [Conflict, Spec §FR-007, Edge Cases]
+- [x] CHK006 Does SC-002 name which stored data is searched (database, waiting emails, logs, backups), and ask for the password hash rather than only the password? [Measurability, Spec §SC-002]
+- [x] CHK007 Is it specified that a deletion either completes fully or changes nothing when it fails part way? [Gap, Recovery, Spec §FR-007]
+- [x] CHK008 Are requirements defined for keeping a deleted account deleted when a backup is restored? [Gap, Recovery, Spec §FR-007]
+- [x] CHK009 Is the 30-day backup limit assigned to a deployment spec that is sure to be done before real players' data exists? [Dependency, Assumption, Spec §Assumptions]
+- [x] CHK010 Is it specified whether the records of name changes hold the old or new name, and is that consistent with "nothing but the IP address"? [Clarity, Spec §FR-009, §FR-010]
+- [x] CHK011 Are the required privacy policy statements complete (backups, IP addresses, retention), and is the effect of the new policy version on existing players defined? [Completeness, Spec §FR-012]
 
 ## Passwords, Sessions and Abuse
 
-- [ ] CHK012 Is it specified whether the limit of 30 login attempts per connection in 002 also covers the password entry for change and deletion? [Gap, Spec §FR-002]
-- [ ] CHK013 Is it specified what happens to the current session, and what the player is told, when their wrong entries start the lock? [Gap, Spec §FR-002, §US2-2]
-- [ ] CHK014 Is it specified whether a right password here clears earlier failed attempts, as a login does? [Clarity, Spec §FR-002]
-- [ ] CHK015 Is it an accepted and documented risk that a stranger who keeps causing the lock can delay deletion and password change, and is the way out stated? [Edge Case, Spec §FR-002, Edge Cases]
-- [ ] CHK016 Are requirements defined to stop another website from making these changes through a logged-in player's browser? [Gap, Spec §FR-013]
-- [ ] CHK017 Do the success criteria cover a logged-in player trying to change or delete another account, not only requests without a session? [Coverage, Spec §FR-001, §SC-003]
-- [ ] CHK018 Are the records complete for wrong passwords, started locks and reached limits on the new actions? [Completeness, Spec §FR-010, 002 §FR-020]
+- [x] CHK012 Is it specified whether the limit of 30 login attempts per connection in 002 also covers the password entry for change and deletion? [Gap, Spec §FR-002]
+- [x] CHK013 Is it specified what happens to the current session, and what the player is told, when their wrong entries start the lock? [Gap, Spec §FR-002, §US2-2]
+- [x] CHK014 Is it specified whether a right password here clears earlier failed attempts, as a login does? [Clarity, Spec §FR-002]
+- [x] CHK015 Is it an accepted and documented risk that a stranger who keeps causing the lock can delay deletion and password change, and is the way out stated? [Edge Case, Spec §FR-002, Edge Cases]
+- [x] CHK016 Are requirements defined to stop another website from making these changes through a logged-in player's browser? [Gap, Spec §FR-013]
+- [x] CHK017 Do the success criteria cover a logged-in player trying to change or delete another account, not only requests without a session? [Coverage, Spec §FR-001, §SC-003]
+- [x] CHK018 Are the records complete for wrong passwords, started locks and reached limits on the new actions? [Completeness, Spec §FR-010, 002 §FR-020]
 
 ## Display Name Rules
 
-- [ ] CHK019 Is it defined what counts towards the 10 attempts: invalid, taken, unchanged and case-only submissions? [Clarity, Spec §FR-011]
-- [ ] CHK020 Is "reserved names count as taken" consistent with 002, which accepts a reserved name again for the address that reserved it? [Conflict, Spec §FR-004, §US3-2]
-- [ ] CHK021 Are the places meant by "shown everywhere" listed? [Ambiguity, Spec §US3-1]
+- [x] CHK019 Is it defined what counts towards the 10 attempts: invalid, taken, unchanged and case-only submissions? [Clarity, Spec §FR-011]
+- [x] CHK020 Is "reserved names count as taken" consistent with 002, which accepts a reserved name again for the address that reserved it? [Conflict, Spec §FR-004, §US3-2]
+- [x] CHK021 Are the places meant by "shown everywhere" listed? [Ambiguity, Spec §US3-1]
 
 ## Emails and Messages
 
-- [ ] CHK022 Is the content of the password notice and the final email defined, including what to do if the player did not make the change? [Gap, Spec §FR-005, §FR-007]
-- [ ] CHK023 Is it specified whether these two emails count towards, or can be blocked by, the limits per address? [Gap, 002 §FR-010]
-- [ ] CHK024 Are retry expectations defined for a notice or final email that cannot be sent, given that the player cannot ask for it again? [Exception Flow, Spec Edge Cases]
+- [x] CHK022 Is the content of the password notice and the final email defined, including what to do if the player did not make the change? [Gap, Spec §FR-005, §FR-007]
+- [x] CHK023 Is it specified whether these two emails count towards, or can be blocked by, the limits per address? [Gap, 002 §FR-010]
+- [x] CHK024 Are retry expectations defined for a notice or final email that cannot be sent, given that the player cannot ask for it again? [Exception Flow, Spec Edge Cases]
 
 ## Flows and Concurrency
 
-- [ ] CHK025 Are outcomes defined when deletion happens at the same moment as a logout, login, password reset, password change or name change? [Coverage, Spec Edge Cases, 002 Data Model "Login attempts"]
-- [ ] CHK026 Is it specified whether a new password equal to the current one is accepted? [Edge Case, Spec §FR-005]
-- [ ] CHK027 Is it specified whether the session that stays after a password change keeps its "Stay logged in" choice? [Gap, Spec §US2-1]
-- [ ] CHK028 Is it defined where the player sees that deletion is done, now that they have no session, and what a repeated confirmation shows? [Gap, Spec §US1-2]
+- [x] CHK025 Are outcomes defined when deletion happens at the same moment as a logout, login, password reset, password change or name change? [Coverage, Spec Edge Cases, 002 Data Model "Login attempts"]
+- [x] CHK026 Is it specified whether a new password equal to the current one is accepted? [Edge Case, Spec §FR-005]
+- [x] CHK027 Is it specified whether the session that stays after a password change keeps its "Stay logged in" choice? [Gap, Spec §US2-1]
+- [x] CHK028 Is it defined where the player sees that deletion is done, now that they have no session, and what a repeated confirmation shows? [Gap, Spec §US1-2]
 
 ## Notes
 

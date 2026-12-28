@@ -6,7 +6,7 @@
 
 **Created**: 2026-12-28
 
-**Status**: Draft
+**Status**: Approved
 
 **Input**: User description: "A logged-in player can change their display name, language and password, and delete their account. Start from the first drafts of these stories in the 002 spec at commit 92942a2. Changing the email address is out of scope."
 
