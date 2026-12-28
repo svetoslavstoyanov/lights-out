@@ -81,6 +81,7 @@ const english = {
   account_log_out_busy: "Logging out…",
   account_log_out_failed:
     "We could not log you out, so you may still be logged in. Please try again in a moment.",
+  account_delete_link: "Delete account",
   show_password: "Show password",
   header_account: "Account",
   validationFailed: "Some details need a change. Please check them and try again.",
