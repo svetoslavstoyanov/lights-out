@@ -34,8 +34,10 @@
       <Mark />
       <span class="min-w-0">{data.productName}</span>
     </Link>
-    <!-- The same for everyone, because the layout must work without the server. -->
-    <span class="font-sans text-base font-semibold">
+    <!-- The same for everyone, because the layout must work without the server.
+         Its data is not loaded before the click: reading the private page counts as activity, and
+         pointing at a link must not keep a session alive. -->
+    <span class="font-sans text-base font-semibold" data-sveltekit-preload-data="off">
       <Link href="/account" look="quiet">{m.layout_account()}</Link>
     </span>
   </header>
