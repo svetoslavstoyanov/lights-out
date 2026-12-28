@@ -169,7 +169,8 @@ public sealed class EmailServiceTests : IAsyncDisposable
 
         await UntilAsync(() => _server.Accepted.Count == 1);
         Assert.InRange(watch.Elapsed, TimeSpan.FromSeconds(9), TimeSpan.FromSeconds(15));
-        Assert.Contains(TimeSpan.FromSeconds(10), _clock.Waits);
+        // The service starts to wait only after the next email, which may still be a moment from now.
+        await UntilAsync(() => _clock.Waits.Contains(TimeSpan.FromSeconds(10)));
         Assert.Empty(Failures());
     }
 
