@@ -1,7 +1,6 @@
 using System.Net;
 using System.Text;
 using System.Text.RegularExpressions;
-using LightsOut.Api.Accounts;
 using LightsOut.Api.Settings;
 using MailKit.Net.Smtp;
 using MailKit.Security;
@@ -21,12 +20,19 @@ public sealed partial class EmailSender(IOptions<ApiSettings> settings, EmailTex
     /// Returns when the mail server has accepted the email. Any failure is an exception, whose message
     /// may repeat the address.
     /// </summary>
+    /// <param name="address">Where it goes. Not a whole account, so that no job has to hold its password hash.</param>
+    /// <param name="language">Chooses the texts.</param>
     /// <param name="values">What <see cref="EmailKind.Values"/> names.</param>
     public async Task SendAsync(
-        EmailJob job, EmailKind kind, Account to, IReadOnlyDictionary<string, string> values, CancellationToken cancel)
+        EmailJob job,
+        EmailKind kind,
+        string address,
+        string language,
+        IReadOnlyDictionary<string, string> values,
+        CancellationToken cancel)
     {
         job.Kind = kind;
-        using var message = Write(kind, to, values);
+        using var message = Write(kind, address, language, values);
         // The real time, because it is about the network. A test that moves the clock must not end it.
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancel);
         limit.CancelAfter(Limit);
@@ -72,9 +78,9 @@ public sealed partial class EmailSender(IOptions<ApiSettings> settings, EmailTex
         return new(Uri.UnescapeDataString(parts[0]), Uri.UnescapeDataString(parts.ElementAtOrDefault(1) ?? ""));
     }
 
-    private MimeMessage Write(EmailKind kind, Account to, IReadOnlyDictionary<string, string> values)
+    private MimeMessage Write(EmailKind kind, string address, string language, IReadOnlyDictionary<string, string> values)
     {
-        var (subject, text) = texts.Write(kind, to.Language, values);
+        var (subject, text) = texts.Write(kind, language, values);
         var body = new TextPart("plain");
         body.SetText(Encoding.UTF8, text);
         var message = new MimeMessage
@@ -86,7 +92,7 @@ public sealed partial class EmailSender(IOptions<ApiSettings> settings, EmailTex
             Body = body,
         };
         message.From.Add(new MailboxAddress(OneLine(settings.Value.ProductName), settings.Value.SupportEmail));
-        message.To.Add(new MailboxAddress(null, to.Email!));
+        message.To.Add(new MailboxAddress(null, address));
         return message;
     }
 

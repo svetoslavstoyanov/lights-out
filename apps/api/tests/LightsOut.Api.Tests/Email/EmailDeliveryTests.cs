@@ -54,7 +54,8 @@ public sealed class EmailDeliveryTests(TestDatabase database, EmailDeliveryTests
             await sender.SendAsync(
                 job,
                 ExampleEmail.Kind,
-                account,
+                account.Email!,
+                account.Language,
                 new Dictionary<string, string> { ["displayName"] = account.UserName!, ["link"] = "http://web.test/a" },
                 cancel);
         })

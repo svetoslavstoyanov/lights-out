@@ -6,7 +6,7 @@ namespace LightsOut.Api.Email;
 
 /// <summary>
 /// The limits of emails to one address. The key is <c>Account.NormalizedEmail</c>. The notice of a
-/// changed password has no limit.
+/// changed password and the final email after a deletion have no limit.
 /// </summary>
 public sealed class EmailLimits(IOptions<ApiSettings> settings, TimeProvider time, SecurityRecorder recorder)
 {

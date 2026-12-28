@@ -9,7 +9,7 @@ namespace LightsOut.Api.Accounts;
 
 /// <summary>
 /// The jobs of the emails about accounts. A request only adds one. Each try of a job looks up the
-/// account again, because it may have changed since.
+/// account again, because it may have changed since. Only the final email has no account any more.
 /// </summary>
 public sealed class AccountEmails(
     EmailJobs queue,
@@ -44,10 +44,21 @@ public sealed class AccountEmails(
         queue.Add(new EmailJob(EmailKind.PasswordReset, visitor, (job, cancel) => SendPasswordResetAsync(job, email, cancel)));
 
     /// <summary>The notice after a reset. It has no limit, so that nobody can use one up to hide a reset.</summary>
-    /// <param name="email">The normalised address.</param>
+    /// <param name="accountId">Not the address, which a new account may have by the next try.</param>
     /// <param name="visitor">Who set the new password.</param>
-    public void AddPasswordChanged(string email, IPAddress visitor) =>
-        queue.Add(new EmailJob(EmailKind.PasswordChanged, visitor, (job, cancel) => SendPasswordChangedAsync(job, email, cancel)));
+    public void AddPasswordChanged(Guid accountId, IPAddress visitor) =>
+        queue.Add(new EmailJob(EmailKind.PasswordChanged, visitor, (job, cancel) => SendPasswordChangedAsync(job, accountId, cancel)));
+
+    /// <summary>
+    /// The final email, once the deletion is saved. It has no limit either. Until its last try, the job
+    /// keeps the address and the language in memory, and nothing else of the account.
+    /// </summary>
+    /// <param name="email">The address as the player wrote it, not the normalised one.</param>
+    /// <param name="language">The language of the account.</param>
+    public void AddAccountDeleted(string email, string language) =>
+        // Only a limit needs the visitor, so the job does not keep the IP address.
+        queue.Add(new EmailJob(EmailKind.AccountDeleted, IPAddress.None, (job, cancel) =>
+            sender.SendAsync(job, EmailKind.AccountDeleted, email, language, new Dictionary<string, string>(), cancel)));
 
     private async Task SendAccountExistsAsync(EmailJob job, string email, CancellationToken cancel)
     {
@@ -57,7 +68,8 @@ public sealed class AccountEmails(
             await sender.SendAsync(
                 job,
                 EmailKind.AccountExists,
-                account,
+                account.Email!,
+                account.Language,
                 new Dictionary<string, string> { ["logInLink"] = LinkTo("/log-in"), ["resetLink"] = LinkTo("/forgot-password") },
                 cancel);
         }
@@ -123,7 +135,8 @@ public sealed class AccountEmails(
             await sender.SendAsync(
                 job,
                 EmailKind.FinishSignUp,
-                account,
+                account.Email!,
+                account.Language,
                 new Dictionary<string, string> { ["signUpLink"] = LinkTo("/sign-up") },
                 cancel);
             return;
@@ -139,15 +152,16 @@ public sealed class AccountEmails(
             cancel);
     }
 
-    private async Task SendPasswordChangedAsync(EmailJob job, string email, CancellationToken cancel)
+    private async Task SendPasswordChangedAsync(EmailJob job, Guid accountId, CancellationToken cancel)
     {
         await using var database = await databases.CreateDbContextAsync(cancel);
-        if (await database.Users.SingleOrDefaultAsync(one => one.NormalizedEmail == email, cancel) is { } account)
+        if (await database.Users.SingleOrDefaultAsync(one => one.Id == accountId, cancel) is { } account)
         {
             await sender.SendAsync(
                 job,
                 EmailKind.PasswordChanged,
-                account,
+                account.Email!,
+                account.Language,
                 new Dictionary<string, string> { ["resetLink"] = LinkTo("/forgot-password") },
                 cancel);
         }
@@ -168,7 +182,7 @@ public sealed class AccountEmails(
     {
         try
         {
-            await sender.SendAsync(job, kind, account, values, cancel);
+            await sender.SendAsync(job, kind, account.Email!, account.Language, values, cancel);
         }
         catch
         {

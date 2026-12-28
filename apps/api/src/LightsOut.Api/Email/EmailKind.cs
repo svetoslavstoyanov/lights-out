@@ -23,6 +23,10 @@ public sealed record EmailKind(string Name, params string[] Values)
     /// <summary>"Your password was changed", after a reset.</summary>
     public static EmailKind PasswordChanged { get; } = new("password_changed", "resetLink");
 
+    /// <summary>"Your account was deleted", after a deletion.</summary>
+    public static EmailKind AccountDeleted { get; } = new("account_deleted");
+
     /// <summary>Every email. A new one is added here, so that its texts are checked in all languages.</summary>
-    public static IReadOnlyList<EmailKind> All { get; } = [Confirm, AccountExists, PasswordReset, FinishSignUp, PasswordChanged];
+    public static IReadOnlyList<EmailKind> All { get; } =
+        [Confirm, AccountExists, PasswordReset, FinishSignUp, PasswordChanged, AccountDeleted];
 }

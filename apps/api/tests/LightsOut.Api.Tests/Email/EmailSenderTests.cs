@@ -2,10 +2,8 @@ using System.Net;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
-using LightsOut.Api.Accounts;
 using LightsOut.Api.Email;
 using LightsOut.Api.Settings;
-using LightsOut.Api.Tests.Data;
 using MailKit.Net.Smtp;
 using MailKit.Security;
 using Microsoft.Extensions.Options;
@@ -21,7 +19,7 @@ public sealed class EmailSenderTests : IAsyncDisposable
 
     public ValueTask DisposeAsync() => _server.DisposeAsync();
 
-    private static async Task<EmailJob> SendAsync(string url, Account? account = null, string displayName = "Ann", string productName = "Test Prodüct")
+    private static async Task<EmailJob> SendAsync(string url, string language = "en", string displayName = "Ann", string productName = "Test Prodüct")
     {
         var settings = new ApiSettings
         {
@@ -35,7 +33,8 @@ public sealed class EmailSenderTests : IAsyncDisposable
         await sender.SendAsync(
             job,
             ExampleEmail.Kind,
-            account ?? TestDatabase.NewAccount(),
+            "ann@example.com",
+            language,
             new Dictionary<string, string> { ["displayName"] = displayName, ["link"] = "http://web.test/a" },
             Cancel);
         return job;
@@ -45,17 +44,14 @@ public sealed class EmailSenderTests : IAsyncDisposable
         MimeMessage.Load(new MemoryStream(Encoding.UTF8.GetBytes(Assert.Single(_server.Accepted).Raw)), Cancel);
 
     [Fact]
-    public async Task AnEmailIsPlainTextInTheLanguageOfTheAccount()
+    public async Task AnEmailIsPlainTextInTheGivenLanguage()
     {
-        var account = TestDatabase.NewAccount();
-        account.Language = "en-XA";
-
-        var job = await SendAsync($"smtp://127.0.0.1:{_server.Port}", account);
+        var job = await SendAsync($"smtp://127.0.0.1:{_server.Port}", "en-XA");
 
         Assert.True(job.IsSent);
         var email = Received();
         Assert.Equal(("Test Prodüct", "support@test.example"), (email.From.Mailboxes.Single().Name, email.From.Mailboxes.Single().Address));
-        Assert.Equal(account.Email, email.To.Mailboxes.Single().Address);
+        Assert.Equal("ann@example.com", email.To.Mailboxes.Single().Address);
         Assert.Equal("en-XA: Welcome, Ann", email.Subject);
         var body = Assert.IsType<TextPart>(email.Body);
         Assert.Equal(("plain", "utf-8"), (body.ContentType.MediaSubtype, body.ContentType.Charset));
