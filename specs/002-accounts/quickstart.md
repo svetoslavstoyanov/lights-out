@@ -27,7 +27,7 @@ It prints the addresses of the web app and of the mail page, which shows every e
 | 10. Reset the password through `/forgot-password` | The lock is gone, the new password works, and an email says that it changed |
 | 11. Sign up again with your confirmed address and a new display name | The same page as in step 3, and an email that you already have an account |
 
-One address gets at most 3 emails in an hour after sign-ups, 3 after asking for a new confirmation link and 3 after asking for a reset. If an email does not arrive after several tries, use another address, or set higher limits in `.env` with the names in [contracts/configuration.md](./contracts/configuration.md).
+One address gets at most 3 emails in an hour after sign-ups, 3 after asking for a new confirmation link and 3 after asking for a reset. If an email does not arrive after several tries, use another address, or set higher limits in `.env` with the names in [contracts/configuration.md](./contracts/configuration.md). Then stop `vp run start` with Ctrl+C and start it again.
 
 ## Check the headers
 
@@ -36,7 +36,7 @@ curl -sI http://localhost:5173/log-in
 curl -sI http://localhost:5173/no-such-page
 ```
 
-Use the port from `.instance.env`. Both answers have the headers from [contracts/web.md](./contracts/web.md#headers-of-every-page), without `Strict-Transport-Security`, because the local app does not use HTTPS.
+Use the port from `.instance.env`. Both answers have the headers from [contracts/web.md](./contracts/web.md#headers-of-every-page), without `Strict-Transport-Security`, because the local app does not use HTTPS. The development app of `vp run start` also has `'unsafe-inline'` in `style-src`. The built app does not, and the browser tests check that.
 
 ## Run the tests
 

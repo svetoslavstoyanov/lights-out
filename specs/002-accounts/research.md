@@ -14,7 +14,7 @@ Versions were read from npm, NuGet and GitHub on this date. **To prove** marks a
 
 ## 2. Sessions
 
-- **Decision**: A login creates a random 256-bit key. The cookie holds the key, and the database holds only its SHA-256 hash with the time of the last activity. A small ASP.NET Core authentication handler looks it up on every request.
+- **Decision**: A login creates a random 256-bit key. The cookie holds the key, and the database holds only its SHA-256 hash with the time of the last activity. A small ASP.NET Core authentication handler looks it up on every request that needs a login.
 - **Rationale**:
   - Logging out or resetting a password deletes rows, so the sessions end at once, in every tab.
   - The server decides when a session ends. The cookie never needs to be renewed, so pages do not have to pass new cookies on.
