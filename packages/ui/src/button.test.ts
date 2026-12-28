@@ -36,6 +36,7 @@ describe("at rest", () => {
     [undefined, ["bg-primary", "hover:bg-primary/85", "active:bg-primary/75"]],
     ["main", ["bg-primary", "hover:bg-primary/85", "active:bg-primary/75"]],
     ["second", ["bg-card", "border-input", "hover:bg-muted", "active:bg-secondary"]],
+    ["destructive", ["bg-card", "hover:bg-destructive/10", "active:bg-destructive/20"]],
   ] as const)("with the look %s reacts to the pointer", (look, expected) => {
     expect(classes(show({ look }))).toEqual(expect.arrayContaining([...expected]));
   });
@@ -43,6 +44,28 @@ describe("at rest", () => {
   it("is at least 44 px high and shows the keyboard focus", () => {
     expect(classes(show())).toContain("min-h-11");
     expectFocusRing(classes(show()));
+  });
+});
+
+describe("that deletes", () => {
+  const markup = show({ look: "destructive" });
+
+  it("is told apart by a thick border and text of the warning colour, not by a fill", () => {
+    expect(classes(markup)).toEqual(
+      expect.arrayContaining(["border-2", "border-destructive", "text-destructive", "bg-card"]),
+    );
+    expect(classes(markup)).not.toContain("bg-primary");
+  });
+
+  // Each side of the content takes back the pixel that the thicker border adds.
+  it("has the size and shape of the other buttons", () => {
+    expect(classes(markup)).toEqual(expect.arrayContaining(["*:-m-px", "min-h-11", "px-4"]));
+    expectFocusRing(classes(markup));
+  });
+
+  it("is busy like every button", () => {
+    const busy = { busy: true, busyLabel: "Saving" };
+    expect(show({ look: "destructive", ...busy })).toBe(show(busy));
   });
 });
 
@@ -60,11 +83,12 @@ describe("that sends a form", () => {
 });
 
 describe("disabled", () => {
-  it.each(["main", "second"] as const)("the look %s has a dashed border", (look) => {
+  it.each(["main", "second", "destructive"] as const)("the look %s has a dashed border", (look) => {
     const markup = show({ look, disabled: true });
     expect(markup).toMatch(/<button[^>]* disabled/);
     expect(classes(markup)).toEqual(expect.arrayContaining(["border-dashed", "bg-muted"]));
     expect(markup).not.toMatch(/hover:|active:/);
+    expect(classes(markup)).not.toEqual(expect.arrayContaining(["border-2"]));
   });
 
   it("is never busy at the same time", () => {
