@@ -220,7 +220,7 @@ One column of at most 448 px: the `h1`, the warning, a card, the form and the li
 |---|---|
 | Empty password | `error_field_required` at the field, `error_validation_failed` above the form |
 | Too long | `error_field_password_too_long` at the field, the same message above |
-| Wrong password | `delete_account_wrong_password` at the field: "This is not your password. Please check it and try again." The same message above. |
+| Wrong password | `delete_account_wrong_password` at the field: "This is not your password. Please check it and try again." `error_validation_failed` above the form. |
 | Locked | `error_login_locked` above the form: "Too many attempts. Please wait 15 minutes or reset your password." Its link has the text `forgot_password_title`, "Reset your password", and leads to `/forgot-password`. |
 | Over the limit | `error_too_many_requests_minutes` above the form, or `error_too_many_requests` without a time |
 | Failed | `delete_account_failed` above the form: "We could not confirm that your account was deleted. Please try again in a moment." |
