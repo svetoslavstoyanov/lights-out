@@ -3,6 +3,7 @@ using LightsOut.Api.Data;
 using LightsOut.Api.Errors;
 using LightsOut.Api.Security;
 using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi;
 
 namespace LightsOut.Api.Sessions;
@@ -71,6 +72,10 @@ public static class SessionEndpoints
         AppDbContext database, SecurityRecorder recorder, SessionCookie cookie, HttpContext http)
     {
         await using var transaction = await database.Database.BeginTransactionAsync();
+        // The record needs the account, and a deletion locks the account before its sessions. In another
+        // order, the two would wait for each other. If the account is gone, so is the session.
+        await database.Database.ExecuteSqlAsync(
+            $"""SELECT 1 FROM "Accounts" WHERE "Id" = {SessionHandler.AccountOf(http.User)} FOR KEY SHARE""");
         // Null if another request has ended the session since this one found it, such as after two
         // clicks. That one has the record, and this player is logged out too.
         if (await SessionStore.EndAsync(database, cookie.Read(http.Request)) is { } accountId)
