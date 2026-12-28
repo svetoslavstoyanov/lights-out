@@ -475,8 +475,11 @@ public sealed class AccountDeletionTests : IClassFixture<TestDatabase>, IAsyncDi
     public async Task ADeletionWaitsForACleanupThatDeletesItsRecords()
     {
         const int Gate = 7;
+        // PostgreSQL may lock and delete the records one by one, so the first one must be this player's
+        // and not one that another test left.
+        await CleanUpAsync();
         var player = await SaveAsync();
-        // Holds the cleanup after it has locked the records.
+        // Holds the cleanup at the first record, which it has locked.
         await ChangeAsync(data => data.Database.ExecuteSqlRawAsync($"""
             CREATE FUNCTION wait() RETURNS trigger LANGUAGE plpgsql AS
                 $$ BEGIN PERFORM pg_advisory_xact_lock_shared({Gate}); RETURN OLD; END $$;
@@ -497,7 +500,8 @@ public sealed class AccountDeletionTests : IClassFixture<TestDatabase>, IAsyncDi
             await cleanup;
             Assert.Equal("done", await deletion);
             Assert.Equal(Deleted, await StateAsync(player.Account));
-            Assert.Equal(0, await OldRecordsAsync());
+            // The deletion may have changed the second record first, and then the next run deletes it.
+            Assert.InRange(await OldRecordsAsync(), 0, 1);
         }
         finally
         {
