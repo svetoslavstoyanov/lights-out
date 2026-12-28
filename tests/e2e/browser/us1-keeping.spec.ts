@@ -18,7 +18,7 @@ import {
   text,
 } from "../support/accounts.ts";
 import { openWithoutScriptsYet } from "../support/checks.ts";
-import { expect, test } from "../support/connection.ts";
+import { connectionHeaders, expect, test } from "../support/connection.ts";
 import { newEmail, waitForEmails } from "../support/mail.ts";
 import { shown } from "../support/status.ts";
 
@@ -215,4 +215,31 @@ test("FR-010 after 10 requests for a new link from one connection, the page says
   await expect(main(page).getByText(waitMessage)).toBeVisible();
   await expect(emailField(page)).toHaveValue(email);
   await expect(shown(page, text.newLinkSent)).toHaveCount(0);
+});
+
+test("FR-010 after 30 password attempts from one connection, confirming says when to try again", async ({
+  page,
+  baseURL,
+}) => {
+  const details = newDetails();
+  const confirmLink = await signUpForLink(page, details);
+  // Entering the password to confirm counts as a login attempt, so logins use up the same limit.
+  // Each with another address, so that no address is locked.
+  for (let sent = 0; sent < 30; sent++) {
+    const form = { email: newEmail(), password: `not-the-password-${sent}` };
+    expect(await post(page, baseURL!, "/log-in", form), `attempt ${sent + 1}`).toBe(401);
+  }
+
+  await open(page, confirmLink, text.confirmTitle);
+  await confirmWith(page, details.password);
+
+  await expect(main(page).getByText(waitMessage)).toBeVisible();
+  await expect(page).toHaveTitle(errorTitle(text.confirmTitle));
+  await expect(passwordField(page)).toHaveValue("");
+
+  // The refusal did not use up the link: from another connection it confirms the account.
+  await page.setExtraHTTPHeaders(connectionHeaders());
+  await open(page, confirmLink, text.confirmTitle);
+  await confirmWith(page, details.password);
+  await expect(shown(page, text.confirmed)).toBeVisible();
 });
