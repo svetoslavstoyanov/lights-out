@@ -9,8 +9,12 @@ namespace LightsOut.Api.AcceptanceTests.Support;
 /// <summary>The current versions of the terms and privacy policy, as the API expects them.</summary>
 public static class Terms
 {
-    // The example of data-model.md. T023 and T027 decide the real value.
+    // The example of data-model.md of 002. The terms of use have not changed since.
     public const string Version = "2026-12-25";
+
+    // Specs/003 gives the privacy policy a new version, a date that is chosen when its text is
+    // written (contracts/web.md). That 002's version is refused is a test of its own, in SignUpTests.
+    public const string PrivacyVersion = LightsOut.Api.Accounts.LegalVersions.Privacy;
 }
 
 /// <summary>What one visitor types into the sign-up form.</summary>
@@ -45,7 +49,7 @@ public static class AccountRequests
                 language = "en",
                 isAtLeast16 = true,
                 termsVersion = Terms.Version,
-                privacyVersion = Terms.Version,
+                privacyVersion = Terms.PrivacyVersion,
             });
 
     public static Task<HttpResponseMessage> RequestConfirmationEmailAsync(this HttpClient client, string email) =>

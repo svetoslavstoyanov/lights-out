@@ -100,7 +100,7 @@ public class SignUpTests(TestServices services)
         Assert.Equal("en", account.FieldText("Language"));
         Assert.False(account.GetProperty("EmailConfirmed").GetBoolean());
         Assert.Equal(Terms.Version, account.FieldText("TermsVersion"));
-        Assert.Equal(Terms.Version, account.FieldText("PrivacyVersion"));
+        Assert.Equal(Terms.PrivacyVersion, account.FieldText("PrivacyVersion"));
         Assert.InRange(account.FieldTime("TermsAcceptedAt"), before, after);
         Assert.InRange(account.FieldTime("SignedUpAt"), before, after);
     }
@@ -1242,6 +1242,11 @@ public class SignUpFieldTests(SignUpHost shared) : IClassFixture<SignUpHost>
             value switch { bool yes => yes, string text => text, _ => null },
             code);
 
+    // specs/003-profile-account-deletion, FR-012: the changed privacy policy gets a new version.
+    [Fact(DisplayName = "FR012 the version of the privacy policy of 002 is outdated now")]
+    public Task FR012TheOldPrivacyVersionIsOutdated() =>
+        AssertFieldAsync("privacyVersion", "2026-12-25", "outdated");
+
     [Theory(DisplayName = "US1AS5 a field that is left out is required")]
     [InlineData("email")]
     [InlineData("password")]
@@ -1297,7 +1302,7 @@ internal static class SignUpCalls
         ["language"] = "en",
         ["isAtLeast16"] = true,
         ["termsVersion"] = Terms.Version,
-        ["privacyVersion"] = Terms.Version,
+        ["privacyVersion"] = Terms.PrivacyVersion,
     };
 
     public static async Task<HttpResponseMessage> PostSignUpAsync(this HttpClient client, JsonObject request)

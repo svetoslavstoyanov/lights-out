@@ -50,6 +50,9 @@ const pages: [path: string, status: number][] = [
   ["/log-in?done=reset", 200],
   ["/terms", 200],
   ["/privacy", 200],
+  // Without a session, this ends on the login page. The deletion page itself is below.
+  ["/account/delete", 200],
+  ["/account-deleted", 200],
 ];
 
 // ---------------------------------------------------------------------------------------------
@@ -299,6 +302,66 @@ test.describe("without JavaScript, the redirects of logging in and out", () => {
     ]);
     expect(loggedOut.status()).toBe(303);
     await expectProtectionHeaders(loggedOut, redirectPolicy);
+  });
+});
+
+// ---------------------------------------------------------------------------------------------
+// The deletion of an account (specs/003-profile-account-deletion, FR-013)
+
+/** A new player who is logged in and has the deletion page open, and its answer. */
+async function openDeletion(page: Page, browser: Browser) {
+  const account = await createAccount(browser);
+  await open(page, "/log-in", text.logInTitle);
+  await logInFrom(page, account.email, account.password);
+  await expect(heading(page)).toHaveText("Your account");
+  const response = await open(page, "/account/delete", "Delete your account");
+  return { account, response };
+}
+
+/** Fills in and sends the deletion form, and returns the answer to it. */
+async function deleteFrom(page: Page, password: string): Promise<Response> {
+  await passwordField(page).fill(password);
+  const [response] = await Promise.all([
+    page.waitForResponse((one) => one.request().method() === "POST"),
+    button(page, "Delete my account").click(),
+  ]);
+  return response;
+}
+
+test("FR-013 the deletion page of a logged-in player is protected and blocks nothing", async ({
+  page,
+  browser,
+}) => {
+  await openDeletion(page, browser);
+  const blocked = await watchBlockedContent(page);
+
+  const response = await open(page, "/account/delete", "Delete your account");
+  await expectProtectionHeaders(response);
+  await settle(page);
+  expect(blocked).toEqual([]);
+});
+
+test("FR-013 deleting an account with JavaScript blocks nothing", async ({ page, browser }) => {
+  const blocked = await watchBlockedContent(page);
+  const { account, response } = await openDeletion(page, browser);
+  await expectPolicy(response);
+  await button(page, text.showPassword).click();
+  await deleteFrom(page, account.password);
+  await expect(heading(page)).toHaveText("Your account was deleted");
+  await settle(page);
+  expect(blocked).toEqual([]);
+});
+
+test.describe("without JavaScript, the redirect after a deletion", () => {
+  test.use({ javaScriptEnabled: false });
+
+  test("FR-013 has every protection header", async ({ page, browser }) => {
+    const { account } = await openDeletion(page, browser);
+    const response = await deleteFrom(page, account.password);
+
+    expect(response.status(), "a redirect after the form").toBe(303);
+    await expectProtectionHeaders(response, redirectPolicy);
+    await expect(heading(page)).toHaveText("Your account was deleted");
   });
 });
 
