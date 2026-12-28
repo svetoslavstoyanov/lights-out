@@ -20,9 +20,10 @@
     /**
      * `text` is always underlined. `inline` is the same for a link inside a sentence, which wraps
      * with the words around it. `quiet` has the colour around it and is underlined only on hover,
-     * for the product name. `main` and `second` look like the buttons.
+     * for the product name. `main` and `second` look like the buttons. A link deletes nothing, so it
+     * does not have that look.
      */
-    look?: keyof typeof looks | keyof typeof buttonLooks;
+    look?: keyof typeof looks | Exclude<keyof typeof buttonLooks, "destructive">;
     /** For a link in a form, so that what was typed is not lost. Say it in the text around it. */
     newTab?: boolean;
   }
