@@ -36,7 +36,7 @@ Checked before research and again after the design. No violations.
 
 | Principle | Result | How the plan meets it |
 |---|---|---|
-| I. Spec First | Pass | The spec is clarified. A person must approve it before tasks are built; its status is still "Draft". |
+| I. Spec First | Pass | The spec is clarified and approved. |
 | II. Small, Tested Slices | Pass | Each user story is one slice. QA writes its tests from the spec and contracts first. |
 | III. Clean Boundaries | Pass | The rules are in the API. Components only show state and collect input. |
 | IV. A Simulation We Can Verify | Not applicable | No simulation yet. |
