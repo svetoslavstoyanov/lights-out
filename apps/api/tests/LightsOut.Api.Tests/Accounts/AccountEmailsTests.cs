@@ -69,8 +69,8 @@ public sealed class AccountEmailsTests : IClassFixture<TestDatabase>, IAsyncDisp
             displayName = name,
             language = "en",
             isAtLeast16 = true,
-            termsVersion = "2026-12-25",
-            privacyVersion = "2026-12-25",
+            termsVersion = LegalVersions.Terms,
+            privacyVersion = LegalVersions.Privacy,
         });
         return name;
     }

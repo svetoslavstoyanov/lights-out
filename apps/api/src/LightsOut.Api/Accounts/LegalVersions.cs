@@ -7,5 +7,5 @@ namespace LightsOut.Api.Accounts;
 public static class LegalVersions
 {
     public const string Terms = "2026-12-25";
-    public const string Privacy = "2026-12-25";
+    public const string Privacy = "2026-12-28";
 }

@@ -54,8 +54,8 @@ public sealed class SignUpTests : IClassFixture<TestDatabase>, IAsyncDisposable
         ["displayName"] = name,
         ["language"] = "en",
         ["isAtLeast16"] = true,
-        ["termsVersion"] = "2026-12-25",
-        ["privacyVersion"] = "2026-12-25",
+        ["termsVersion"] = LegalVersions.Terms,
+        ["privacyVersion"] = LegalVersions.Privacy,
     };
 
     /// <summary>Sends a sign-up. The result is "accepted", or the wrong fields as JSON, or the code of the error.</summary>
