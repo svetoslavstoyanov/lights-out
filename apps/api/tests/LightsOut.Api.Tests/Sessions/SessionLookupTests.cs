@@ -231,6 +231,63 @@ public sealed class SessionLookupTests : IClassFixture<TestDatabase>, IAsyncDisp
         return await SessionStore.EndAsync(data, key);
     }
 
+    // Replacing
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ReplacingAllSessionsLeavesANewOneWithTheSameChoice(bool stayLoggedIn)
+    {
+        var (key, account) = await StartAsync(stayLoggedIn);
+        var otherKey = await AddAsync(account, !stayLoggedIn);
+        var (strangersKey, stranger) = await StartAsync();
+        _clock.Advance(TimeSpan.FromHours(1));
+
+        var (newKey, stays) = (await ReplaceAllAsync(account, key))!.Value;
+
+        Assert.Equal(stayLoggedIn, stays);
+        Assert.Equal("not_logged_in", await GetPrivateAsync(key));
+        Assert.Equal("not_logged_in", await GetPrivateAsync(otherKey));
+        Assert.Equal(account.ToString(), await GetPrivateAsync(newKey));
+        Assert.Equal(stranger.ToString(), await GetPrivateAsync(strangersKey));
+        var session = (await ReadAsync(account))!;
+        Assert.Equal(
+            (stayLoggedIn, _clock.GetUtcNow(), _clock.GetUtcNow()),
+            (session.StayLoggedIn, session.StartedAt, session.LastActivityAt));
+    }
+
+    [Fact]
+    public async Task WithoutItsOwnSessionAnAccountKeepsTheOthers()
+    {
+        var (key, account) = await StartAsync();
+        var (strangersKey, stranger) = await StartAsync();
+
+        Assert.Null(await ReplaceAllAsync(account, null));
+        Assert.Null(await ReplaceAllAsync(account, new string('A', 43)));
+        Assert.Null(await ReplaceAllAsync(account, strangersKey));
+
+        Assert.Equal(account.ToString(), await GetPrivateAsync(key));
+        Assert.Equal(stranger.ToString(), await GetPrivateAsync(strangersKey));
+    }
+
+    private async Task<string> AddAsync(Guid account, bool stayLoggedIn)
+    {
+        await using var data = _database.Open();
+        var key = new SessionStore(_clock).Add(data, account, stayLoggedIn);
+        await data.SaveChangesAsync(Cancel);
+        return key;
+    }
+
+    private async Task<(string Key, bool StayLoggedIn)?> ReplaceAllAsync(Guid account, string? key)
+    {
+        await using var data = _database.Open();
+        await using var transaction = await data.Database.BeginTransactionAsync(Cancel);
+        var session = await new SessionStore(_clock).ReplaceAllAsync(data, account, key);
+        await data.SaveChangesAsync(Cancel);
+        await transaction.CommitAsync(Cancel);
+        return session;
+    }
+
     // At the same moment
 
     [Fact]
