@@ -420,6 +420,7 @@ for (const javaScript of [true, false]) {
         english.form_email,
         account.email,
         english.account_log_out,
+        english.account_delete_link,
       ]);
       const content = await page.content();
       expect(content).not.toContain(other.email);
