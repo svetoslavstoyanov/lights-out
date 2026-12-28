@@ -172,7 +172,7 @@
 
 ## Phase 7: Polish & Cross-Cutting Concerns
 
-- [ ] T050 [QA] Make the full test run with `vp run verify`, go through all of quickstart.md, and check that every scenario, edge case and automatable success criterion of spec.md has a passing test
+- [X] T050 [QA] Make the full test run with `vp run verify`, go through all of quickstart.md, and check that every scenario, edge case and automatable success criterion of spec.md has a passing test
 
 **After the tasks**, as in CLAUDE.md: the `code-reviewer` reviews the feature, with security first and the session code before everything else (SC-006). Five people try to sign up without help (SC-001). A person arranges that.
 
