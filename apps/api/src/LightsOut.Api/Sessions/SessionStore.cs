@@ -105,8 +105,8 @@ public sealed class SessionStore(TimeProvider time)
 
     /// <summary>
     /// Deletes the sessions that ended before this time. It leaves those that someone changes or deletes
-    /// right now for the next run. A password reset deletes several too, and in another order the two
-    /// would wait for each other.
+    /// right now for the next run. A password reset or change deletes several too, and in another order
+    /// the two would wait for each other.
     /// </summary>
     public static Task DeleteEndedAsync(AppDbContext database, DateTimeOffset now, CancellationToken cancel) =>
         database.Database.ExecuteSqlAsync($"""
