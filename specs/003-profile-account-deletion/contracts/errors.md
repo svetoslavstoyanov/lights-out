@@ -13,7 +13,7 @@ The format, codes and rules are those of [001](../../001-project-setup/contracts
 
 | Code | Fields |
 |---|---|
-| `required` | All. A `newPassword` of only spaces too. |
+| `required` | All. A `newPassword` of only spaces too. A current password of only spaces is checked like any other. |
 | `too_short` | `displayName`, `newPassword` |
 | `too_long` | `displayName`, `currentPassword`, `newPassword`, `password` |
 | `invalid_characters` | `displayName`, `newPassword` |

@@ -88,8 +88,8 @@ No tasks. There is no new package, project or folder of the structure. The one n
 
 ### Acceptance tests for User Story 2 (REQUIRED)
 
-- [ ] T020 [QA] [US2] Test `changePassword` in `API acceptance/PasswordChangeTests.cs`: US2-AS1 to AS3; each field code and the order of the checks in `contracts/errors.md`; the login lock and connection limit; a new key with the same "Stay logged in" choice, a copied old cookie and all other sessions ended; an unused reset link; the same password again; the records of FR-010; the notice, also when the email limit is used up (FR-014) and when the mail server fails at first; no session and another player's account (SC-003); and change the test of the notice text in `API acceptance/PasswordResetTests.cs`
-- [ ] T021 [QA] [US2] Test US2-AS1 to AS3 in `tests/e2e/browser/password-change.spec.ts`: with and without JavaScript, two browsers, the lock message, a session that ended while the form was open, a form sent from another website, axe, only the keyboard, 320 px and `en-XA`; add the page to the list in `tests/e2e/browser/protection.spec.ts`
+- [X] T020 [QA] [US2] Test `changePassword` in `API acceptance/PasswordChangeTests.cs`: US2-AS1 to AS3; each field code and the order of the checks in `contracts/errors.md`; the login lock and connection limit; a new key with the same "Stay logged in" choice, a copied old cookie and all other sessions ended; an unused reset link; the same password again; the records of FR-010; the notice, also when the email limit is used up (FR-014) and when the mail server fails at first; no session and another player's account (SC-003); and change the test of the notice text in `API acceptance/PasswordResetTests.cs`
+- [ ] T021 [QA] [US2] Test US2-AS1 to AS3 in `tests/e2e/browser/password-change.spec.ts`: with and without JavaScript, two browsers, the lock message, a session that ended while the form was open, a form sent from another website, axe, only the keyboard, 320 px and `en-XA`; the sentences of the privacy policy about sessions, records and limits (FR-012); add the page to the list in `tests/e2e/browser/protection.spec.ts`
 
 ### Build for User Story 2
 
