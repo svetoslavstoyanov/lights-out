@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Net;
+using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -34,6 +35,36 @@ public class SignUpTests(TestServices services)
         New,
         Unconfirmed,
         Confirmed,
+    }
+
+    // US1-AS5
+
+    // U+FFFE and U+FFFF are not characters. Text with U+FFFE cannot be stored, but that is the
+    // visitor's mistake and not a failure of the service.
+    [Theory(DisplayName = "US1-AS5 an email address with a code point that is not a character is answered, not an internal error")]
+    [InlineData("/api/v1/accounts")]
+    [InlineData("/api/v1/confirmation-emails")]
+    [InlineData("/api/v1/password-reset-emails")]
+    [InlineData("/api/v1/sessions")]
+    public async Task US1AS5AnAddressWithANoncharacterIsNoInternalError(string path)
+    {
+        await using var host = await services.StartHostAsync();
+        using var client = host.Connect();
+        var details = SignUpDetails.New($"a\uFFFE{TestData.NewEmail()}");
+
+        using var response = path switch
+        {
+            "/api/v1/accounts" => await client.SignUpAsync(details),
+            "/api/v1/confirmation-emails" => await client.RequestConfirmationEmailAsync(details.Email),
+            "/api/v1/password-reset-emails" => await client.RequestPasswordResetEmailAsync(details.Email),
+            _ => await client.PostAsJsonAsync(
+                new Uri(path, UriKind.Relative),
+                new { email = details.Email, password = details.Password, stayLoggedIn = false },
+                Cancel),
+        };
+
+        var body = await response.Content.ReadAsStringAsync(Cancel);
+        Assert.True((int)response.StatusCode < 500, $"{path} answered {(int)response.StatusCode}: {body}");
     }
 
     // US1-AS1
