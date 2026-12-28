@@ -164,7 +164,7 @@
 
 ### Check User Story 3
 
-- [ ] T049 [QA] [US3] Run all tests except the slow `verify:tooling`, list requirements of spec.md that are not met, not tested or unclear, and check step 10 of quickstart.md in the browser against the Penpot design; turn each bug into a failing test in `tests/e2e/browser/` or `API acceptance/`
+- [X] T049 [QA] [US3] Run all tests except the slow `verify:tooling`, list requirements of spec.md that are not met, not tested or unclear, and check step 10 of quickstart.md in the browser against the Penpot design; turn each bug into a failing test in `tests/e2e/browser/` or `API acceptance/`
 
 **Checkpoint**: All three stories work
 
