@@ -282,7 +282,7 @@ The API adds `email_footer`, as to every email. The text has no link and no disp
 | Headers and no blocked content on new pages | The tests of 002 get the new addresses |
 | Five people (SC-001) and the security review (SC-005) | People and the code reviewer, before merge |
 
-These tests of 002 change on purpose: the text of the password notice and the version of the privacy policy.
+These tests of 002 change on purpose: the text of the password notice, the version of the privacy policy, and the list of everything that `/account` shows, which gets the new links.
 
 ### Order of the stories
 
