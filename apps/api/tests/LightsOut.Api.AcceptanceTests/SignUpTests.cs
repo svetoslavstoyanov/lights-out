@@ -362,9 +362,11 @@ public class SignUpTests(TestServices services)
             await host.SignUpAndWaitForEmailAsync(holder);
         }
 
+        // Lower case, because every name starts with a capital. The rest can be digits only, which
+        // upper case would leave as they are.
         var late = SignUpDetails.New() with
         {
-            DisplayName = otherCase ? holder.DisplayName.ToUpperInvariant() : holder.DisplayName,
+            DisplayName = otherCase ? holder.DisplayName.ToLowerInvariant() : holder.DisplayName,
         };
         if (otherCase)
         {
