@@ -1,9 +1,7 @@
 using System.Diagnostics;
 using System.Net;
-using LightsOut.Api.Accounts;
 using LightsOut.Api.Email;
 using LightsOut.Api.Settings;
-using LightsOut.Api.Tests.Data;
 using LightsOut.Api.Tests.Security;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -54,7 +52,8 @@ public sealed class EmailServiceTests : IAsyncDisposable
         sender.SendAsync(
             job,
             ExampleEmail.Kind,
-            TestDatabase.NewAccount("Hidden-Name", AddressOf(name)),
+            AddressOf(name),
+            "en",
             new Dictionary<string, string> { ["displayName"] = "Hidden-Name", ["link"] = "http://web.test/?token=hidden-token" },
             cancel);
 

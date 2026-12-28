@@ -57,7 +57,8 @@ public sealed class AccountEmails(
             await sender.SendAsync(
                 job,
                 EmailKind.AccountExists,
-                account,
+                account.Email!,
+                account.Language,
                 new Dictionary<string, string> { ["logInLink"] = LinkTo("/log-in"), ["resetLink"] = LinkTo("/forgot-password") },
                 cancel);
         }
@@ -123,7 +124,8 @@ public sealed class AccountEmails(
             await sender.SendAsync(
                 job,
                 EmailKind.FinishSignUp,
-                account,
+                account.Email!,
+                account.Language,
                 new Dictionary<string, string> { ["signUpLink"] = LinkTo("/sign-up") },
                 cancel);
             return;
@@ -147,7 +149,8 @@ public sealed class AccountEmails(
             await sender.SendAsync(
                 job,
                 EmailKind.PasswordChanged,
-                account,
+                account.Email!,
+                account.Language,
                 new Dictionary<string, string> { ["resetLink"] = LinkTo("/forgot-password") },
                 cancel);
         }
@@ -168,7 +171,7 @@ public sealed class AccountEmails(
     {
         try
         {
-            await sender.SendAsync(job, kind, account, values, cancel);
+            await sender.SendAsync(job, kind, account.Email!, account.Language, values, cancel);
         }
         catch
         {
