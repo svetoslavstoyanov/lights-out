@@ -29,7 +29,7 @@ No tasks. There is no new package, project or folder of the structure. The one n
 
 **Purpose**: Test support that every story needs. The shared product code comes with US1, as plan.md says under "Order of the stories".
 
-- [ ] T001 [QA] Add shared test support with one passing example each: a confirmed player who is logged in, also in two sessions and with "Stay logged in", in `API acceptance/Support/AccountRequests.cs`, and the same for the browser in `tests/e2e/support/accounts.ts`
+- [X] T001 [QA] Add shared test support with one passing example each: a confirmed player who is logged in, also in two sessions and with "Stay logged in", in `API acceptance/Support/AccountRequests.cs`, and the same for the browser in `tests/e2e/support/accounts.ts`
 
 **Checkpoint**: A test can start with a logged-in player
 
