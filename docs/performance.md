@@ -56,6 +56,15 @@ It counts a first visit: scripts, styles, images and the fonts for basic Latin l
 
 **3. Pull request checks.** On GitHub, open the "checks" run of the pull request and read its total duration. Nothing fails at 10 minutes. The time limits of the jobs in `.github/workflows/checks.yml` are longer, and only stop a job that hangs.
 
+The limit has not been met since feature 002:
+
+| Date | Pull request | Total | Slowest jobs |
+|---|---|---|---|
+| 2026-12-28 | 002, last run | 19 minutes | `tooling (2)` 19, `tooling (3)` 16, `browser` 10 |
+| 2026-12-28 | 003, after its first user story | More than 20 minutes | `tooling (2)` 20, `tooling (3)` 17 (stopped by its limit), `browser` 13 |
+
+It was decided on 2026-12-28 to raise only the time limits of the jobs in 003, and to make the checks faster afterwards as separate work. Two things take most of the time: the browser tests run in one job with two at a time, and `tooling` runs all checks once more in a fresh clone.
+
 **4. First download before driving.** Feature 006 decides how to measure it.
 
 **5. Frame time.** 16.7 ms for each frame is 60 frames per second. The computers that run the pull request checks have no comparable graphics card, so this is measured on the reference laptop.
