@@ -9,7 +9,7 @@ namespace LightsOut.Api.Accounts;
 
 /// <summary>
 /// The jobs of the emails about accounts. A request only adds one. Each try of a job looks up the
-/// account again, because it may have changed since.
+/// account again, because it may have changed since. Only the final email has no account any more.
 /// </summary>
 public sealed class AccountEmails(
     EmailJobs queue,
@@ -48,6 +48,17 @@ public sealed class AccountEmails(
     /// <param name="visitor">Who set the new password.</param>
     public void AddPasswordChanged(Guid accountId, IPAddress visitor) =>
         queue.Add(new EmailJob(EmailKind.PasswordChanged, visitor, (job, cancel) => SendPasswordChangedAsync(job, accountId, cancel)));
+
+    /// <summary>
+    /// The final email, once the deletion is saved. It has no limit either. Until its last try, the job
+    /// keeps the address and the language in memory, and nothing else of the account.
+    /// </summary>
+    /// <param name="email">The address as the player wrote it, not the normalised one.</param>
+    /// <param name="language">The language of the account.</param>
+    public void AddAccountDeleted(string email, string language) =>
+        // Only a limit needs the visitor, so the job does not keep the IP address.
+        queue.Add(new EmailJob(EmailKind.AccountDeleted, IPAddress.None, (job, cancel) =>
+            sender.SendAsync(job, EmailKind.AccountDeleted, email, language, new Dictionary<string, string>(), cancel)));
 
     private async Task SendAccountExistsAsync(EmailJob job, string email, CancellationToken cancel)
     {
