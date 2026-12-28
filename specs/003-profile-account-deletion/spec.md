@@ -22,6 +22,8 @@
 - Q: What happens to emails of the account that already wait to be sent at deletion? → A: They may keep the address in memory until they are done, usually within a minute.
 - Q: What happens at deletion to a display name held because someone signed up again with the account's email address? → A: It is released at once.
 - Q: If wrong passwords during a password change or deletion start the lock, what happens to the session? → A: The player stays logged in, sees that there were too many attempts, and can wait 15 minutes or reset the password.
+- Q: What happens if a password reset finishes just before a deletion that was sent with the old password? → A: The deletion is refused as a wrong password. The reset may mean that the owner is taking the account back.
+- Q: May a login attempt during or just after a deletion leave its count for the address? → A: Yes. It is kept as for any address without an account, as a hash, until the hourly cleanup removes it, within about 75 minutes.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -80,7 +82,7 @@ A logged-in player changes the name the game shows for them.
 - A player changes only the upper and lower case of their own name: it is accepted.
 - The session ends while a form is open: nothing changes, and the player is asked to log in.
 - The account is deleted in one tab: the next private action in another tab, including a second confirmation of the deletion, asks for a login.
-- A login, logout, password reset or account change happens at the same moment as the deletion: the deletion still completes, and nothing of the account stays behind.
+- A login, logout, password reset or account change happens at the same moment as the deletion: the deletion still completes, and nothing of the account stays behind. There are two exceptions. If a password reset or change finishes first, the old password is wrong and the deletion is refused. A login attempt at this moment is counted as for an address without an account.
 - The deletion fails part way: nothing is deleted, and the player is told to try again.
 - A new password is the same as the current one: it is accepted.
 - The password changes while a reset link is unused: the link stops working.
@@ -106,7 +108,7 @@ A logged-in player changes the name the game shows for them.
 
 - **FR-006**: Before deletion, the player MUST see what will be removed and that it cannot be undone.
 - **FR-007**: Deletion MUST remove the account and its personal data at once, end all sessions, make all its email links stop working and send a final email, which names the support address in case the player did not ask for the deletion. Personal data means the email address, display name, password hash, language, accepted terms, sessions, email links, waiting emails, failed logins and held names. The only exceptions are in FR-008, in FR-009 and for waiting emails: an email that already waits to be sent MAY keep the address in memory until it is done, usually within a minute. A deletion MUST either complete fully or change nothing. The data MUST be gone from backups within 30 days. For 30 days, the system MUST keep the deleted account's ID and deletion time apart from the database backups. After a restore from a backup, the accounts on this list MUST be deleted again before players can use the game.
-- **FR-008**: The email address and display name of a deleted account MUST be free for a new sign-up. Deletion MUST clear the failed logins counted for the address. The limits of 002 (FR-010) on emails to one address are the one exception: they stay until they expire, so that repeated sign-up and deletion cannot send unlimited emails. A display name held through the address under 002 (FR-011) MUST be released at once.
+- **FR-008**: The email address and display name of a deleted account MUST be free for a new sign-up. Deletion MUST clear the failed logins counted for the address. Later login attempts are counted as for any address without an account. The limits of 002 (FR-010) on emails to one address are the one exception: they stay until they expire, so that repeated sign-up and deletion cannot send unlimited emails. A display name held through the address under 002 (FR-011) MUST be released at once.
 - **FR-009**: Security records of a deleted account MUST be kept until their 90 days end, and MUST then be deleted. After the deletion, nothing but the IP address may link them to a person.
 
 **Records, limits and texts**
