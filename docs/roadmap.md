@@ -12,50 +12,50 @@ Each row is one Spec Kit feature with its own spec, plan, tasks and pull request
 |---|---|---|---|
 | 001 | Project setup | Start, test and check the whole project from an empty repository | - |
 | 002 | Accounts | Sign up, log in and reset a password by email; the web app also gets security headers | 001 |
-| 017 | Profile and account deletion | Change display name, language and password, and delete the account | 002 |
-| 003 | Admin | Create the first admin, give and remove the ADMIN role, and manage users | 002 |
-| 004 | Game data | Browse teams, drivers, the 2026 calendar and circuits; admins can edit them | 003 |
-| 005 | Start a season | Choose a driver, join that driver's team and see its budget | 002, 004 |
-| 006 | Drivable car | Drive the chosen team's car on flat ground, with every value recorded | 005 |
-| 007 | Test circuit | Drive timed laps with sector times on a short made-up track | 006 |
-| 008 | Monza | Drive timed laps on the real circuit | 007 |
-| 009 | Telemetry and lap analysis | Keep every lap, review its data and compare laps | 007 |
-| 010 | Tyres, fuel and damage | Manage wear, weight and repairs while driving | 007 |
-| 011 | Car setup | Change the car, then compare results before and after the change | 009, 010 |
-| 012 | Bots | Race against a full grid with different skill levels | 008, 010 |
-| 013 | Race weekend | Drive optional practice, qualifying and the race, with pit stops and penalties | 011, 012 |
-| 014 | Race analysis | Review stints, pit stops, positions and pace after a race | 009, 013 |
-| 015 | Season results | Earn points, follow the standings and get next season's budget | 005, 013 |
-| 016 | Multiplayer | Share a race weekend with other players | 013 |
+| 003 | Profile and account deletion | Change display name and password, and delete the account | 002 |
+| 004 | Admin | Create the first admin, give and remove the ADMIN role, and manage users | 002 |
+| 005 | Game data | Browse teams, drivers, the 2026 calendar and circuits; admins can edit them | 004 |
+| 006 | Start a season | Choose a driver, join that driver's team and see its budget | 002, 005 |
+| 007 | Drivable car | Drive the chosen team's car on flat ground, with every value recorded | 006 |
+| 008 | Test circuit | Drive timed laps with sector times on a short made-up track | 007 |
+| 009 | Monza | Drive timed laps on the real circuit | 008 |
+| 010 | Telemetry and lap analysis | Keep every lap, review its data and compare laps | 008 |
+| 011 | Tyres, fuel and damage | Manage wear, weight and repairs while driving | 008 |
+| 012 | Car setup | Change the car, then compare results before and after the change | 010, 011 |
+| 013 | Bots | Race against a full grid with different skill levels | 009, 011 |
+| 014 | Race weekend | Drive optional practice, qualifying and the race, with pit stops and penalties | 012, 013 |
+| 015 | Race analysis | Review stints, pit stops, positions and pace after a race | 010, 014 |
+| 016 | Season results | Earn points, follow the standings and get next season's budget | 006, 014 |
+| 017 | Multiplayer | Share a race weekend with other players | 014 |
 
-017 is built straight after 002. It was split from it later, so the other features keep their numbers. The first drafts of its stories and of the roles in 003 are in `specs/002-accounts/spec.md` at commit `92942a2`.
+The first drafts of the stories for 003 and of the roles in 004 are in `specs/002-accounts/spec.md` at commit `92942a2`.
 
-**Milestone after 017:** the first deployment, so that the project is online early and every later feature is published as it is finished. It gets its own short spec.
+**Milestone after 003:** the first deployment, so that the project is online early and every later feature is published as it is finished. It gets its own short spec.
 
 ```mermaid
 flowchart LR
   F001[001 Project setup] --> F002[002 Accounts]
-  F002 --> F017[017 Profile and account deletion]
-  F002 --> F003[003 Admin]
-  F003 --> F004[004 Game data]
-  F002 --> F005[005 Start a season]
-  F004 --> F005
-  F005 --> F006[006 Drivable car]
-  F006 --> F007[007 Test circuit]
-  F007 --> F008[008 Monza]
-  F007 --> F009[009 Telemetry and lap analysis]
-  F007 --> F010[010 Tyres, fuel, damage]
-  F009 --> F011[011 Car setup]
-  F010 --> F011
-  F008 --> F012[012 Bots]
-  F010 --> F012
-  F011 --> F013[013 Race weekend]
-  F012 --> F013
-  F009 --> F014[014 Race analysis]
+  F002 --> F003[003 Profile and account deletion]
+  F002 --> F004[004 Admin]
+  F004 --> F005[005 Game data]
+  F002 --> F006[006 Start a season]
+  F005 --> F006
+  F006 --> F007[007 Drivable car]
+  F007 --> F008[008 Test circuit]
+  F008 --> F009[009 Monza]
+  F008 --> F010[010 Telemetry and lap analysis]
+  F008 --> F011[011 Tyres, fuel, damage]
+  F010 --> F012[012 Car setup]
+  F011 --> F012
+  F009 --> F013[013 Bots]
+  F011 --> F013
+  F012 --> F014[014 Race weekend]
   F013 --> F014
-  F005 --> F015[015 Season results]
-  F013 --> F015
-  F013 --> F016[016 Multiplayer]
+  F010 --> F015[015 Race analysis]
+  F014 --> F015
+  F006 --> F016[016 Season results]
+  F014 --> F016
+  F014 --> F017[017 Multiplayer]
 ```
 
 ## Telemetry
@@ -71,15 +71,15 @@ flowchart LR
   E --> B
 ```
 
-Recording starts with feature 006. Each later feature adds its own values:
+Recording starts with feature 007. Each later feature adds its own values:
 
 | Feature | Values added |
 |---|---|
-| 006 | Speed, throttle, brake, steering, gear, engine speed, position, forces, wheel speed and slip, suspension travel, wheel load, assists |
-| 007 | Lap, sector, distance around the lap, track limits, surface under each wheel |
-| 010 | Tyre type, temperature, pressure and wear for each wheel, brake temperature, fuel, energy use, damage by part |
-| 011 | The exact setup used |
-| 013 | Race position, gaps, pit stops, flags, penalties, weather and track temperature |
+| 007 | Speed, throttle, brake, steering, gear, engine speed, position, forces, wheel speed and slip, suspension travel, wheel load, assists |
+| 008 | Lap, sector, distance around the lap, track limits, surface under each wheel |
+| 011 | Tyre type, temperature, pressure and wear for each wheel, brake temperature, fuel, energy use, damage by part |
+| 012 | The exact setup used |
+| 014 | Race position, gaps, pit stops, flags, penalties, weather and track temperature |
 
 Rules for stored data:
 
@@ -91,11 +91,11 @@ Rules for stored data:
 
 ## Assumptions to confirm
 
-Before 009:
+Before 010:
 
 - All detailed data is kept for the current season. From older seasons, the game keeps every summary but detailed data only for best laps and races.
 
-Before 015:
+Before 016:
 
 - The calendar holds all 22 rounds of 2026. Monza is playable, and the others are shown as not yet available.
 - The championship counts only playable rounds, so the first season has one race. An admin can add more Monza rounds.
@@ -109,5 +109,6 @@ Before 015:
 - A short demo drive without an account
 - More tracks, one spec for each
 - More seasons and languages
+- A language choice in the profile, together with the second language
 - Steering wheels and changing weather
 - iOS and Android apps

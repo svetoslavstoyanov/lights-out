@@ -199,10 +199,10 @@ stateDiagram-v2
 ## Assumptions
 
 - Google login was in the original description. It was dropped for now on 2026-12-25 and moved to "Later" in the roadmap.
-- Roles moved to 003 (Admin), and profile changes and account deletion to 017, on 2026-12-25, to keep this feature small.
+- Roles moved to 004 (Admin), and profile changes and account deletion to 003, on 2026-12-25, to keep this feature small.
 - The age limit of 16, the password length, the lock times and the session length were confirmed on 2026-12-25.
 - Asking players to accept a new version of the terms or privacy policy is left for a later feature.
-- Sign-up is not opened to the public before 017 adds account deletion.
+- Sign-up is not opened to the public before 003 adds account deletion.
 - Driving will need an account and a chosen driver. Visitors can read public pages without one.
 - The web app is the only client for now. Login for mobile apps is added later.
 - The privacy policy and terms start as drafts and need a legal check before public launch.
@@ -212,6 +212,6 @@ stateDiagram-v2
 - Google, Facebook and other social logins
 - Two-step login and passkeys
 - Changing the display name, language, password or email address of an account, except through a password reset
-- Deleting a confirmed account (017)
-- The ADMIN role, the user list and the rest of the admin area (003)
+- Deleting a confirmed account (003)
+- The ADMIN role, the user list and the rest of the admin area (004)
 - Profile pictures and public profile pages

@@ -141,7 +141,7 @@ specs/001-project-setup/
     └── decisions/               # 0001 per-checkout settings, 0002 TypeScript 6; 0003 merge rules
 ```
 
-**Structure Decision**: This is the constitution's structure without `packages/sim` and `packages/engine`, which feature 006 adds (FR-002). API code is grouped by feature in one project. More .NET projects would add layers with nothing to separate yet.
+**Structure Decision**: This is the constitution's structure without `packages/sim` and `packages/engine`, which feature 007 adds (FR-002). API code is grouped by feature in one project. More .NET projects would add layers with nothing to separate yet.
 
 ## Design
 
