@@ -101,11 +101,18 @@ it.each([
   ["?next=/account", true],
   ["?next=%2Faccount", true],
   ["?done=confirmed&next=/account", true],
+  ["?next=/account?done=name", true],
+  ["?next=/account/delete", true],
+  ["?next=%2Faccount%2Fdelete", true],
   ["", false],
+  ["?done=confirmed", false],
   ["?next=", false],
   ["?next=/status", false],
   ["?next=//account", false],
-])("knows after %j whether the account page needs the login", (search, needed) => {
+  ["?next=/account-deleted", false],
+  ["?next=/account/../status", false],
+  ["?next=https://example.net/account/delete", false],
+])("knows after %j whether a page of the account needs the login", (search, needed) => {
   expect(open(search).data).toMatchObject({ needed });
 });
 
