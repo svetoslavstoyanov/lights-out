@@ -268,6 +268,103 @@ If you did not ask for this, write to us at {supportEmail}. Someone may know you
 
 The API adds `email_footer`, as to every email. The text has no link and no display name.
 
+#### Pages of user story 2
+
+The parts, tokens and forms are those of "Form parts" in [the plan of 002](../002-accounts/plan.md#form-parts). There is no new part, look or token. The design is on the page **Account** of the Penpot file `lights-out`, in light mode. Only colours differ in dark mode. The boards:
+
+| Boards | Shows |
+|---|---|
+| `change password, light, 1280` and `320` | `/account/password` |
+| `change password, … , light, 320`: empty fields, wrong password, new password refused, locked, over the limit, failed, sending | The form in this state, without the rest of the page |
+| `change password, field error texts, light, 320` | The texts that a field can show |
+| `account with password link, light, 1280` and `320` | `/account` |
+| `account, password changed, light, 1280` and `320` | `/account?done=password` |
+
+**`/account/password`**
+
+One column of at most 448 px: the `h1` with its text below it (the page title part), the form and the link back. There are 24 px between the parts, and 24 px between the parts of the form. The form has the error message when there is one, the sentence about required fields, the two password fields and the main button, which is as wide as its text, and below `sm` as the column.
+
+| Message key | English text | Where |
+|---|---|---|
+| `change_password_title` | Change your password | `h1`, and the `{title}` of `layout_page_title` |
+| `change_password_text` | When you save it, you are logged out on all other devices. You stay logged in here. Reset links that you have not used stop working. | Below the `h1` |
+| `form_all_required` | All fields are required. | Exists. Above the first field |
+| `change_password_current` | Current password | Label of the first field. No hint |
+| `change_password_show_current` | Show current password | Name of the button in the first field |
+| `reset_password_new` | New password | Exists. Label of the second field |
+| `form_password_hint` | Use at least 12 characters. | Exists. Hint of the second field |
+| `change_password_show_new` | Show new password | Name of the button in the second field |
+| `reset_password_submit` | Save new password | Exists. Button |
+| `reset_password_busy` | Saving… | Exists. Busy button, and announced |
+| `delete_account_back` | Back to your account | Exists. Link to `/account`, below the form |
+
+The two show buttons have names of their own, so that they can be told apart in a list of buttons and by voice control. `form_show_password` stays for forms with one password.
+
+| Field | `name` | `autocomplete` |
+|---|---|---|
+| Current password | `currentPassword` | `current-password` |
+| New password | `newPassword` | `new-password` |
+
+Before the two fields, the form has the email address for password managers: `<input type="email" autocomplete="username" hidden readonly>` with the address as its value. It is not seen, read or reached with Tab, and the action does not use it. It is there also after a failed try without JavaScript. If the address cannot be loaded then, the input is left out and the form and its message stay.
+
+| State | What the player sees |
+|---|---|
+| Empty field, also a new password of only spaces | `error_field_required` at the field, `error_validation_failed` above the form |
+| New password too short | `error_field_password_too_short` at the field, the same message above |
+| Either password too long | `error_field_password_too_long` at the field, the same message above |
+| New password with other characters | `error_field_password_invalid_characters` at the field, the same message above |
+| New password too common | `error_field_too_common` at the field, the same message above |
+| Wrong current password | `change_password_wrong_password` at the current password: "This is not your current password. Please check it and try again." `error_validation_failed` above the form. |
+| Locked | `error_login_locked` above the form, with the link `forgot_password_title`, "Reset your password", to `/forgot-password`. The player stays logged in. |
+| Over the limit | `error_too_many_requests_minutes` above the form, or `error_too_many_requests` without a time |
+| Failed | `change_password_failed` above the form: "We could not confirm that your password was changed. Please try again in a moment. If you are then asked to log in, try your new password first." |
+| Sending | As in "Form parts": both fields are `readonly` and the button is busy |
+
+- `change_password_wrong_password` and `change_password_failed` are new. `change_password_failed` is for every failure without a text of its own, also when the web app or the API cannot be reached. It does not promise that nothing changed, because an answer can be lost after the change. The browser then has an old key, so the next try leads to the login page, where the new password works.
+- **After a failed try**: After an answer of a server, both fields are empty, and no password is sent back. When only the browser's own check failed, the typed values stay. With a wrong field, focus moves to the first one, so to the current password when both are wrong, and its errors are read. Otherwise focus stays and the message is announced. The browser title is `layout_page_title_error`, with and without JavaScript. The API checks the fields before the password, so a wrong current password is never shown together with an error of the new one.
+- The browser title is `layout_page_title` with `change_password_title`.
+- **Session ended**: Opening or sending the page leads to `/log-in?next=/account/password`, which shows `log_in_needed`.
+- Tab follows the order on the screen: header, the current password, its show button, the new password, its show button, the save button, the link back, footer. Enter in a field sends the form.
+
+**`/account`**
+
+| Message key | English text | Where |
+|---|---|---|
+| `account_password_link` | Change password | Link to `/account/password`, between the card and "Log out" |
+| `account_password_changed` | Your password was changed. Your other devices are logged out. | Message, kind `success`, above the card, with `?done=password` |
+
+- The content is, from the top: the message when there is one, the card, the links to change something, "Log out", and behind its line "Delete account". There are 24 px between them.
+- The links to change something are one block with the look `text`, one below the other with 12 px between them. US3 puts the link to change the display name in this block, above "Change password", in the order of the card. The block is not preloaded, like the delete link.
+- **Announcement**: When the page is reached without loading a new document, the layout's status element announces the success message, as `/log-in` does. When the page loads, the message is read with the page. Focus is not moved.
+- The page shows one message only: after a failed logout, `account_log_out_failed` takes the place of the success message.
+- The browser title stays `layout_page_title` with `account_title`. Any other value of `done` shows no message here.
+
+**Email**
+
+The notice "Your password was changed" now follows a reset and a change from the account page. Only its text changes. The subject, the key and the value `resetLink`, to `/forgot-password`, stay.
+
+| Message key | English text |
+|---|---|
+| `email_password_changed_subject` | Your password was changed (exists, unchanged) |
+
+`email_password_changed_text`, changed:
+
+```text
+The password of your {productName} account was changed. Your account was logged out on all other devices.
+
+If this was you, you do not need to do anything.
+
+If this was not you, set a new password now:
+
+{resetLink}
+
+Also change the password of your email account, because someone else may be able to read your emails.
+```
+
+The API adds `email_footer`, as to every email.
+
+**Contrast and size**: All colour pairs are those of parts that exist. At 320 px and with `en-XA`, the title, texts, labels, links and messages wrap, and the button is as wide as the column.
+
 ### Tests
 
 | What | Where |
