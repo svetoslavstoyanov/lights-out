@@ -82,6 +82,7 @@ const english = {
   account_log_out_failed:
     "We could not log you out, so you may still be logged in. Please try again in a moment.",
   account_delete_link: "Delete account",
+  account_password_link: "Change password",
   show_password: "Show password",
   header_account: "Account",
   validationFailed: "Some details need a change. Please check them and try again.",
@@ -420,6 +421,7 @@ for (const javaScript of [true, false]) {
         account.displayName,
         english.form_email,
         account.email,
+        english.account_password_link,
         english.account_log_out,
         english.account_delete_link,
       ]);
@@ -1227,6 +1229,7 @@ test("SC-005 the keyboard reaches every control of the account page in order, wi
   await expectTabOrder(page, [
     ["product name", bannerLink(page, productName())],
     ["account link", headerAccount(page)],
+    ["link to change the password", link(page, english.account_password_link)],
     ["log out button", logOutButton(page)],
   ]);
 });

@@ -53,6 +53,8 @@ const pages: [path: string, status: number][] = [
   // Without a session, this ends on the login page. The deletion page itself is below.
   ["/account/delete", 200],
   ["/account-deleted", 200],
+  // Without a session, this ends on the login page. The password page itself is below.
+  ["/account/password", 200],
 ];
 
 // ---------------------------------------------------------------------------------------------
@@ -362,6 +364,57 @@ test.describe("without JavaScript, the redirect after a deletion", () => {
     expect(response.status(), "a redirect after the form").toBe(303);
     await expectProtectionHeaders(response, redirectPolicy);
     await expect(heading(page)).toHaveText("Your account was deleted");
+  });
+});
+
+// ---------------------------------------------------------------------------------------------
+// The change of a password (specs/003-profile-account-deletion, FR-013)
+
+/** A new player who is logged in and has the password page open, and its answer. */
+async function openPasswordChange(page: Page, browser: Browser) {
+  const account = await createAccount(browser);
+  await open(page, "/log-in", text.logInTitle);
+  await logInFrom(page, account.email, account.password);
+  await expect(heading(page)).toHaveText("Your account");
+  const response = await open(page, "/account/password", "Change your password");
+  return { account, response };
+}
+
+/** Fills in and sends the password form, and returns the answer to it. */
+async function changeFrom(page: Page, current: string): Promise<Response> {
+  await main(page).getByLabel("Current password", { exact: true }).fill(current);
+  await main(page).getByLabel("New password", { exact: true }).fill(newPassword());
+  const [response] = await Promise.all([
+    page.waitForResponse((one) => one.request().method() === "POST"),
+    button(page, "Save new password").click(),
+  ]);
+  return response;
+}
+
+test("FR-013 the password page is protected, and a change with JavaScript blocks nothing", async ({
+  page,
+  browser,
+}) => {
+  const blocked = await watchBlockedContent(page);
+  const { account, response } = await openPasswordChange(page, browser);
+  await expectProtectionHeaders(response);
+  await button(page, "Show current password").click();
+  await changeFrom(page, account.password);
+  await expect(main(page)).toContainText("Your password was changed.");
+  await settle(page);
+  expect(blocked).toEqual([]);
+});
+
+test.describe("without JavaScript, the redirect after a password change", () => {
+  test.use({ javaScriptEnabled: false });
+
+  test("FR-013 has every protection header", async ({ page, browser }) => {
+    const { account } = await openPasswordChange(page, browser);
+    const response = await changeFrom(page, account.password);
+
+    expect(response.status(), "a redirect after the form").toBe(303);
+    await expectProtectionHeaders(response, redirectPolicy);
+    await expect(main(page)).toContainText("Your password was changed.");
   });
 });
 
