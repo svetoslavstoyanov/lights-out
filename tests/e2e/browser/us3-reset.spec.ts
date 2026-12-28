@@ -33,7 +33,7 @@ import {
   translations,
 } from "../support/checks.ts";
 import { connectionHeaders, expect, test } from "../support/connection.ts";
-import { emailsTo, linkTo, newEmail } from "../support/mail.ts";
+import { emailsTo, linkTo, newEmail, waitForEmails } from "../support/mail.ts";
 import { announcement, offlineUrl, productName, shown, supportEmail } from "../support/status.ts";
 
 // User story 3 of specs/002-accounts, as a player meets it, with "Pages of user story 3" in
@@ -425,6 +425,33 @@ for (const javaScript of [true, false]) {
       await expect(shown(page, english.log_in_reset)).toHaveCount(0);
       await logIn(page, account.email, password);
       await expect(heading(page)).toHaveText(english.account_title);
+    });
+
+    test("US3-AS2 after a reset, neither the Account link nor the back button shows the account", async ({
+      page,
+      browser,
+    }) => {
+      const account = await createAccount(browser);
+      await open(page, "/log-in", english.log_in_title);
+      await logIn(page, account.email, account.password);
+      await expect(heading(page)).toHaveText(english.account_title);
+      // The link of the email opens in the tab that showed the account.
+      await openReset(page, await resetLinkFor(browser, account.email));
+      await save(page, newPassword());
+      await expectDone(page);
+
+      // Back over the reset page and the login, to where the account was shown.
+      await expect(async () => {
+        // The browser can refuse to show an earlier answer to a form again, which is as good.
+        await page.goBack({ waitUntil: "networkidle" }).catch(() => {});
+        await expect(page.locator("body")).not.toContainText(account.email, { timeout: 500 });
+        await expectAddress(page, { path: "/log-in", next: "/account" });
+      }).toPass({ timeout: 15_000 });
+      await expect(page.locator("body")).not.toContainText(account.email);
+
+      await bannerLink(page, english.layout_account).click();
+      await expectAddress(page, { path: "/log-in", next: "/account" });
+      await expect(page.locator("body")).not.toContainText(account.email);
     });
 
     test("US3-AS2 a reset logs the player out everywhere, also in a second browser", async ({
@@ -891,6 +918,120 @@ for (const javaScript of [true, false]) {
     });
   });
 }
+
+// ---------------------------------------------------------------------------------------------
+// The language of the emails
+
+/** The whole text of an email in this language, as plan.md builds it: the text and the footer. */
+function emailText(language: string, key: string, values: Record<string, string> = {}): string {
+  const all = {
+    productName: productName(),
+    productDomain: productDomain(),
+    supportEmail: supportEmail(),
+    ...values,
+  };
+  const texts = translations(language);
+  return Object.entries(all).reduce(
+    (text, [name, value]) => text.replaceAll(`{${name}}`, value),
+    `${texts[key]}\n\n${texts.email_footer}`,
+  );
+}
+
+/** Waits for the one email in the test language with this subject, and returns it. */
+async function emailInTestLanguage(address: string, subject: string) {
+  await expect
+    .poll(async () => (await emailsWith(address, subject, "en-XA")).length, {
+      message: `the email "${subject}" in en-XA to ${address}`,
+      timeout: 30_000,
+    })
+    .toBe(1);
+  const [email] = await emailsWith(address, subject, "en-XA");
+  return { ...email, text: email.text.replaceAll("\r\n", "\n").trim() };
+}
+
+/** Signs up on the pages of the test language, so that the account has that language. */
+async function signUpInTestLanguage(page: Page, details: Details): Promise<void> {
+  const w = testWords({
+    title: "sign_up_title",
+    email: "form_email",
+    password: "form_password",
+    name: "sign_up_display_name",
+    submit: "sign_up_submit",
+    sent: "check_email_title",
+  });
+  await open(page, "/sign-up", w.title);
+  await main(page).getByLabel(w.email, { exact: true }).fill(details.email);
+  await main(page).getByLabel(w.password, { exact: true }).fill(details.password);
+  await main(page).getByLabel(w.name, { exact: true }).fill(details.displayName);
+  for (const box of await main(page).getByRole("checkbox").all()) await box.check();
+  await button(page, w.submit).click();
+  await expect(heading(page)).toHaveText(w.sent);
+}
+
+test("FR-017 the three reset emails are in the language of the account, not of the page that asked", async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  const confirmed = newDetails();
+  const unconfirmed = newDetails();
+  await inOtherBrowser(browser, async (other, context) => {
+    await chooseTestLanguage(context, baseURL!);
+    await signUpInTestLanguage(other, unconfirmed);
+    await signUpInTestLanguage(other, confirmed);
+    const [confirmation] = await waitForEmails(confirmed.email);
+    await other.goto(linkTo(confirmation, "/confirm-email"), { waitUntil: "networkidle" });
+    const w = testWords({
+      password: "form_password",
+      confirm: "confirm_email_submit",
+      done: "log_in_confirmed",
+    });
+    await main(other).getByLabel(w.password, { exact: true }).fill(confirmed.password);
+    await button(other, w.confirm).click();
+    await expect(shown(other, w.done)).toBeVisible();
+  });
+  // From here on, every page is in English.
+  await askForReset(page, unconfirmed.email);
+  const finish = await emailInTestLanguage(unconfirmed.email, "email_finish_sign_up_subject");
+  expect(finish.text).toBe(
+    emailText("en-XA", "email_finish_sign_up_text", { signUpLink: linkTo(finish, "/sign-up") }),
+  );
+
+  await askForReset(page, confirmed.email);
+  const reset = await emailInTestLanguage(confirmed.email, "email_password_reset_subject");
+  const resetLink = linkTo(reset, "/reset-password");
+  expect(reset.text).toBe(emailText("en-XA", "email_password_reset_text", { link: resetLink }));
+
+  await openReset(page, resetLink);
+  await save(page, newPassword());
+  await expectDone(page);
+  const notice = await emailInTestLanguage(confirmed.email, "email_password_changed_subject");
+  expect(notice.text).toBe(
+    emailText("en-XA", "email_password_changed_text", {
+      resetLink: linkTo(notice, "/forgot-password"),
+    }),
+  );
+
+  // The other way round: an English account that asks from a page in the test language.
+  const englishAccount = await createAccount(browser);
+  await inOtherBrowser(browser, async (other, context) => {
+    await chooseTestLanguage(context, baseURL!);
+    const w = testWords({
+      title: "forgot_password_title",
+      email: "form_email",
+      submit: "forgot_password_submit",
+      sent: "forgot_password_sent",
+    });
+    await open(other, "/forgot-password", w.title);
+    await main(other).getByLabel(w.email, { exact: true }).fill(englishAccount.email);
+    await button(other, w.submit).click();
+    await expect(shown(other, w.sent)).toBeVisible();
+  });
+  const sent = await waitForEmail(englishAccount.email, "email_password_reset_subject");
+  expect(sent.text.replaceAll("\r\n", "\n").trim()).toBe(
+    emailText("en", "email_password_reset_text", { link: linkTo(sent, "/reset-password") }),
+  );
+});
 
 // ---------------------------------------------------------------------------------------------
 // Sending, failures and focus, with JavaScript
