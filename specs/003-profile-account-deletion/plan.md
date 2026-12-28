@@ -161,7 +161,15 @@ The designer makes the pages in the Penpot file `lights-out` during each story, 
 
 #### Pages of user story 1
 
-The parts, tokens and forms are those of "Form parts" in [the plan of 002](../002-accounts/plan.md#form-parts). New is only one look of the button. **The boards in the Penpot file `lights-out` are not drawn yet**, because Penpot stopped answering. Until they are, this text is the design.
+The parts, tokens and forms are those of "Form parts" in [the plan of 002](../002-accounts/plan.md#form-parts). New is only one look of the button. The design is on the page **Account** of the Penpot file `lights-out`, in light mode. Only colours differ in dark mode. The boards:
+
+| Boards | Shows |
+|---|---|
+| `delete account, light, 1280` and `320` | `/account/delete` |
+| `delete account, … , light, 320`: empty password, wrong password, locked, over the limit, failed, sending | The form in this state, without the rest of the page |
+| `button that deletes, states, light` | Normal, hover, pressed, focus, busy and disabled |
+| `account deleted, light, 1280` and `320` | `/account-deleted` |
+| `account with delete link, light, 1280` and `320` | `/account` |
 
 **The button that deletes**
 
