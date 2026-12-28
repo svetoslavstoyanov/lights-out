@@ -504,4 +504,62 @@ public sealed class AccountDeletionTests : IClassFixture<TestDatabase>, IAsyncDi
             await ChangeAsync(data => data.Database.ExecuteSqlRawAsync("DROP FUNCTION wait() CASCADE", Cancel));
         }
     }
+
+    // After a restore
+
+    /// <summary>The statement of contracts/restore.md in 003, which must stay the same.</summary>
+    private const string AfterARestore =
+        """DELETE FROM "Accounts" WHERE "Id" IN (SELECT "AccountId" FROM "DeletedAccounts");""";
+
+    /// <summary>All rows of an account, as a backup from now would have them.</summary>
+    private async Task<object[]> CopyAsync(Account account)
+    {
+        var (id, hash) = (account.Id, HashOf(account));
+        await using var data = _database.Open();
+        return
+        [
+            await data.Users.AsNoTracking().SingleAsync(one => one.Id == id, Cancel),
+            .. await data.Sessions.AsNoTracking().Where(one => one.AccountId == id).ToListAsync(Cancel),
+            .. await data.EmailLinks.AsNoTracking().Where(one => one.AccountId == id).ToListAsync(Cancel),
+            .. await data.ReservedNames.AsNoTracking().Where(one => one.AccountId == id).ToListAsync(Cancel),
+            .. await data.LoginAttempts.AsNoTracking().Where(one => one.EmailHash == hash).ToListAsync(Cancel),
+            .. await data.SecurityRecords.AsNoTracking().Where(one => one.AccountId == id).ToListAsync(Cancel),
+        ];
+    }
+
+    [Fact]
+    public async Task AnAccountFromAnOlderBackupIsDeletedAgainAndNoOther()
+    {
+        var player = await SaveAsync();
+        var other = await SaveAsync();
+        var backup = await CopyAsync(player.Account);
+        Assert.Equal("done", await DeleteAsync(player.Key));
+        var later = await SaveAsync();
+        await ChangeAsync(async data =>
+        {
+            // The backup has the records as they were before the deletion.
+            await data.SecurityRecords.Where(one => one.IpAddress == _visitor && one.AccountId == null).ExecuteDeleteAsync(Cancel);
+            data.AddRange(backup);
+            // Created and deleted after the backup, so only the list knows it.
+            data.DeletedAccounts.Add(new() { AccountId = Guid.NewGuid(), DeletedAt = _clock.GetUtcNow() });
+            await data.SaveChangesAsync(Cancel);
+        });
+        Assert.Equal(
+            Unchanged.Replace("0 deleted", "1 deleted", StringComparison.Ordinal), await StateAsync(player.Account));
+
+        await ChangeAsync(async data => Assert.Equal(1, await data.Database.ExecuteSqlRawAsync(AfterARestore, Cancel)));
+
+        // The attempts name no account. The cleanup deletes them.
+        Assert.Equal(
+            "0 accounts, 0 sessions, 0 links, 0 names, 1 rows of attempts, 0 own records, 1 deleted, 0 recorded",
+            await StateAsync(player.Account));
+        // Two of each account, also of the deleted one.
+        Assert.Equal(6, await OldRecordsAsync());
+        Assert.Equal(Unchanged, await StateAsync(other.Account));
+        Assert.Equal(Unchanged, await StateAsync(later.Account));
+
+        _clock.Advance(TimeSpan.FromMinutes(15));
+        await CleanUpAsync();
+        Assert.Contains("0 rows of attempts", await StateAsync(player.Account), StringComparison.Ordinal);
+    }
 }
