@@ -65,6 +65,9 @@ public sealed partial class CleanupService(
             .Where(one => (one.LockedUntil == null || one.LockedUntil <= now) && !one.Attempts.Any(at => at > firstAttempt))
             .ExecuteDeleteAsync(cancel);
 
+        var lastMonth = now - TimeSpan.FromDays(30);
+        await database.DeletedAccounts.Where(one => one.DeletedAt <= lastMonth).ExecuteDeleteAsync(cancel);
+
         var firstRecord = now - TimeSpan.FromDays(90);
         await database.SecurityRecords.Where(one => one.At <= firstRecord).ExecuteDeleteAsync(cancel);
     }

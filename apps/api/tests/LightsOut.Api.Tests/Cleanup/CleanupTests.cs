@@ -120,6 +120,21 @@ public class CleanupTests(TestDatabase database) : IClassFixture<TestDatabase>
         Assert.True(await ExistsAsync<SecurityRecord>(young.Id));
     }
 
+    // The rows have no account, as after a deletion.
+    [Fact]
+    public async Task ADeletedAccountIsListedForExactly30Days()
+    {
+        var month = TimeSpan.FromDays(30);
+        var old = new DeletedAccount { AccountId = Guid.NewGuid(), DeletedAt = Now - month };
+        var young = new DeletedAccount { AccountId = Guid.NewGuid(), DeletedAt = Now - month + Moment };
+        await SaveAsync(old, young);
+
+        await CleanAsync();
+
+        Assert.False(await ExistsAsync<DeletedAccount>(old.AccountId));
+        Assert.True(await ExistsAsync<DeletedAccount>(young.AccountId));
+    }
+
     [Fact]
     public async Task ALinkGoes7DaysAfterItExpired()
     {

@@ -113,6 +113,20 @@ namespace LightsOut.Api.Data.Migrations
                     b.ToTable("Accounts", (string)null);
                 });
 
+            modelBuilder.Entity("LightsOut.Api.Accounts.DeletedAccount", b =>
+                {
+                    b.Property<Guid>("AccountId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("DeletedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("AccountId");
+
+                    b.ToTable("DeletedAccounts");
+                });
+
             modelBuilder.Entity("LightsOut.Api.Accounts.EmailLink", b =>
                 {
                     b.Property<Guid>("Id")
