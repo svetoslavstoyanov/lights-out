@@ -37,19 +37,26 @@ export function getErrorMessage({
   return (messages.get(code) ?? m.error_unknown)();
 }
 
-/** A message for each field code in specs/002-accounts/contracts/errors.md, or for one field with it. */
+/**
+ * A message for each field code in contracts/errors.md of specs/002-accounts and
+ * specs/003-profile-account-deletion, or for one field with it.
+ */
 export const fieldMessages = new Map<string, () => string>([
   ["required", m.error_field_required],
   ["termsVersion.required", m.error_field_terms_required],
   ["privacyVersion.required", m.error_field_terms_required],
   ["too_short", m.error_field_too_short],
   ["password.too_short", m.error_field_password_too_short],
+  ["newPassword.too_short", m.error_field_password_too_short],
   ["displayName.too_short", m.error_field_display_name_too_short],
   ["too_long", m.error_field_too_long],
   ["password.too_long", m.error_field_password_too_long],
+  ["currentPassword.too_long", m.error_field_password_too_long],
+  ["newPassword.too_long", m.error_field_password_too_long],
   ["displayName.too_long", m.error_field_display_name_too_long],
   ["invalid_email", m.error_field_invalid_email],
   ["password.invalid_characters", m.error_field_password_invalid_characters],
+  ["newPassword.invalid_characters", m.error_field_password_invalid_characters],
   ["displayName.invalid_characters", m.error_field_display_name_invalid_characters],
   ["taken", m.error_field_taken],
   ["too_common", m.error_field_too_common],

@@ -12,6 +12,7 @@ const readContract = (feature: string) =>
   );
 const setup = readContract("001-project-setup");
 const accounts = readContract("002-accounts");
+const profile = readContract("003-profile-account-deletion");
 
 /** The text of one chapter. */
 const chapter = (contract: string, title: string) =>
@@ -31,14 +32,23 @@ const codes = [
   ...rows(accounts, "Codes").flatMap(([names]) => names),
 ];
 
-const fieldRows = rows(accounts, "Field codes");
-const allFields = [...new Set(fieldRows.flatMap(([, fields]) => fields))];
-/** Each field with each code that it can have. A code for "All" fields names none. */
-const fieldCodes = fieldRows.flatMap(([names, fields]) =>
-  names.flatMap((code) =>
-    (fields.length > 0 ? fields : allFields).map((field): [string, string] => [field, code]),
-  ),
-);
+/** Each field with each code that it can have. A code can be for "All" fields. */
+function readFieldCodes(contract: string): [string, string][] {
+  const fieldRows = rows(contract, "Field codes");
+  const allFields = [...new Set(fieldRows.flatMap(([, fields]) => fields))];
+  return fieldRows.flatMap(([names, fields]) =>
+    names.flatMap((code) =>
+      // Every field can be missing. The text after "All" may name one as an example.
+      (code === "required" ? allFields : fields).map((field): [string, string] => [field, code]),
+    ),
+  );
+}
+// Some are in both contracts.
+const fieldCodes = [
+  ...new Map(
+    [...readFieldCodes(accounts), ...readFieldCodes(profile)].map((one) => [one.join(), one]),
+  ).values(),
+];
 
 it("has a message for exactly the codes of the contracts", () => {
   // One of each place, in case a document is written differently one day.
@@ -97,6 +107,8 @@ it("has messages only for the field codes of the contract", () => {
       ["email", "required"],
       ["password", "too_long"],
       ["privacyVersion", "outdated"],
+      ["currentPassword", "required"],
+      ["newPassword", "too_common"],
     ]),
   );
   const allowed = fieldCodes.flatMap(([field, code]) => [code, `${field}.${code}`]);
@@ -112,6 +124,9 @@ it.each(fieldCodes)("has a text for the field %s with the code %s", (field, code
 it.each([
   ["password", "too_short", "Please use at least 12 characters."],
   ["password", "too_long", "Please use at most 128 characters."],
+  ["currentPassword", "too_long", "Please use at most 128 characters."],
+  ["newPassword", "too_short", "Please use at least 12 characters."],
+  ["newPassword", "too_long", "Please use at most 128 characters."],
   ["displayName", "too_short", "Please use at least 3 characters."],
   ["displayName", "too_long", "Please use at most 20 characters."],
 ])("tells the limit when %s is %s", (field, code, text) => {
@@ -119,11 +134,12 @@ it.each([
 });
 
 it("tells which characters a password and a display name can have", () => {
-  const [password, displayName] = ["password", "displayName"].map((field) =>
-    getFieldMessage(field, "invalid_characters"),
+  const [password, newPassword, displayName] = ["password", "newPassword", "displayName"].map(
+    (field) => getFieldMessage(field, "invalid_characters"),
   );
 
   expect(password).toMatch(/a-z.*A-Z.*digits.*spaces.*English keyboard/);
+  expect(newPassword).toBe(password);
   expect(displayName).toMatch(/a-z.*A-Z.*digits.*hyphens.*underscores/);
 });
 
