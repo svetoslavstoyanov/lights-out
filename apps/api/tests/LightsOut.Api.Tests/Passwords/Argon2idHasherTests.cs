@@ -89,37 +89,16 @@ public class Argon2idHasherTests
         Assert.Equal(1, places.CurrentCount);
     }
 
+    /// <summary>
+    /// Adding Identity's <c>UserManager</c> would also add its own, weaker hasher. Whoever needs it must
+    /// give it ours, see docs/decisions/0005-password-hashing.md.
+    /// </summary>
     [Fact]
-    public async Task IdentityUsesTheHasherAndItsPlaces()
+    public async Task IdentityHasNoHasherOfItsOwn()
     {
         await using var api = new TestApi();
         await using var scope = api.Services.CreateAsyncScope();
-        var identity = scope.ServiceProvider.GetRequiredService<IPasswordHasher<Account>>();
-        var hasher = api.Services.GetRequiredService<Argon2idHasher>();
-        var account = new Account { Language = "en", TermsVersion = "2026-12-25", PrivacyVersion = "2026-12-25" };
 
-        var hash = identity.HashPassword(account, Password);
-
-        Assert.Equal(PasswordVerificationResult.Success, await hasher.VerifyAsync(hash, Password));
-        Assert.Equal(PasswordVerificationResult.Success, identity.VerifyHashedPassword(account, hash, Password));
-        Assert.Equal(PasswordVerificationResult.Failed, identity.VerifyHashedPassword(account, hash, "wrong"));
-        Assert.Equal(
-            PasswordVerificationResult.SuccessRehashNeeded,
-            identity.VerifyHashedPassword(account, PublishedHash, ""));
-    }
-
-    [Fact]
-    public async Task IdentityWaitsForAPlaceToo()
-    {
-        using var places = new SemaphoreSlim(0);
-        var identity = new IdentityPasswordHasher<object>(new Argon2idHasher(places));
-
-        var hash = Task.Run(() => identity.HashPassword(new object(), Password), TestContext.Current.CancellationToken);
-        await Assert.ThrowsAsync<TimeoutException>(
-            () => hash.WaitAsync(TimeSpan.FromMilliseconds(300), TestContext.Current.CancellationToken));
-
-        places.Release();
-        await hash;
-        Assert.Equal(1, places.CurrentCount);
+        Assert.Null(scope.ServiceProvider.GetService<IPasswordHasher<Account>>());
     }
 }

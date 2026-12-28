@@ -6,9 +6,9 @@ Versions were read from npm, NuGet and GitHub on this date. **To prove** marks a
 
 ## 1. Accounts library
 
-- **Decision**: ASP.NET Core Identity through `AddIdentityCore<Account>` and `IdentityUserContext`, from `Microsoft.AspNetCore.Identity.EntityFrameworkCore` 10.0.16. Identity's `UserName` holds the display name. Unique database indexes protect both the display name and the email address.
-- **Rationale**: The constitution names Identity. It brings case-insensitive names and addresses, checks for names and passwords, and storage. Its `UserName` is already unique and has a list of allowed characters. Its check for a unique email address runs before saving, so only a database index stops two sign-ups at the same moment.
-- **Not used**: Identity's sign-in, lockout and email tokens, for the reasons in 2, 4 and 5. Roles come with 003.
+- **Decision**: The tables of ASP.NET Core Identity through `IdentityUserContext`, and its `UpperInvariantLookupNormalizer`, from `Microsoft.AspNetCore.Identity.EntityFrameworkCore` 10.0.16. Identity's `UserName` holds the display name. Unique database indexes protect both the display name and the email address.
+- **Rationale**: The constitution names Identity. It brings storage and case-insensitive names and addresses. Its `UserName` is already unique in the database. The rules for the fields are on our request models.
+- **Not used**: Identity's sign-in, lockout and email tokens, for the reasons in 2, 4 and 5, and its `UserManager`, whose work is done by our own code. So `AddIdentityCore` is not called either, see [decision 0005](../../docs/decisions/0005-password-hashing.md). Roles come with 003.
 - **Alternatives considered**: Identity's ready-made API endpoints (`MapIdentityApi`) have their own addresses, answers and texts, which do not fit our error format or the spec.
 - **Sources**: [Configure Identity](https://learn.microsoft.com/en-us/aspnet/core/security/authentication/identity-configuration?view=aspnetcore-10.0), [Identity model](https://learn.microsoft.com/en-us/aspnet/core/security/authentication/customize-identity-model?view=aspnetcore-10.0)
 
@@ -28,7 +28,7 @@ Versions were read from npm, NuGet and GitHub on this date. **To prove** marks a
 
 ## 3. Password hashing
 
-- **Decision**: Argon2id with 19 MiB of memory, 2 passes and 1 lane, through `NSec.Cryptography` 26.4.0 (MIT, uses libsodium). It replaces Identity's hasher. At most as many hashes run at once as the computer has processors.
+- **Decision**: Argon2id with 19 MiB of memory, 2 passes and 1 lane, through `NSec.Cryptography` 26.4.0 (MIT, uses libsodium). Identity's hasher is not used. At most as many hashes run at once as the computer has processors.
 - **Rationale**: This is OWASP's first choice with its minimum settings, and the only option measured here that is both strong enough and fast enough for SC-002. The limit on parallel work keeps memory low: about 150 MB instead of almost 1 GB for 50 logins.
 - **Measured** on the reference laptop, 50 hashes started at the same moment:
 

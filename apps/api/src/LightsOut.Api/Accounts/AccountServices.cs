@@ -1,10 +1,13 @@
-using LightsOut.Api.Data;
+using Microsoft.AspNetCore.Identity;
 
 namespace LightsOut.Api.Accounts;
 
 public static class AccountServices
 {
-    /// <summary>Adds Identity's storage and checks of accounts, without its sign-in, roles and tokens.</summary>
+    /// <summary>
+    /// Adds what works with accounts. From Identity, that is only the form in which names and addresses
+    /// are compared: its tables come with <c>AppDbContext</c>, and nothing uses its <c>UserManager</c>.
+    /// </summary>
     public static void AddAccounts(this IServiceCollection services) =>
         services
             .AddSingleton<EmailLinks>()
@@ -12,11 +15,5 @@ public static class AccountServices
             .AddScoped<SignUps>()
             .AddScoped<EmailConfirmations>()
             .AddScoped<PasswordResets>()
-            .AddIdentityCore<Account>(options =>
-            {
-                options.User.AllowedUserNameCharacters =
-                    "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
-                options.User.RequireUniqueEmail = true;
-            })
-            .AddEntityFrameworkStores<AppDbContext>();
+            .AddSingleton<ILookupNormalizer, UpperInvariantLookupNormalizer>();
 }

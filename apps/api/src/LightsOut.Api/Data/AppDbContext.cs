@@ -31,7 +31,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityUser
             account.Property(one => one.Email).IsRequired().HasMaxLength(254);
             account.Property(one => one.NormalizedEmail).IsRequired();
             account.Property(one => one.PasswordHash).IsRequired();
-            // Identity checks this too, but two sign-ups at the same moment would both pass.
+            // SignUps looks for the address first, with a lock. This holds even for code without the lock.
             account.HasIndex(one => one.NormalizedEmail).IsUnique();
         });
         builder.Entity<ReservedName>(name =>

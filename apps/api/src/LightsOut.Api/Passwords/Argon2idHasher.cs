@@ -23,35 +23,6 @@ public sealed partial class Argon2idHasher(SemaphoreSlim places)
     public async Task<string> HashAsync(string password)
     {
         await places.WaitAsync();
-        return HashAndLeave(password);
-    }
-
-    /// <summary>
-    /// Waits for its place without holding a thread. A damaged hash fails, and one with other
-    /// settings than today's asks for a new hash.
-    /// </summary>
-    public async Task<PasswordVerificationResult> VerifyAsync(string hash, string password)
-    {
-        await places.WaitAsync();
-        return VerifyAndLeave(hash, password);
-    }
-
-    /// <summary>For Identity only, whose interface cannot wait without holding a thread.</summary>
-    internal string Hash(string password)
-    {
-        places.Wait();
-        return HashAndLeave(password);
-    }
-
-    /// <inheritdoc cref="Hash"/>
-    internal PasswordVerificationResult Verify(string hash, string password)
-    {
-        places.Wait();
-        return VerifyAndLeave(hash, password);
-    }
-
-    private string HashAndLeave(string password)
-    {
         try
         {
             var salt = RandomNumberGenerator.GetBytes(SaltSize);
@@ -64,8 +35,13 @@ public sealed partial class Argon2idHasher(SemaphoreSlim places)
         }
     }
 
-    private PasswordVerificationResult VerifyAndLeave(string hash, string password)
+    /// <summary>
+    /// Waits for its place without holding a thread. A damaged hash fails, and one with other
+    /// settings than today's asks for a new hash.
+    /// </summary>
+    public async Task<PasswordVerificationResult> VerifyAsync(string hash, string password)
     {
+        await places.WaitAsync();
         try
         {
             var stored = Stored().Match(hash);

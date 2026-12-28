@@ -1,8 +1,6 @@
 using LightsOut.Api.Accounts;
 using LightsOut.Api.Tests.Data;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 
 namespace LightsOut.Api.Tests.Accounts;
@@ -32,37 +30,6 @@ public class AccountTests(TestDatabase database) : IClassFixture<TestDatabase>
         Assert.Equal((PostgresErrorCodes.UniqueViolation, "EmailIndex"), refusal);
     }
 
-    [Theory]
-    [InlineData("Late_Braker-7", true)]
-    [InlineData("Late Braker", false)]
-    [InlineData("late.braker", false)]
-    [InlineData("late@braker", false)]
-    [InlineData("late+braker", false)]
-    [InlineData("làte", false)]
-    public async Task IdentityAllowsOnlyTheCharactersOfADisplayName(string name, bool allowed)
-    {
-        var result = await CreateAsync(TestDatabase.NewAccount(name));
-
-        Assert.Equal(allowed ? [] : ["InvalidUserName"], result.Errors.Select(error => error.Code));
-    }
-
-    [Fact]
-    public async Task IdentityRefusesASecondAddressInOtherUpperAndLowerCase()
-    {
-        await CreateAsync(TestDatabase.NewAccount(email: "Apex@example.com"));
-
-        var result = await CreateAsync(TestDatabase.NewAccount(email: "aPEX@example.com"));
-
-        Assert.Equal(["DuplicateEmail"], result.Errors.Select(error => error.Code));
-    }
-
-    private async Task<IdentityResult> CreateAsync(Account account)
-    {
-        await using var scope = database.Services.CreateAsyncScope();
-        return await scope.ServiceProvider.GetRequiredService<UserManager<Account>>().CreateAsync(account);
-    }
-
-    // Without Identity, whose own checks would come first.
     private async Task SaveAsync(Account account)
     {
         await using var data = database.Open();
