@@ -323,7 +323,7 @@ Before the two fields, the form has the email address for password managers: `<i
 - `change_password_wrong_password` and `change_password_failed` are new. `change_password_failed` is for every failure without a text of its own, also when the web app or the API cannot be reached. It does not promise that nothing changed, because an answer can be lost after the change. The browser then has an old key, so the next try leads to the login page, where the new password works.
 - **After a failed try**: After an answer of a server, both fields are empty, and no password is sent back. When only the browser's own check failed, the typed values stay. With a wrong field, focus moves to the first one, so to the current password when both are wrong, and its errors are read. Otherwise focus stays and the message is announced. The browser title is `layout_page_title_error`, with and without JavaScript. The API checks the fields before the password, so a wrong current password is never shown together with an error of the new one.
 - The browser title is `layout_page_title` with `change_password_title`.
-- **Session ended**: Opening or sending the page leads to `/log-in?next=/account/password`, which shows `log_in_needed`.
+- **Session ended**: Opening or sending the page leads to `/log-in?next=/account/password`, which shows `log_in_needed`. Fields that the web app refuses are shown first, because they never reach the API.
 - Tab follows the order on the screen: header, the current password, its show button, the new password, its show button, the save button, the link back, footer. Enter in a field sends the form.
 
 **`/account`**
