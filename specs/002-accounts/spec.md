@@ -39,6 +39,10 @@
 - Q: What counts as activity of a session? → A: Opening or using a page that needs a login, such as the account page. Public pages do not count, so that they stay fast and work without the API.
 - Q: Where does a player go after logging in without coming from another page? → A: To the account page, which shows that the login worked.
 
+### Session 2026-12-28
+
+- Q: Must every page show the domain? → A: No. Every page shows the product name and the support address. The domain stands in the emails, the terms and the privacy policy, and the browser shows it in the address.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Sign up by email (Priority: P1)
@@ -157,7 +161,7 @@ stateDiagram-v2
 - **FR-015**: Logged-in players MUST be able to open an account page that shows their display name and email address.
 - **FR-016**: The privacy policy and terms MUST be readable without an account.
 - **FR-017**: All pages, emails and error messages MUST come from translation files and use the player's language, with English as the first and default language.
-- **FR-018**: Pages and emails MUST show the configured product name, domain and support address.
+- **FR-018**: Every page MUST show the configured product name and support address. Emails, the terms and the privacy policy MUST also show the configured domain.
 
 **Browser protection**
 
