@@ -32,6 +32,7 @@ public static class AccountRequests
 {
     public const string ConfirmEmailPage = "/confirm-email";
     public const string ResetPasswordPage = "/reset-password";
+    public const string AccountDeletionsPath = "/api/v1/account-deletions";
 
     public static Task<HttpResponseMessage> SignUpAsync(this HttpClient client, SignUpDetails details) =>
         client.PostAsync(
@@ -133,6 +134,40 @@ public static class AccountRequests
         }
 
         return await client.SendAsync(request, TestContext.Current.CancellationToken);
+    }
+
+    /// <summary>
+    /// Sends JSON with this session cookie, from the connection of this client. Use a client that has
+    /// no cookies of its own, so that no other session is sent.
+    /// </summary>
+    public static async Task<HttpResponseMessage> PostWithCookieAsync(
+        this HttpClient client, string path, string? cookie, object body)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, new Uri(path, UriKind.Relative))
+        {
+            Content = JsonContent.Create(body),
+        };
+        if (cookie is not null)
+        {
+            request.Headers.Add("Cookie", cookie);
+        }
+
+        return await client.SendAsync(request, TestContext.Current.CancellationToken);
+    }
+
+    /// <summary><c>deleteAccount</c> with this cookie, from the connection of this client.</summary>
+    public static Task<HttpResponseMessage> DeleteAccountAsync(this HttpClient client, string? cookie, string password) =>
+        client.PostWithCookieAsync(AccountDeletionsPath, cookie, new { password });
+
+    /// <summary>
+    /// <c>deleteAccount</c> with this cookie, from a new connection, or from that of
+    /// <paramref name="address"/> as <see cref="TestHost.Connect"/> takes it.
+    /// </summary>
+    public static async Task<HttpResponseMessage> DeleteAccountAsync(
+        this TestHost host, string? cookie, string password, string? address = null)
+    {
+        using var client = host.Connect(address);
+        return await client.DeleteAccountAsync(cookie, password);
     }
 
     /// <summary><c>getAccount</c> with only this cookie.</summary>
