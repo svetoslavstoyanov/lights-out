@@ -58,6 +58,35 @@ public class PasswordResetTests(TestServices services)
         Assert.Empty(await host.Mail.ToAsync(unknown));
     }
 
+    // The answer and its time must not tell the addresses apart (FR-011). Times over a network vary too
+    // much for a test, so this one holds back every look at the accounts instead: an answer that waits
+    // for one takes longer for some addresses than for others.
+    [Fact(DisplayName = "FR-011 SC-004 the answer to a reset request does not wait for the account to be looked up")]
+    public async Task FR011TheAnswerDoesNotWaitForTheAccount()
+    {
+        await using var host = await services.StartHostAsync();
+        var confirmed = await ConfirmedAsync(host);
+        var unconfirmed = (await UnconfirmedAsync(host)).Details;
+        await using var database = await host.OpenDatabaseAsync();
+        await using var held = await database.BeginTransactionAsync(Cancel);
+        await using (var hold = new NpgsqlCommand("""LOCK TABLE "Accounts" IN ACCESS EXCLUSIVE MODE""", database, held))
+        {
+            await hold.ExecuteNonQueryAsync(Cancel);
+        }
+
+        foreach (var address in new[] { confirmed.Email, unconfirmed.Email, TestData.NewEmail() })
+        {
+            var request = RequestResetAsync(host, address);
+            Assert.Same(request, await Task.WhenAny(request, Task.Delay(TimeSpan.FromSeconds(5), Cancel)));
+            await request;
+        }
+
+        // The emails follow once the accounts can be read again.
+        await held.RollbackAsync(Cancel);
+        await host.Mail.WaitForAsync(confirmed.Email, 2);
+        await host.Mail.WaitForAsync(unconfirmed.Email, 2);
+    }
+
     [Fact(DisplayName = "US3-AS1 FR-013 a confirmed account gets one link to set a new password, and nothing changes yet")]
     public async Task US3AS1AConfirmedAccountGetsAResetLink()
     {
