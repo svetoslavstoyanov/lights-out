@@ -159,6 +159,107 @@ The designer makes the pages in the Penpot file `lights-out` during each story, 
 - The button that deletes must not look like the usual main button, and its text says what it does. Colour must not be the only difference. If no existing look fits, the designer adds one to `packages/ui` from the existing tokens.
 - Deleting is one page with one form. There is no second question, because the password already prevents a click by mistake.
 
+#### Pages of user story 1
+
+The parts, tokens and forms are those of "Form parts" in [the plan of 002](../002-accounts/plan.md#form-parts). New is only one look of the button. **The boards in the Penpot file `lights-out` are not drawn yet**, because Penpot stopped answering. Until they are, this text is the design.
+
+**The button that deletes**
+
+No existing look fits: `main` and `second` are the looks of harmless actions. T010 adds the look `destructive` to the button, from existing tokens.
+
+| State | Look |
+|---|---|
+| Normal | `card` with a 2 px `destructive` border, the icon `trash-2` of 20 px and the text in `destructive`, 600. Same shape and size as the other buttons. |
+| Hover, pressed | The background is `destructive` at 10% and at 20% |
+| Focus, busy, disabled | As for every button |
+
+It differs from the main button in more than colour: it is not filled, it has a thicker border and an icon, and its text says what it does. Contrast of the text and border (`destructive`):
+
+| Behind it | Light | Dark |
+|---|---|---|
+| `card` | 7.5:1 | 10.4:1 |
+| Pressed, on `background` (the weakest case) | 4.8:1 | 7.2:1 |
+
+WCAG 2.2 AA asks for 4.5:1 for the text and 3:1 for the border.
+
+**`/account/delete`**
+
+One column of at most 448 px: the `h1`, the warning, a card, the form and the link back. There are 24 px between them. The warning is the message of kind `warning`, always shown. The card has two `h2`, each with a list, and the link to the privacy policy. The form has the error message when there is one, the password field and the button, which is as wide as its text, and below `sm` as the column.
+
+| Message key | English text | Where |
+|---|---|---|
+| `delete_account_title` | Delete your account | `h1` |
+| `delete_account_warning` | This deletes your account at once. You cannot undo it. | Message, kind `warning` |
+| `delete_account_removed_title` | What we delete now | First `h2` in the card |
+| `delete_account_removed_details` | Your email address, display name and password | List item |
+| `delete_account_removed_settings` | Your language and the terms that you accepted | List item |
+| `delete_account_removed_sessions` | Your logins on all devices | List item |
+| `delete_account_removed_links` | The links in our emails and the count of failed logins | List item |
+| `delete_account_kept_title` | What we keep for a while | Second `h2` |
+| `delete_account_kept_records` | Security records with IP addresses, until they are 90 days old. They are no longer linked to your account. | List item |
+| `delete_account_kept_id` | The ID of your account and the time of deletion, for 30 days, so that a backup cannot bring the account back | List item |
+| `delete_account_kept_backups` | Backups, which may hold your data for up to 30 days | List item |
+| `delete_account_kept_limits` | The limits on emails to your address, for about an hour | List item |
+| `delete_account_privacy` | Read more in the privacy policy | Link to `/privacy`, last in the card |
+| `form_password` | Password | Exists. Label of the only field |
+| `delete_account_password_hint` | Enter your password to confirm. | Hint |
+| `form_show_password` | Show password | Exists. Name of the button in the field |
+| `delete_account_submit` | Delete my account | Button |
+| `delete_account_busy` | Deleting… | Busy button, and announced |
+| `delete_account_back` | Back to your account | Link to `/account`, below the form |
+
+| State | What the player sees |
+|---|---|
+| Empty password | `error_field_required` at the field, `error_validation_failed` above the form |
+| Too long | `error_field_password_too_long` at the field, the same message above |
+| Wrong password | `delete_account_wrong_password` at the field: "This is not your password. Please check it and try again." The same message above. |
+| Locked | `error_login_locked` above the form: "Too many attempts. Please wait 15 minutes or reset your password." Its link has the text `forgot_password_title`, "Reset your password", and leads to `/forgot-password`. |
+| Over the limit | `error_too_many_requests_minutes` above the form, or `error_too_many_requests` without a time |
+| Failed | `delete_account_failed` above the form: "We could not confirm that your account was deleted. Please try again in a moment." |
+| Sending | As in "Form parts": the field is `readonly` and the button is busy |
+
+- `delete_account_wrong_password` and `delete_account_failed` are new. `delete_account_failed` is for every failure without a text of its own, also when the web app or the API cannot be reached. It does not promise that nothing was deleted, because an answer can be lost after the deletion. Then the next try leads to the login page.
+- **After a failed try**: The password is empty after an answer of a server and is never sent back. With a wrong field, focus moves to it. Otherwise focus stays and the message is announced. The browser title is `layout_page_title_error`, with and without JavaScript.
+- The browser title is `layout_page_title` with `delete_account_title`. The field has `autocomplete="current-password"`. There is no sentence about required fields, as in other forms with one field.
+- **Session ended**: Opening or sending the page leads to `/log-in?next=/account/delete`, which shows `log_in_needed`.
+- Tab follows the order on the screen: header, the privacy link, the password field, the show button, the delete button, the link back, footer.
+
+**`/account-deleted`**
+
+One column of at most 448 px: the `h1` with its text below it, and a link with the look `second`. It is the only state and the same for everyone.
+
+| Message key | English text | Where |
+|---|---|---|
+| `account_deleted_title` | Your account was deleted | `h1`, and the `{title}` of `layout_page_title` |
+| `account_deleted_text` | You are logged out on all devices. An email to confirm this is on its way. | Below the `h1` |
+| `error_page_home` | Go to the start page | Exists. Link to `/` |
+
+**`/account`**
+
+| Message key | English text | Where |
+|---|---|---|
+| `account_delete_link` | Delete account | Link to `/account/delete`, the last thing on the page |
+
+The link stands below "Log out", after a 1 px `border` line with 24 px above and below it, so that it is apart from everyday actions. It has the look `text` of the link. The links to change the display name and password (US2 and US3) go between the card and "Log out", above the line.
+
+**Email**
+
+| Message key | English text |
+|---|---|
+| `email_account_deleted_subject` | Your account was deleted |
+
+`email_account_deleted_text`, with the value `supportEmail` from the settings:
+
+```text
+Your {productName} account with this email address was deleted.
+
+If you asked for this, you do not need to do anything.
+
+If you did not ask for this, write to us at {supportEmail}. Someone may know your password. Change it wherever else you use it, and also the password of your email account.
+```
+
+The API adds `email_footer`, as to every email. The text has no link and no display name.
+
 ### Tests
 
 | What | Where |
