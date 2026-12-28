@@ -1,6 +1,5 @@
 <script lang="ts">
   import Button from "@lights-out/ui/button";
-  import Link from "@lights-out/ui/link";
   import Message from "@lights-out/ui/message";
   import PageTitle from "@lights-out/ui/page-title";
   import PasswordField from "@lights-out/ui/password-field";
@@ -39,6 +38,10 @@
         text={form.failure.message}
         link={form.failure.code === "login_locked" ? resetLink : undefined}
       />
+    {/if}
+    <!-- Only for password managers, so that they know which account gets the new password. -->
+    {#if data.email}
+      <input type="email" autocomplete="username" value={data.email} hidden readonly />
     {/if}
     <PasswordField
       name="currentPassword"
