@@ -309,7 +309,7 @@ Before the two fields, the form has the email address for password managers: `<i
 
 | State | What the player sees |
 |---|---|
-| Empty field, also a new password of only spaces | `error_field_required` at the field, `error_validation_failed` above the form |
+| Empty field | `error_field_required` at the field, `error_validation_failed` above the form. The API gives the same answer for a new password of only spaces. The check of the web app says "too short" for fewer than 12 spaces, as on `/reset-password`. |
 | New password too short | `error_field_password_too_short` at the field, the same message above |
 | Either password too long | `error_field_password_too_long` at the field, the same message above |
 | New password with other characters | `error_field_password_invalid_characters` at the field, the same message above |

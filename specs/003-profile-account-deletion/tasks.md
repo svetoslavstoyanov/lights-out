@@ -84,7 +84,7 @@ No tasks. There is no new package, project or folder of the structure. The one n
 
 ### Design for User Story 2
 
-- [ ] T019 [DESIGN] [US2] Design in Penpot, with all texts and states: `/account/password`, its link on `/account` and the message there after a change; add the message table, also with the new wording of "Your password was changed", to `specs/003-profile-account-deletion/plan.md`
+- [X] T019 [DESIGN] [US2] Design in Penpot, with all texts and states: `/account/password`, its link on `/account` and the message there after a change; add the message table, also with the new wording of "Your password was changed", to `specs/003-profile-account-deletion/plan.md`
 
 ### Acceptance tests for User Story 2 (REQUIRED)
 
