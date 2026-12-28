@@ -28,6 +28,11 @@ export type ApiError = {
     retryAfter?: number;
 };
 
+export type ChangePasswordRequest = {
+    currentPassword: string;
+    newPassword: string;
+};
+
 export type ComponentState = 'ok' | 'unavailable';
 
 export type ConfirmEmailRequest = {
@@ -333,6 +338,43 @@ export type ResetPasswordResponses = {
 };
 
 export type ResetPasswordResponse = ResetPasswordResponses[keyof ResetPasswordResponses];
+
+export type ChangePasswordData = {
+    body: ChangePasswordRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/password-changes';
+};
+
+export type ChangePasswordErrors = {
+    /**
+     * validation_failed, bad_request or wrong_password
+     */
+    400: ApiError;
+    /**
+     * not_logged_in
+     */
+    401: ApiError;
+    /**
+     * login_locked or too_many_requests
+     */
+    429: ApiError;
+    /**
+     * Unexpected failure. Nothing has changed.
+     */
+    500: ApiError;
+};
+
+export type ChangePasswordError = ChangePasswordErrors[keyof ChangePasswordErrors];
+
+export type ChangePasswordResponses = {
+    /**
+     * Changed. The session goes on with a new key, and the old one stops working.
+     */
+    204: void;
+};
+
+export type ChangePasswordResponse = ChangePasswordResponses[keyof ChangePasswordResponses];
 
 export type DeleteAccountData = {
     body: DeleteAccountRequest;

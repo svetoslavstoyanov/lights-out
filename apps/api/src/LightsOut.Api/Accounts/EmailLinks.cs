@@ -120,9 +120,15 @@ public sealed class EmailLinks(TimeProvider time)
         }
 
         // There is another one while its email is on its way. It must not work a second time.
-        await Open(database, link.AccountId, link.Purpose)
-            .ExecuteUpdateAsync(set => set.SetProperty(one => one.UsedAt, now));
+        await UseAllAsync(database, link.AccountId, link.Purpose);
         return true;
+    }
+
+    /// <summary>Marks the open links of an account as used, so that none works. The caller has locked the account.</summary>
+    public Task UseAllAsync(AppDbContext database, Guid accountId, EmailLinkPurpose purpose)
+    {
+        var now = time.GetUtcNow();
+        return Open(database, accountId, purpose).ExecuteUpdateAsync(set => set.SetProperty(one => one.UsedAt, now));
     }
 
     /// <summary>Those that are neither used nor replaced. They can be too old.</summary>

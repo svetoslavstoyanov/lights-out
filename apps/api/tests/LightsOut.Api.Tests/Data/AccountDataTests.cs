@@ -118,7 +118,7 @@ public class AccountDataTests(TestDatabase database) : IClassFixture<TestDatabas
         Assert.Equal(
             [
                 "accountDeleted", "emailConfirmed", "limitReached", "loggedIn", "loggedOut",
-                "loginFailed", "loginLocked", "passwordReset", "signedUp",
+                "loginFailed", "loginLocked", "passwordChanged", "passwordReset", "signedUp",
             ],
             stored.Order(StringComparer.Ordinal));
         Assert.Equal(types, read.Order());

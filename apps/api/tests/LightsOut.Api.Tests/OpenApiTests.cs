@@ -114,7 +114,7 @@ public class OpenApiTests
     }
 
     [Fact]
-    public void TheResetOperationIsDescribedWithTheRulesOfANewPassword()
+    public void TheResetOperationIsDescribed()
     {
         var document = ReadDocument();
         var operation = document.GetProperty("paths").GetProperty("/api/v1/password-resets").GetProperty("post");
@@ -124,14 +124,10 @@ public class OpenApiTests
         Assert.Equal(["204", "400", "500"], answers.EnumerateObject().Select(answer => answer.Name).Order(StringComparer.Ordinal));
         Assert.Equal(
             "validation_failed or one of the link codes", answers.GetProperty("400").GetProperty("description").GetString());
-        var schemas = document.GetProperty("components").GetProperty("schemas");
-        var request = schemas.GetProperty("ResetPasswordRequest");
+        var request = document.GetProperty("components").GetProperty("schemas").GetProperty("ResetPasswordRequest");
         Assert.Equal(["token", "password"], request.GetProperty("required").EnumerateArray().Select(one => one.GetString()));
         var fields = request.GetProperty("properties");
         Assert.Equal(100, fields.GetProperty("token").GetProperty("maxLength").GetInt32());
-        Assert.Equal(
-            schemas.GetProperty("SignUpRequest").GetProperty("properties").GetProperty("password").GetRawText(),
-            fields.GetProperty("password").GetRawText());
     }
 
     [Fact]
@@ -202,6 +198,55 @@ public class OpenApiTests
         Assert.Equal(["displayName", "email"], account.GetProperty("required").EnumerateArray().Select(one => one.GetString()));
         Assert.All(account.GetProperty("properties").EnumerateObject(), field =>
             Assert.Equal("string", field.Value.GetProperty("type").ToString()));
+    }
+
+    [Fact]
+    public void TheOperationThatChangesThePasswordIsDescribed()
+    {
+        var document = ReadDocument();
+        var operation = document.GetProperty("paths").GetProperty("/api/v1/password-changes").GetProperty("post");
+
+        Assert.Equal("changePassword", operation.GetProperty("operationId").GetString());
+        Assert.Equal("Set a new password and end all other sessions", operation.GetProperty("summary").GetString());
+        Assert.Equal("Accounts", Assert.Single(operation.GetProperty("tags").EnumerateArray()).GetString());
+        Assert.Equal("""[{"session":[]}]""", JsonSerializer.Serialize(operation.GetProperty("security")));
+        Assert.True(operation.GetProperty("requestBody").GetProperty("required").GetBoolean());
+        var answers = operation.GetProperty("responses");
+        Assert.Equal(
+            [
+                ("204", "Changed. The session goes on with a new key, and the old one stops working."),
+                ("400", "validation_failed, bad_request or wrong_password"),
+                ("401", "not_logged_in"),
+                ("429", "login_locked or too_many_requests"),
+                ("500", "Unexpected failure. Nothing has changed."),
+            ],
+            answers.EnumerateObject().Select(one => (one.Name, one.Value.GetProperty("description").GetString()!))
+                .OrderBy(one => one.Name, StringComparer.Ordinal));
+        Assert.Equal(
+            "The session cookie, described in web.md of 002-accounts",
+            answers.GetProperty("204").GetProperty("headers").GetProperty("Set-Cookie").GetProperty("description").GetString());
+        Assert.True(answers.GetProperty("429").GetProperty("headers").TryGetProperty("Retry-After", out _));
+        var request = document.GetProperty("components").GetProperty("schemas").GetProperty("ChangePasswordRequest");
+        Assert.Equal(
+            ["currentPassword", "newPassword"], request.GetProperty("required").EnumerateArray().Select(one => one.GetString()));
+        // The rules for new passwords do not count for the current one.
+        var current = request.GetProperty("properties").GetProperty("currentPassword");
+        Assert.Equal(["maxLength", "type"], current.EnumerateObject().Select(rule => rule.Name).Order(StringComparer.Ordinal));
+        Assert.Equal(128, current.GetProperty("maxLength").GetInt32());
+    }
+
+    [Fact]
+    public void ANewPasswordHasTheSameRulesEverywhere()
+    {
+        var schemas = ReadDocument().GetProperty("components").GetProperty("schemas");
+
+        var signUp = RulesOf("SignUpRequest", "password");
+        Assert.Contains("\"minLength\"", signUp, StringComparison.Ordinal);
+        Assert.Equal(signUp, RulesOf("ResetPasswordRequest", "password"));
+        Assert.Equal(signUp, RulesOf("ChangePasswordRequest", "newPassword"));
+
+        string RulesOf(string request, string field) =>
+            schemas.GetProperty(request).GetProperty("properties").GetProperty(field).GetRawText();
     }
 
     [Fact]
