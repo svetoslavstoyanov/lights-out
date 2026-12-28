@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Microsoft.Net.Http.Headers;
 
 namespace LightsOut.Api.AcceptanceTests.Support;
 
@@ -22,6 +23,9 @@ public sealed record SignUpDetails(string Email, string Password, string Display
     public static SignUpDetails New(string email) =>
         new(email, $"pw-{Guid.NewGuid():N}", $"P{Guid.NewGuid().ToString("N")[..15]}");
 }
+
+/// <summary>A session as a browser keeps it: the pair that it sends back and the value of the cookie.</summary>
+public sealed record LoginSession(string Pair, string Value);
 
 /// <summary>The requests of contracts/openapi.yaml, as a client sends them.</summary>
 public static class AccountRequests
@@ -66,6 +70,74 @@ public static class AccountRequests
         Assert.Equal(HttpStatusCode.Accepted, response.StatusCode);
         return (await host.Mail.WaitForAsync(details.Email))[0];
     }
+
+    /// <summary>A new player who has signed up and confirmed the email address, but is not logged in.</summary>
+    public static async Task<SignUpDetails> ConfirmedPlayerAsync(this TestHost host, SignUpDetails? details = null)
+    {
+        details ??= SignUpDetails.New();
+        var email = await host.SignUpAndWaitForEmailAsync(details);
+        using var client = host.Connect();
+        using var response = await client.ConfirmEmailAsync(email.TokenFor(ConfirmEmailPage), details.Password);
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        return details;
+    }
+
+    public static HttpRequestMessage LogInRequest(string email, string password, bool stayLoggedIn) =>
+        new(HttpMethod.Post, new Uri("/api/v1/sessions", UriKind.Relative))
+        {
+            Content = JsonContent.Create(new { email, password, stayLoggedIn }),
+        };
+
+    public static async Task<HttpResponseMessage> LogInAsync(
+        this HttpClient client, string email, string password, bool stayLoggedIn = false)
+    {
+        using var request = LogInRequest(email, password, stayLoggedIn);
+        return await client.SendAsync(request, TestContext.Current.CancellationToken);
+    }
+
+    /// <summary>
+    /// Logs a confirmed player in from a browser of its own, which the test then forgets but for the
+    /// cookie. Each call starts another session.
+    /// </summary>
+    public static async Task<LoginSession> LogInPlayerAsync(
+        this TestHost host, SignUpDetails player, bool stayLoggedIn = false)
+    {
+        using var client = host.Connect();
+        using var response = await client.LogInAsync(player.Email, player.Password, stayLoggedIn);
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        Assert.True(response.Headers.CacheControl?.NoStore, "the answer has no Cache-Control: no-store");
+        Assert.Empty(await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+        var cookie = response.SessionCookie();
+        return new(cookie.CookiePair(), cookie.Value.ToString());
+    }
+
+    /// <summary>The one cookie that an answer sets.</summary>
+    public static SetCookieHeaderValue SessionCookie(this HttpResponseMessage response)
+    {
+        Assert.True(response.Headers.TryGetValues("Set-Cookie", out var cookies), "the answer sets no cookie");
+        return SetCookieHeaderValue.Parse(Assert.Single(cookies));
+    }
+
+    /// <summary>The cookie as a browser sends it back.</summary>
+    public static string CookiePair(this SetCookieHeaderValue cookie) => $"{cookie.Name}={cookie.Value}";
+
+    /// <summary>Sends a request from a new client that has nothing but this cookie.</summary>
+    public static async Task<HttpResponseMessage> SendWithCookieAsync(
+        this TestHost host, HttpMethod method, string path, string? cookie)
+    {
+        using var client = host.Connect();
+        using var request = new HttpRequestMessage(method, new Uri(path, UriKind.Relative));
+        if (cookie is not null)
+        {
+            request.Headers.Add("Cookie", cookie);
+        }
+
+        return await client.SendAsync(request, TestContext.Current.CancellationToken);
+    }
+
+    /// <summary><c>getAccount</c> with only this cookie.</summary>
+    public static Task<HttpResponseMessage> GetAccountAsync(this TestHost host, string? cookie) =>
+        host.SendWithCookieAsync(HttpMethod.Get, "/api/v1/account", cookie);
 
     /// <summary>
     /// Everything of an answer that a caller could compare to learn something: status, headers and

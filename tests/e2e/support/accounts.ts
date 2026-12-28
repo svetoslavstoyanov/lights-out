@@ -1,13 +1,13 @@
 import { join } from "node:path";
-import { type Browser, type Page } from "@playwright/test";
+import { type Browser, type BrowserContext, type Page } from "@playwright/test";
 import { repositoryRoot } from "./commands.ts";
 import { connectionHeaders, expect } from "./connection.ts";
 import { containers, docker, instanceSetting, readSetting } from "./instance.ts";
 import { linkTo, newEmail, waitForEmails } from "./mail.ts";
-import { productName } from "./status.ts";
+import { productName, value } from "./status.ts";
 
 // The pages of user story 1 of specs/002-accounts as a visitor finds them, with the texts of
-// "Pages of user story 1" in plan.md.
+// "Pages of user story 1" in plan.md, and logging in with those of user story 2.
 
 export const text = {
   signUpTitle: "Sign up",
@@ -189,6 +189,79 @@ export async function createAccount(browser: Browser, details = newDetails()): P
     await context.close();
   }
   return details;
+}
+
+/** The texts of the login and account pages, by their message keys, so that a test can translate them. */
+const logInWords = {
+  form_email: text.email,
+  form_password: text.password,
+  log_in_stay: "Stay logged in",
+  log_in_submit: text.logIn,
+  account_title: "Your account",
+  sign_up_display_name: text.displayName,
+};
+export type LogInWords = typeof logInWords;
+
+export const emailInput = (page: Page, w: LogInWords = logInWords) =>
+  main(page).getByLabel(w.form_email, { exact: true });
+export const passwordInput = (page: Page, w: LogInWords = logInWords) =>
+  main(page).getByLabel(w.form_password, { exact: true });
+export const stayBox = (page: Page, w: LogInWords = logInWords) =>
+  main(page).getByRole("checkbox", { name: w.log_in_stay, exact: true });
+export const logInButton = (page: Page, w: LogInWords = logInWords) =>
+  button(page, w.log_in_submit);
+
+export async function fillLogIn(
+  page: Page,
+  { email, password }: { email: string; password: string },
+  { stay = false, w = logInWords } = {},
+): Promise<void> {
+  await emailInput(page, w).fill(email);
+  await passwordInput(page, w).fill(password);
+  if (stay) await stayBox(page, w).check();
+}
+
+/** Fills in the login form of the page that is open, and sends it. */
+export async function logIn(
+  page: Page,
+  details: { email: string; password: string },
+  options: { stay?: boolean; w?: LogInWords } = {},
+): Promise<void> {
+  await fillLogIn(page, details, options);
+  await logInButton(page, options.w).click();
+}
+
+export async function expectAccountPage(
+  page: Page,
+  details: Details,
+  w: LogInWords = logInWords,
+): Promise<void> {
+  await expect(heading(page)).toHaveText(w.account_title);
+  expect(new URL(page.url()).pathname).toBe("/account");
+  await expect(value(main(page), w.sign_up_display_name)).toHaveText(details.displayName);
+  await expect(value(main(page), w.form_email)).toHaveText(details.email);
+}
+
+/** From the login page to the account page, for a player from `createAccount`. */
+export async function logInToAccount(page: Page, details: Details, { stay = false } = {}) {
+  await open(page, "/log-in", text.logInTitle);
+  await logIn(page, details, { stay });
+  await expectAccountPage(page, details);
+}
+
+/**
+ * The same player logged in once more, in a second browser with its own connection. The caller
+ * closes the context.
+ */
+export async function logInElsewhere(
+  browser: Browser,
+  details: Details,
+  { stay = false } = {},
+): Promise<{ page: Page; context: BrowserContext }> {
+  const context = await browser.newContext({ extraHTTPHeaders: connectionHeaders() });
+  const page = await context.newPage();
+  await logInToAccount(page, details, { stay });
+  return { page, context };
 }
 
 /**

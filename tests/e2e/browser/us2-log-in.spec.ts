@@ -7,18 +7,26 @@ import {
   confirmWith,
   createAccount,
   type Details,
+  emailInput,
   errorTitle,
+  expectAccountPage,
+  fillLogIn,
   heading,
   link,
+  logIn,
+  logInButton,
+  logInToAccount,
   main,
   newDetails,
   newPassword,
   open,
   pageTitle,
+  passwordInput,
   productDomain,
   sentForms,
   signUp,
   signUpForLink,
+  stayBox,
   text,
 } from "../support/accounts.ts";
 import {
@@ -36,14 +44,7 @@ import {
 } from "../support/checks.ts";
 import { connectionHeaders, expect, test } from "../support/connection.ts";
 import { newEmail } from "../support/mail.ts";
-import {
-  announcement,
-  offlineUrl,
-  productName,
-  shown,
-  supportEmail,
-  value,
-} from "../support/status.ts";
+import { announcement, offlineUrl, productName, shown, supportEmail } from "../support/status.ts";
 
 // User story 2 of specs/002-accounts, as a player meets it, with the texts of "Pages of user
 // story 2" in plan.md. The browser cannot move the clock of the app, so 24 hours without activity,
@@ -115,13 +116,6 @@ const unreachable = "We cannot be reached right now. Please try again in a momen
 // ---------------------------------------------------------------------------------------------
 // What a player finds
 
-const emailInput = (page: Page, w: Words = english) =>
-  main(page).getByLabel(w.form_email, { exact: true });
-const passwordInput = (page: Page, w: Words = english) =>
-  main(page).getByLabel(w.form_password, { exact: true });
-const stayBox = (page: Page, w: Words = english) =>
-  main(page).getByRole("checkbox", { name: w.log_in_stay, exact: true });
-const logInButton = (page: Page, w: Words = english) => button(page, w.log_in_submit);
 const logOutButton = (page: Page, w: Words = english) => button(page, w.account_log_out);
 const headerAccount = (page: Page, w: Words = english) => bannerLink(page, w.header_account);
 
@@ -139,45 +133,11 @@ async function expectLogInPage(page: Page, w: Words = english): Promise<void> {
   await expect(passwordInput(page, w)).toBeVisible();
 }
 
-async function fillLogIn(
-  page: Page,
-  { email, password }: { email: string; password: string },
-  { stay = false, w = english } = {},
-): Promise<void> {
-  await emailInput(page, w).fill(email);
-  await passwordInput(page, w).fill(password);
-  if (stay) await stayBox(page, w).check();
-}
-
-/** Fills in the login form of the page that is open, and sends it. */
-async function logIn(
-  page: Page,
-  details: { email: string; password: string },
-  options: { stay?: boolean; w?: Words } = {},
-): Promise<void> {
-  await fillLogIn(page, details, options);
-  await logInButton(page, options.w).click();
-}
-
 /** Sends the form and waits for the answer of the server. */
 async function logInAndWait(page: Page, details: { email: string; password: string }) {
   const answered = page.waitForResponse((one) => one.request().method() === "POST");
   await logIn(page, details);
   return answered;
-}
-
-async function expectAccountPage(page: Page, details: Details, w: Words = english): Promise<void> {
-  await expect(heading(page)).toHaveText(w.account_title);
-  expect(new URL(page.url()).pathname).toBe("/account");
-  await expect(value(main(page), w.sign_up_display_name)).toHaveText(details.displayName);
-  await expect(value(main(page), w.form_email)).toHaveText(details.email);
-}
-
-/** From the login page to the account page. */
-async function logInToAccount(page: Page, details: Details, { stay = false } = {}) {
-  await open(page, "/log-in", english.log_in_title);
-  await logIn(page, details, { stay });
-  await expectAccountPage(page, details);
 }
 
 const sessionCookie = async (context: BrowserContext) =>

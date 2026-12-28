@@ -28,7 +28,7 @@ public class LoginLockTests(TestServices services)
     public async Task US2AS3US2AS7SC004EveryAddressGetsTheSameAnswersBeforeAndDuringTheLock()
     {
         await using var host = await services.StartHostAsync();
-        var confirmed = await ConfirmedAsync(host);
+        var confirmed = await host.ConfirmedPlayerAsync();
         var unconfirmed = (await UnconfirmedAsync(host)).Details;
         var unconfirmedWithRightPassword = (await UnconfirmedAsync(host)).Details;
         var unknown = TestData.NewEmail();
@@ -143,8 +143,8 @@ public class LoginLockTests(TestServices services)
     public async Task US2AS7UpperAndLowerCaseDoNotMakeANewAddress()
     {
         await using var host = await services.StartHostAsync();
-        var player = await ConfirmedAsync(host);
-        var other = await ConfirmedAsync(host);
+        var player = await host.ConfirmedPlayerAsync();
+        var other = await host.ConfirmedPlayerAsync();
         var email = player.Email;
         string[] spellings =
         [
@@ -171,7 +171,7 @@ public class LoginLockTests(TestServices services)
     public async Task FR009TheRightPasswordForgetsTheAttempts()
     {
         await using var host = await services.StartHostAsync();
-        var player = await ConfirmedAsync(host);
+        var player = await host.ConfirmedPlayerAsync();
         for (var round = 0; round < 2; round++)
         {
             await FailAsync(host, player.Email, 4);
@@ -196,7 +196,7 @@ public class LoginLockTests(TestServices services)
     {
         password = password.Replace("{128}", new string('a', 128), StringComparison.Ordinal);
         await using var host = await services.StartHostAsync();
-        var player = await ConfirmedAsync(host);
+        var player = await host.ConfirmedPlayerAsync();
 
         await FailAsync(host, player.Email, 5, password);
 
@@ -231,7 +231,7 @@ public class LoginLockTests(TestServices services)
     public async Task US2AS7TheLockEndsAfter15Minutes(bool withAccount)
     {
         await using var host = await services.StartHostAsync();
-        var player = withAccount ? await ConfirmedAsync(host) : SignUpDetails.New();
+        var player = withAccount ? await host.ConfirmedPlayerAsync() : SignUpDetails.New();
         await FailAsync(host, player.Email, 5);
         host.Clock.Advance(LockTime - TimeSpan.FromSeconds(30));
 
@@ -265,7 +265,7 @@ public class LoginLockTests(TestServices services)
     public async Task US2AS7Only5FailuresWithin15MinutesLock(int minutesLater, bool locks)
     {
         await using var host = await services.StartHostAsync();
-        var player = await ConfirmedAsync(host);
+        var player = await host.ConfirmedPlayerAsync();
         await FailAsync(host, player.Email, 4);
         host.Clock.Advance(TimeSpan.FromMinutes(minutesLater));
         await FailAsync(host, player.Email, 1);
@@ -286,7 +286,7 @@ public class LoginLockTests(TestServices services)
     public async Task US2AS7EachFailureCountsFor15Minutes()
     {
         await using var host = await services.StartHostAsync();
-        var player = await ConfirmedAsync(host);
+        var player = await host.ConfirmedPlayerAsync();
         await FailAsync(host, player.Email, 1);
         host.Clock.Advance(TimeSpan.FromMinutes(10));
         await FailAsync(host, player.Email, 3);
@@ -308,7 +308,7 @@ public class LoginLockTests(TestServices services)
     public async Task US2AS7Only5OfManyPasswordsAtTheSameMomentAreChecked(bool withAccount)
     {
         await using var host = await services.StartHostAsync();
-        var email = withAccount ? (await ConfirmedAsync(host)).Email : TestData.NewEmail();
+        var email = withAccount ? (await host.ConfirmedPlayerAsync()).Email : TestData.NewEmail();
 
         var answers = await Task.WhenAll(Enumerable.Range(0, 20).Select(_ => LogInAsync(host, email, WrongPassword)));
 
@@ -340,17 +340,17 @@ public class LoginLockTests(TestServices services)
     {
         const string Address = "192.0.2.77";
         await using var host = await services.StartHostAsync();
-        var player = await ConfirmedAsync(host);
+        var player = await host.ConfirmedPlayerAsync();
         using var busy = host.Connect(Address);
         for (var attempt = 0; attempt < 30; attempt++)
         {
-            using var response = await SendLogInAsync(busy, TestData.NewEmail(), WrongPassword);
+            using var response = await busy.LogInAsync(TestData.NewEmail(), WrongPassword);
             await AssertWrongDetailsAsync(response);
         }
 
         for (var more = 0; more < 3; more++)
         {
-            using var refused = await SendLogInAsync(busy, player.Email, player.Password);
+            using var refused = await busy.LogInAsync(player.Email, player.Password);
             Assert.InRange(await refused.AssertTooManyRequestsAsync(), 1, 900);
             Assert.False(refused.Headers.Contains("Set-Cookie"), "a refused login sets a cookie");
         }
@@ -361,7 +361,7 @@ public class LoginLockTests(TestServices services)
         using var other = await LogInAsync(host, player.Email, player.Password);
         AssertLoggedIn(other);
         host.Clock.Advance(LockTime);
-        using var later = await SendLogInAsync(busy, player.Email, player.Password);
+        using var later = await busy.LogInAsync(player.Email, player.Password);
         AssertLoggedIn(later);
     }
 
@@ -369,7 +369,7 @@ public class LoginLockTests(TestServices services)
     public async Task FR010LoginsAndConfirmationsCountTogether()
     {
         await using var host = await services.StartHostAsync(new Dictionary<string, string> { ["LIMIT_LOGINS"] = "4" });
-        var player = await ConfirmedAsync(host);
+        var player = await host.ConfirmedPlayerAsync();
         var other = await UnconfirmedAsync(host);
         using var busy = host.Connect();
         for (var attempt = 0; attempt < 2; attempt++)
@@ -379,12 +379,12 @@ public class LoginLockTests(TestServices services)
         }
 
         // A right password counts too.
-        using var right = await SendLogInAsync(busy, player.Email, player.Password);
+        using var right = await busy.LogInAsync(player.Email, player.Password);
         AssertLoggedIn(right);
-        using var wrong = await SendLogInAsync(busy, TestData.NewEmail(), WrongPassword);
+        using var wrong = await busy.LogInAsync(TestData.NewEmail(), WrongPassword);
         await AssertWrongDetailsAsync(wrong);
 
-        using var login = await SendLogInAsync(busy, player.Email, player.Password);
+        using var login = await busy.LogInAsync(player.Email, player.Password);
         await login.AssertTooManyRequestsAsync();
         using var confirming = await busy.ConfirmEmailAsync(other.Token, other.Details.Password);
         await confirming.AssertTooManyRequestsAsync();
@@ -394,17 +394,17 @@ public class LoginLockTests(TestServices services)
     public async Task FR010RefusalsOfAConnectionDoNotLockTheAddress()
     {
         await using var host = await services.StartHostAsync(new Dictionary<string, string> { ["LIMIT_LOGINS"] = "2" });
-        var player = await ConfirmedAsync(host);
+        var player = await host.ConfirmedPlayerAsync();
         using var busy = host.Connect();
         for (var attempt = 0; attempt < 2; attempt++)
         {
-            using var response = await SendLogInAsync(busy, player.Email, WrongPassword);
+            using var response = await busy.LogInAsync(player.Email, WrongPassword);
             await AssertWrongDetailsAsync(response);
         }
 
         for (var attempt = 0; attempt < 8; attempt++)
         {
-            using var refused = await SendLogInAsync(busy, player.Email, WrongPassword);
+            using var refused = await busy.LogInAsync(player.Email, WrongPassword);
             await refused.AssertTooManyRequestsAsync();
         }
 
@@ -424,7 +424,7 @@ public class LoginLockTests(TestServices services)
         await using var host = await services.StartHostAsync();
         var player = kind switch
         {
-            "confirmed" => await ConfirmedAsync(host),
+            "confirmed" => await host.ConfirmedPlayerAsync(),
             "unconfirmed" => (await UnconfirmedAsync(host)).Details,
             _ => SignUpDetails.New(),
         };
@@ -435,14 +435,14 @@ public class LoginLockTests(TestServices services)
         using var client = host.Connect(Address);
         for (var attempt = 0; attempt < 5; attempt++)
         {
-            using var response = await SendLogInAsync(client, player.Email, password);
+            using var response = await client.LogInAsync(player.Email, password);
             await AssertWrongDetailsAsync(response);
         }
 
         // Refused during the lock, so they add nothing.
         for (var attempt = 0; attempt < 3; attempt++)
         {
-            using var response = await SendLogInAsync(client, player.Email, password);
+            using var response = await client.LogInAsync(player.Email, password);
             await AssertLockedAsync(response);
         }
 
@@ -461,15 +461,11 @@ public class LoginLockTests(TestServices services)
 
     // Requests
 
-    private static Task<HttpResponseMessage> SendLogInAsync(HttpClient client, string email, string password) =>
-        client.PostAsJsonAsync(
-            new Uri("/api/v1/sessions", UriKind.Relative), new { email, password, stayLoggedIn = false }, Cancel);
-
     /// <summary>Every attempt comes from a new connection, so that no limit of a connection counts.</summary>
     private static async Task<HttpResponseMessage> LogInAsync(TestHost host, string email, string password)
     {
         using var client = host.Connect();
-        return await SendLogInAsync(client, email, password);
+        return await client.LogInAsync(email, password);
     }
 
     private static async Task FailAsync(TestHost host, string email, int times, string password = WrongPassword)
@@ -488,15 +484,6 @@ public class LoginLockTests(TestServices services)
         var details = SignUpDetails.New();
         var email = await host.SignUpAndWaitForEmailAsync(details);
         return (details, email.TokenFor(AccountRequests.ConfirmEmailPage));
-    }
-
-    internal static async Task<SignUpDetails> ConfirmedAsync(TestHost host)
-    {
-        var (details, token) = await UnconfirmedAsync(host);
-        using var client = host.Connect();
-        using var response = await client.ConfirmEmailAsync(token, details.Password);
-        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
-        return details;
     }
 
     // What no endpoint shows. data-model.md names the tables and columns.
@@ -571,7 +558,7 @@ public class LoginTimeTests(TestServices services)
         await using var host = await services.StartHostAsync();
         // One more for the warm-up. Real Argon2id settings, as in production.
         var accounts = await Task.WhenAll(
-            Enumerable.Range(0, Players + 1).Select(_ => LoginLockTests.ConfirmedAsync(host)));
+            Enumerable.Range(0, Players + 1).Select(_ => host.ConfirmedPlayerAsync()));
         var clients = accounts.Select(_ => host.Connect()).ToArray();
         var start = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 

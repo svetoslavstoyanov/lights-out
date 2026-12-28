@@ -175,7 +175,7 @@ public class SignUpTests(TestServices services)
     {
         await using var host = await services.StartHostAsync();
         var owner = SignUpDetails.New();
-        await ConfirmedAsync(host, owner);
+        await host.ConfirmedPlayerAsync(owner);
         var stored = Assert.Single(await AccountsAsync(host, owner.Email)).GetRawText();
         host.Clock.Advance(TimeSpan.FromDays(1));
         using var client = host.Connect();
@@ -195,7 +195,7 @@ public class SignUpTests(TestServices services)
     {
         await using var host = await services.StartHostAsync();
         var owner = SignUpDetails.New();
-        await ConfirmedAsync(host, owner);
+        await host.ConfirmedPlayerAsync(owner);
         var stored = Assert.Single(await AccountsAsync(host, owner.Email)).GetRawText();
 
         await SignUpAsync(host, SignUpDetails.New(owner.Email.ToUpperInvariant()));
@@ -338,7 +338,7 @@ public class SignUpTests(TestServices services)
         var unconfirmed = SignUpDetails.New();
         await host.SignUpAndWaitForEmailAsync(unconfirmed);
         var confirmed = SignUpDetails.New();
-        await ConfirmedAsync(host, confirmed);
+        await host.ConfirmedPlayerAsync(confirmed);
 
         var forNew = await SignUpAsync(host, SignUpDetails.New());
         var forUnconfirmed = await SignUpAsync(host, SignUpDetails.New(unconfirmed.Email));
@@ -359,7 +359,7 @@ public class SignUpTests(TestServices services)
         var unconfirmed = SignUpDetails.New();
         await host.SignUpAndWaitForEmailAsync(unconfirmed);
         var confirmed = SignUpDetails.New();
-        await ConfirmedAsync(host, confirmed);
+        await host.ConfirmedPlayerAsync(confirmed);
         var answers = new List<string>();
 
         foreach (var address in new[] { TestData.NewEmail(), unconfirmed.Email, confirmed.Email })
@@ -386,7 +386,7 @@ public class SignUpTests(TestServices services)
         var holder = SignUpDetails.New();
         if (confirmed)
         {
-            await ConfirmedAsync(host, holder);
+            await host.ConfirmedPlayerAsync(holder);
         }
         else
         {
@@ -455,7 +455,7 @@ public class SignUpTests(TestServices services)
     {
         await using var host = await services.StartHostAsync();
         var owner = SignUpDetails.New();
-        await ConfirmedAsync(host, owner);
+        await host.ConfirmedPlayerAsync(owner);
         using var client = host.Connect();
 
         using var response = await client.SignUpAsync(SignUpDetails.New(owner.Email) with { DisplayName = owner.DisplayName });
@@ -1006,7 +1006,7 @@ public class SignUpTests(TestServices services)
         }
         else if (kind == Address.Confirmed)
         {
-            await ConfirmedAsync(host, details);
+            await host.ConfirmedPlayerAsync(details);
         }
 
         return details.Email;
@@ -1015,14 +1015,6 @@ public class SignUpTests(TestServices services)
     /// <summary>The whole row of the one account with this address.</summary>
     private static async Task<string> StoredAsync(TestHost host, string email) =>
         Assert.Single(await AccountsAsync(host, email)).GetRawText();
-
-    private static async Task ConfirmedAsync(TestHost host, SignUpDetails details)
-    {
-        var email = await host.SignUpAndWaitForEmailAsync(details);
-        using var client = host.Connect();
-        using var response = await client.ConfirmEmailAsync(email.TokenFor(AccountRequests.ConfirmEmailPage), details.Password);
-        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
-    }
 
     private static async Task<string?> LinkStateAsync(HttpClient client, string token)
     {
