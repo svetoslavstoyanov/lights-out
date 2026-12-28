@@ -566,7 +566,8 @@ public class PasswordResetTests(TestServices services)
 
         await AssertResetAsync(response);
         var notice = await WaitForNoticesAsync(host, player.Email, 1);
-        Assert.Equal($"{TestHost.WebUrl}{ForgotPasswordPage}", Assert.Single(notice.Links).AbsoluteUri);
+        // specs/003 gives the notice a wording that is true after a reset and after a change.
+        PasswordChangedNotice.AssertText(notice);
         AssertFromTheProduct(notice);
         Assert.DoesNotContain(password, notice.Text, StringComparison.Ordinal);
         Assert.DoesNotContain(token, notice.Text, StringComparison.Ordinal);

@@ -37,6 +37,7 @@ public static class AccountRequests
     public const string ConfirmEmailPage = "/confirm-email";
     public const string ResetPasswordPage = "/reset-password";
     public const string AccountDeletionsPath = "/api/v1/account-deletions";
+    public const string PasswordChangesPath = "/api/v1/password-changes";
 
     public static Task<HttpResponseMessage> SignUpAsync(this HttpClient client, SignUpDetails details) =>
         client.PostAsync(
@@ -174,6 +175,19 @@ public static class AccountRequests
         return await client.DeleteAccountAsync(cookie, password);
     }
 
+    /// <summary><c>changePassword</c> with this cookie, from the connection of this client.</summary>
+    public static Task<HttpResponseMessage> ChangePasswordAsync(
+        this HttpClient client, string? cookie, string currentPassword, string newPassword) =>
+        client.PostWithCookieAsync(PasswordChangesPath, cookie, new { currentPassword, newPassword });
+
+    /// <summary><c>changePassword</c> with this cookie, from a new connection.</summary>
+    public static async Task<HttpResponseMessage> ChangePasswordAsync(
+        this TestHost host, string? cookie, string currentPassword, string newPassword)
+    {
+        using var client = host.Connect();
+        return await client.ChangePasswordAsync(cookie, currentPassword, newPassword);
+    }
+
     /// <summary><c>getAccount</c> with only this cookie.</summary>
     public static Task<HttpResponseMessage> GetAccountAsync(this TestHost host, string? cookie) =>
         host.SendWithCookieAsync(HttpMethod.Get, "/api/v1/account", cookie);
@@ -211,6 +225,49 @@ public static class AccountRequests
         Assert.Equal(429, error.GetProperty("status").GetInt32());
         var seconds = error.GetProperty("retryAfter").GetInt32();
         Assert.True(seconds >= 1, $"retryAfter is {seconds}");
+        Assert.Equal(TimeSpan.FromSeconds(seconds), response.Headers.RetryAfter?.Delta);
+        return seconds;
+    }
+
+    /// <summary>A change that worked: 204 with no body, which no cache may keep.</summary>
+    public static async Task AssertNoContentAsync(this HttpResponseMessage response)
+    {
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        Assert.True(response.Headers.CacheControl?.NoStore, "the answer has no Cache-Control: no-store");
+        Assert.Empty(await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+    }
+
+    /// <summary>An error as contracts/errors.md describes it, with this status and code.</summary>
+    public static async Task<JsonElement> AssertErrorAsync(this HttpResponseMessage response, int status, string code)
+    {
+        Assert.Equal(status, (int)response.StatusCode);
+        Assert.True(response.Headers.CacheControl?.NoStore, "the answer has no Cache-Control: no-store");
+        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+        var error = await response.Content.ReadFromJsonAsync<JsonElement>(TestContext.Current.CancellationToken);
+        Assert.Equal(status, error.GetProperty("status").GetInt32());
+        Assert.Equal(code, error.GetProperty("code").GetString());
+        return error;
+    }
+
+    /// <summary>
+    /// Checks a <c>validation_failed</c> that names exactly these fields, each with its code among
+    /// those of the field.
+    /// </summary>
+    public static async Task AssertFieldErrorsAsync(
+        this HttpResponseMessage response, params (string Field, string Code)[] expected)
+    {
+        var error = await response.AssertErrorAsync(400, "validation_failed");
+        var errors = error.GetProperty("errors").EnumerateObject().ToDictionary(
+            one => one.Name, one => one.Value.EnumerateArray().Select(code => code.GetString()).ToArray());
+        Assert.Equal(expected.Select(one => one.Field).Order(), errors.Keys.Order());
+        Assert.All(expected, one => Assert.Contains(one.Code, errors[one.Field]));
+    }
+
+    /// <summary>A refusal by the lock of the address. Returns the seconds until the next try.</summary>
+    public static async Task<int> AssertLockedAsync(this HttpResponseMessage response)
+    {
+        var error = await response.AssertErrorAsync(429, "login_locked");
+        var seconds = error.GetProperty("retryAfter").GetInt32();
         Assert.Equal(TimeSpan.FromSeconds(seconds), response.Headers.RetryAfter?.Delta);
         return seconds;
     }

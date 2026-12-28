@@ -1,7 +1,6 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Net;
-using System.Net.Http.Json;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -222,16 +221,9 @@ public class DeletedDataTests(TestServices services)
         return player with { ReservedName = again.DisplayName };
     }
 
-    // T003 adds a shared helper for this to Support/AccountRequests.cs. The two can be merged.
     private static async Task DeleteAccountAsync(TestHost host, Player player)
     {
-        using var client = host.Connect(DeletingAddress);
-        using var request = new HttpRequestMessage(HttpMethod.Post, new Uri("/api/v1/account-deletions", UriKind.Relative))
-        {
-            Content = JsonContent.Create(new { password = player.Details.Password }),
-        };
-        request.Headers.Add("Cookie", player.Session.Pair);
-        using var response = await client.SendAsync(request, Cancel);
+        using var response = await host.DeleteAccountAsync(player.Session.Pair, player.Details.Password, DeletingAddress);
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
     }
 
