@@ -29,6 +29,7 @@ ASP.NET Core has its own login cookie, which holds the whole login. The comparis
 
 - Activity is one update with its condition. It never adds a row, so a session that was just deleted does not come back. A request that found the session before its deletion still gets its answer.
 - Whoever needs the row of an account and its sessions locks the account first, with `AccountLock`.
+- Logging out follows the same order: it locks the account with `FOR KEY SHARE`, then deletes its session and adds the record. The record names the account, so it needs this lock anyway. If it came after the session, a logout and a [deletion of the account](./0006-account-deletion.md) could wait for each other in a circle. The lock is the weakest one, so other logouts and logins do not wait for it.
 - The cleanup leaves rows that are being changed for its next run. A password reset deletes several sessions too, and the two could otherwise wait for each other in a circle.
 
 ## Consequences
