@@ -290,6 +290,28 @@ public sealed class PasswordResetTests : IClassFixture<TestDatabase>, IAsyncDisp
     // The notice
 
     [Fact]
+    public async Task ANoticeThatWaitsNeverReachesANewAccountWithTheSameAddress()
+    {
+        var (account, token) = await SaveAsync();
+        _server.Answer = _ => "451 Later";
+        Assert.Equal("done", await ResetAsync(_app, token));
+        await UntilAsync(() => Task.FromResult(_clock.Waits.Contains(TimeSpan.FromSeconds(10))));
+
+        await ChangeAsync(async data =>
+        {
+            await data.Users.Where(one => one.Id == account.Id).ExecuteDeleteAsync(Cancel);
+            data.Users.Add(TestDatabase.NewAccount(email: account.Email));
+            await data.SaveChangesAsync(Cancel);
+        });
+        _server.Answer = _ => "250 OK";
+        // A stop runs the try that waits.
+        await _app.DisposeAsync();
+
+        Assert.Single(_server.Tries);
+        Assert.Empty(_server.Accepted);
+    }
+
+    [Fact]
     public async Task ANoticeThatFailsIsSentAgainAndTheResetStays()
     {
         var (account, token) = await SaveAsync();

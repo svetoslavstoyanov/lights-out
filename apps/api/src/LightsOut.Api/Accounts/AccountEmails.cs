@@ -44,10 +44,10 @@ public sealed class AccountEmails(
         queue.Add(new EmailJob(EmailKind.PasswordReset, visitor, (job, cancel) => SendPasswordResetAsync(job, email, cancel)));
 
     /// <summary>The notice after a reset. It has no limit, so that nobody can use one up to hide a reset.</summary>
-    /// <param name="email">The normalised address.</param>
+    /// <param name="accountId">Not the address, which a new account may have by the next try.</param>
     /// <param name="visitor">Who set the new password.</param>
-    public void AddPasswordChanged(string email, IPAddress visitor) =>
-        queue.Add(new EmailJob(EmailKind.PasswordChanged, visitor, (job, cancel) => SendPasswordChangedAsync(job, email, cancel)));
+    public void AddPasswordChanged(Guid accountId, IPAddress visitor) =>
+        queue.Add(new EmailJob(EmailKind.PasswordChanged, visitor, (job, cancel) => SendPasswordChangedAsync(job, accountId, cancel)));
 
     private async Task SendAccountExistsAsync(EmailJob job, string email, CancellationToken cancel)
     {
@@ -141,10 +141,10 @@ public sealed class AccountEmails(
             cancel);
     }
 
-    private async Task SendPasswordChangedAsync(EmailJob job, string email, CancellationToken cancel)
+    private async Task SendPasswordChangedAsync(EmailJob job, Guid accountId, CancellationToken cancel)
     {
         await using var database = await databases.CreateDbContextAsync(cancel);
-        if (await database.Users.SingleOrDefaultAsync(one => one.NormalizedEmail == email, cancel) is { } account)
+        if (await database.Users.SingleOrDefaultAsync(one => one.Id == accountId, cancel) is { } account)
         {
             await sender.SendAsync(
                 job,
