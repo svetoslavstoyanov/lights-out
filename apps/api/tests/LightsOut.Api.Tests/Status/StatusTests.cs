@@ -3,6 +3,9 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Net.Sockets;
 using System.Text.Json;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using Testcontainers.PostgreSql;
 
@@ -14,6 +17,10 @@ public class StatusTests
 
     private static async Task<JsonElement> GetReportAsync(HttpClient client) =>
         await client.GetFromJsonAsync<JsonElement>(new Uri("/api/v1/status", UriKind.Relative), Cancel);
+
+    private static WebApplicationFactory<Program> WithClock(TestApi api, StoppedClock clock) =>
+        api.WithWebHostBuilder(builder =>
+            builder.ConfigureTestServices(services => services.AddSingleton<TimeProvider>(clock)));
 
     /// <summary>The one line about the database, after a check that no line has details of the connection.</summary>
     private static string ReasonIn(RecordedLogs logs)
@@ -36,7 +43,9 @@ public class StatusTests
     public async Task AStoppedDatabaseIsUnavailableAndOnlyTheLogSaysWhy()
     {
         await using var api = new TestApi();
-        using var client = api.CreateClient();
+        // The limit of the check never runs out, so a busy computer cannot end it before the refusal.
+        await using var stopped = WithClock(api, new StoppedClock());
+        using var client = stopped.CreateClient();
 
         var report = await GetReportAsync(client);
 
@@ -46,6 +55,19 @@ public class StatusTests
         var reason = ReasonIn(api.Logs);
         Assert.Contains("System.Net.Sockets.SocketException", reason, StringComparison.Ordinal);
         Assert.Contains("DatabaseCheck.cs:line", reason, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task TheTimeOfTheCheckComesFromTheTimeProvider()
+    {
+        var clock = new StoppedClock();
+        await using var api = new TestApi();
+        await using var later = WithClock(api, clock);
+        using var client = later.CreateClient();
+
+        var report = await GetReportAsync(client);
+
+        Assert.Equal(clock.GetUtcNow(), report.GetProperty("checkedAt").GetDateTimeOffset());
     }
 
     [Fact]

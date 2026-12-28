@@ -338,7 +338,14 @@ test("US3-AS1 US3-AS3 verify passes on a clean clone, with the browser tests", a
   await andRestore(prepared, async () => {
     const { code, output } = await check(prepared, "verify");
 
-    expect(code, `"vp run verify" printed at the end:\n${output.slice(-6000)}`).toBe(0);
+    // The end alone rarely names the test that failed, so its lines are repeated first.
+    const failures = output
+      .split("\n")
+      .filter((line) => /^\s*(failed \S|\[FAIL\]|✘|× |FAIL )/.test(line))
+      .join("\n");
+    expect(code, `"vp run verify" failed:\n${failures}\nAt the end:\n${output.slice(-6000)}`).toBe(
+      0,
+    );
     const passed = testsThatRan(prepared).filter(({ status }) => status === "expected");
     expect([...new Set(passed.map(({ project }) => project))]).toEqual(
       expect.arrayContaining(["browser", "outage", "tooling"]),

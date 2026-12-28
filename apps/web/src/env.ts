@@ -12,7 +12,7 @@ const text = z.string().trim().min(1, "Must not be empty");
 // so the same build runs in every environment.
 export const variables = defineEnvVars({
   PRODUCT_NAME: { public: true, schema: setting(text, ""), description: "Product name" },
-  PRODUCT_DOMAIN: { schema: setting(text, ""), description: "Product domain" },
+  PRODUCT_DOMAIN: { public: true, schema: setting(text, ""), description: "Product domain" },
   SUPPORT_EMAIL: {
     public: true,
     schema: setting(z.string().regex(/^[^\s@]+@[^\s@]+$/, "Must be an email address"), ""),
@@ -28,6 +28,15 @@ export const variables = defineEnvVars({
   API_INTERNAL_URL: {
     schema: setting(z.url("Must be a web address"), ""),
     description: "Address at which the web server reaches the API",
+  },
+  WEB_URL: {
+    schema: setting(
+      z.string().refine((value) => /^https?:/.test(value) && URL.parse(value)?.origin === value, {
+        error: "Must be a web address without a path",
+      }),
+      "",
+    ),
+    description: "Address of the website that players use",
   },
   APP_VERSION: { public: true, schema: setting(text, ""), description: "Version of the app" },
 });

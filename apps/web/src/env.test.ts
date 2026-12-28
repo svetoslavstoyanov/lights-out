@@ -7,6 +7,7 @@ const valid: Record<string, string> = {
   SUPPORT_EMAIL: "support@example.com",
   ENABLE_TEST_LANGUAGE: "false",
   API_INTERNAL_URL: "http://127.0.0.1:5080",
+  WEB_URL: "https://example.com",
   APP_VERSION: "1.2.3",
 };
 
@@ -40,7 +41,7 @@ it.each(Object.keys(valid))("refuses a missing or empty %s", async (name) => {
   }
 });
 
-it.each(["SUPPORT_EMAIL", "ENABLE_TEST_LANGUAGE", "API_INTERNAL_URL"])(
+it.each(["SUPPORT_EMAIL", "ENABLE_TEST_LANGUAGE", "API_INTERNAL_URL", "WEB_URL"])(
   "refuses a wrong %s without repeating it",
   async (name) => {
     const result = (await check({ ...valid, [name]: "hidden7f3a" }))[name];
@@ -50,17 +51,25 @@ it.each(["SUPPORT_EMAIL", "ENABLE_TEST_LANGUAGE", "API_INTERNAL_URL"])(
   },
 );
 
+it.each(["https://example.com/", "https://example.com/play", "ftp://example.com", "example.com"])(
+  "refuses WEB_URL=%s, which is no address of a website without a path",
+  async (value) => {
+    expect((await check({ ...valid, WEB_URL: value })).WEB_URL).toEqual([expect.any(String)]);
+  },
+);
+
 it("needs no settings while the app is built", async () => {
   for (const value of Object.values(await check({}, true))) expect(value).not.toBeInstanceOf(Array);
 });
 
-it("lets only the settings of the base page reach the browser, and fixes none in the build", async () => {
+it("lets only the settings that pages show reach the browser, and fixes none in the build", async () => {
   vi.resetModules();
   const { variables } = await import("./env.ts");
   const settings = Object.entries<EnvVarConfig<unknown>>(variables);
 
   expect(settings.filter(([, one]) => one.public).map(([name]) => name)).toEqual([
     "PRODUCT_NAME",
+    "PRODUCT_DOMAIN",
     "SUPPORT_EMAIL",
     "APP_VERSION",
   ]);

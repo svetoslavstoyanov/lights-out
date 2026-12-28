@@ -46,6 +46,19 @@ describe("at rest", () => {
   });
 });
 
+describe("that sends a form", () => {
+  it("does so without JavaScript and needs no action", () => {
+    expect(show({ type: "submit", onclick: undefined })).toMatch(/<button[^>]* type="submit"/);
+  });
+
+  it("looks and says the same while busy", () => {
+    const busy = { busy: true, busyLabel: "Saving" };
+    expect(show({ type: "submit", ...busy })).toBe(
+      show(busy).replace('type="button"', 'type="submit"'),
+    );
+  });
+});
+
 describe("disabled", () => {
   it.each(["main", "second"] as const)("the look %s has a dashed border", (look) => {
     const markup = show({ look, disabled: true });
@@ -89,4 +102,10 @@ describe("busy", () => {
     expect(busy).toContain("motion-safe:animate-spin");
     expectHiddenIcons(busy, 1);
   });
+});
+
+// Otherwise, a long word with large text pushes the button past a small screen.
+it("breaks a word that is too long for its width", () => {
+  const markup = html(Button, { children: content("Save") });
+  expect(classes(markup)).toEqual(expect.arrayContaining(["min-w-0", "wrap-anywhere"]));
 });

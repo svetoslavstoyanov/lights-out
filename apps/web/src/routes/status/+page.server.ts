@@ -1,10 +1,10 @@
-import { API_INTERNAL_URL } from "$app/env/private";
 import { APP_VERSION } from "$app/env/public";
-import { createApiClient, getStatus, toResult } from "@lights-out/api-client";
+import { getStatus, toResult } from "@lights-out/api-client";
 import type { PartState } from "@lights-out/ui/status";
 import { formatDateTime } from "#lib/dates.ts";
 import { getLocale } from "#lib/paraglide/runtime.js";
-import { describeError } from "#lib/server/errors.ts";
+import { createRequestClient } from "#lib/server/api.ts";
+import { logApiError } from "#lib/server/errors.ts";
 import type { PageServerLoadEvent } from "./$types";
 
 /** The three states in specs/001-project-setup/data-model.md, with what each says about the parts. */
@@ -17,23 +17,15 @@ interface StatusPage {
   lastChecked?: { dateTime: string; value: string };
 }
 
-export async function load({ locals, setHeaders }: PageServerLoadEvent): Promise<StatusPage> {
+export async function load(event: PageServerLoadEvent): Promise<StatusPage> {
   // An old report would say nothing about now.
-  setHeaders({ "cache-control": "no-store" });
+  event.setHeaders({ "cache-control": "no-store" });
 
-  const client = createApiClient({
-    baseUrl: API_INTERNAL_URL,
-    headers: { traceparent: locals.traceparent },
-    timeout: 3000,
-  });
+  const client = createRequestClient(event, 3000);
   const { data: report, error, reason } = await toResult(getStatus({ client }));
 
   if (error) {
-    // The visitor is not told why. The status of the API and the kind of error are safe to log.
-    const { traceId } = locals;
-    console.log(
-      JSON.stringify({ traceId, apiStatus: error.status, errors: describeError(reason) }),
-    );
+    logApiError(event.locals.traceId, error, reason);
     return {
       state: "serviceUnavailable",
       api: "unavailable",

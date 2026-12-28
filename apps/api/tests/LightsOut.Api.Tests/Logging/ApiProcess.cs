@@ -63,7 +63,8 @@ public sealed partial class ApiProcess : IAsyncDisposable
         var watch = Stopwatch.StartNew();
         while (!condition())
         {
-            Assert.True(watch.Elapsed < TimeSpan.FromSeconds(20), $"It printed only:\n{string.Join('\n', lines)}");
+            // Starting alone can take more than 10 seconds on a busy computer.
+            Assert.True(watch.Elapsed < TimeSpan.FromSeconds(60), $"It printed only:\n{string.Join('\n', lines)}");
             await Task.Delay(50, TestContext.Current.CancellationToken);
         }
     }

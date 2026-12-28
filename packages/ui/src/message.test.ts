@@ -37,3 +37,10 @@ it("can have no title", () => {
 it("breaks a word that is too long for a small screen with large text", () => {
   expect(html(Message, { kind: "error", text: "Explanation" })).toContain("wrap-anywhere");
 });
+
+it("can have a link on a line of its own", () => {
+  const link = { href: "/confirm-email/new", text: "Ask for a new link" };
+  const markup = html(Message, { kind: "error", text: "Explanation", link });
+  expect(text(markup)).toEqual(["Explanation", "Ask for a new link"]);
+  expect(markup).toMatch(/<p class="mt-1">\s*<a[^>]* href="\/confirm-email\/new"/);
+});

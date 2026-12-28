@@ -1,0 +1,257 @@
+# The agreed design for acceptance tests. The generated apps/api/openapi/v1.json is the source of
+# truth. It has the same content, and also getStatus from 001.
+# Codes are explained in errors.md. Every answer has "Cache-Control: no-store".
+openapi: 3.1.1
+info:
+  title: Game API
+  version: v1
+paths:
+  /api/v1/accounts:
+    post:
+      operationId: signUp
+      summary: Create an unconfirmed account and send an email
+      description: The answer is the same whether or not the email address has an account.
+      tags: [Accounts]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SignUpRequest' }
+      responses:
+        '202': { description: Accepted. An email follows. }
+        '400': { $ref: '#/components/responses/Invalid' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '500': { $ref: '#/components/responses/Failure' }
+  /api/v1/account:
+    get:
+      operationId: getAccount
+      summary: The account of the logged-in player
+      tags: [Accounts]
+      security: [{ session: [] }]
+      responses:
+        '200':
+          description: The account
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AccountDetails' }
+        '401': { $ref: '#/components/responses/NotLoggedIn' }
+        '500': { $ref: '#/components/responses/Failure' }
+  /api/v1/confirmation-emails:
+    post:
+      operationId: requestConfirmationEmail
+      summary: Send a new confirmation link
+      description: The answer is the same for every email address. Only an unconfirmed account gets an email.
+      tags: [Accounts]
+      requestBody: { $ref: '#/components/requestBodies/Email' }
+      responses:
+        '202': { description: Accepted }
+        '400': { $ref: '#/components/responses/Invalid' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '500': { $ref: '#/components/responses/Failure' }
+  /api/v1/email-confirmations:
+    post:
+      operationId: confirmEmail
+      summary: Confirm an email address with a link and the password
+      tags: [Accounts]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ConfirmEmailRequest' }
+      responses:
+        '204': { description: Confirmed }
+        '400':
+          description: validation_failed, wrong_password, or one of the link codes
+          content: &error
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+        '429':
+          description: login_locked or too_many_requests
+          headers: &retryAfter
+            Retry-After: { schema: { type: string }, description: Seconds until the next try }
+          content: *error
+        '500': { $ref: '#/components/responses/Failure' }
+  /api/v1/password-reset-emails:
+    post:
+      operationId: requestPasswordResetEmail
+      summary: Send a link to set a new password
+      description: >-
+        The answer is the same for every email address. A confirmed account gets the link. An
+        unconfirmed one gets an email that leads to the sign-up page.
+      tags: [Accounts]
+      requestBody: { $ref: '#/components/requestBodies/Email' }
+      responses:
+        '202': { description: Accepted }
+        '400': { $ref: '#/components/responses/Invalid' }
+        '429': { $ref: '#/components/responses/TooMany' }
+        '500': { $ref: '#/components/responses/Failure' }
+  /api/v1/password-resets:
+    post:
+      operationId: resetPassword
+      summary: Set a new password with a link and end all sessions
+      tags: [Accounts]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ResetPasswordRequest' }
+      responses:
+        '204': { description: The new password is set }
+        '400':
+          description: validation_failed or one of the link codes
+          content: *error
+        '500': { $ref: '#/components/responses/Failure' }
+  /api/v1/email-link-checks:
+    post:
+      operationId: checkEmailLink
+      summary: Report whether a link still works, without using it
+      description: A POST, so that the token is never part of an address.
+      tags: [Accounts]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/EmailLinkCheckRequest' }
+      responses:
+        '200':
+          description: The state of the link
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EmailLinkCheck' }
+        '400': { $ref: '#/components/responses/Invalid' }
+        '500': { $ref: '#/components/responses/Failure' }
+  /api/v1/sessions:
+    post:
+      operationId: logIn
+      summary: Start a session
+      tags: [Sessions]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LogInRequest' }
+      responses:
+        '204':
+          description: Logged in
+          headers:
+            Set-Cookie: { schema: { type: string }, description: 'The session cookie, described in web.md' }
+        '400': { $ref: '#/components/responses/Invalid' }
+        '401':
+          description: invalid_credentials, the same for a wrong password, an unknown address and one that is not confirmed yet
+          content: *error
+        '429':
+          description: login_locked or too_many_requests
+          headers: *retryAfter
+          content: *error
+        '500': { $ref: '#/components/responses/Failure' }
+  /api/v1/sessions/current:
+    delete:
+      operationId: logOut
+      summary: End this session and remove its cookie
+      tags: [Sessions]
+      security: [{ session: [] }]
+      responses:
+        '204': { description: Logged out }
+        '401': { $ref: '#/components/responses/NotLoggedIn' }
+        '500': { $ref: '#/components/responses/Failure' }
+components:
+  securitySchemes:
+    session:
+      type: apiKey
+      in: cookie
+      name: session
+  requestBodies:
+    Email:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/EmailRequest' }
+  responses:
+    Invalid:
+      description: validation_failed or bad_request
+      content: *error
+    NotLoggedIn:
+      description: not_logged_in
+      content: *error
+    TooMany:
+      description: too_many_requests
+      headers: *retryAfter
+      content: *error
+    Failure:
+      description: Unexpected failure
+      content: *error
+  schemas:
+    Email: { type: string, format: email, maxLength: 254 }
+    NewPassword: { type: string, minLength: 12, maxLength: 128, pattern: '^[ -~]+$' }
+    SignUpRequest:
+      type: object
+      required: [email, password, displayName, language, isAtLeast16, termsVersion, privacyVersion]
+      properties:
+        email: { $ref: '#/components/schemas/Email' }
+        password: { $ref: '#/components/schemas/NewPassword' }
+        displayName:
+          type: string
+          minLength: 3
+          maxLength: 20
+          pattern: '^[A-Za-z0-9]+([-_][A-Za-z0-9]+)*$'
+        language: { type: string, description: The language of the page. An unknown one becomes en. }
+        isAtLeast16: { type: boolean, description: Must be true }
+        termsVersion: { type: string, description: The accepted version. Must be the current one. }
+        privacyVersion: { type: string, description: The accepted version. Must be the current one. }
+    EmailRequest:
+      type: object
+      required: [email]
+      properties:
+        email: { $ref: '#/components/schemas/Email' }
+    ConfirmEmailRequest:
+      type: object
+      required: [token, password]
+      properties:
+        token: { type: string, maxLength: 100 }
+        password: { type: string, maxLength: 128 }
+    ResetPasswordRequest:
+      type: object
+      required: [token, password]
+      properties:
+        token: { type: string, maxLength: 100 }
+        password: { $ref: '#/components/schemas/NewPassword' }
+    LogInRequest:
+      type: object
+      required: [email, password, stayLoggedIn]
+      properties:
+        email: { $ref: '#/components/schemas/Email' }
+        password: { type: string, maxLength: 128 }
+        stayLoggedIn: { type: boolean }
+    EmailLinkCheckRequest:
+      type: object
+      required: [token, purpose]
+      properties:
+        token: { type: string, maxLength: 100 }
+        purpose: { type: string, enum: [confirmEmail, resetPassword] }
+    EmailLinkCheck:
+      type: object
+      required: [state]
+      properties:
+        state: { type: string, enum: [valid, used, replaced, expired, unknown] }
+    AccountDetails:
+      type: object
+      required: [displayName, email]
+      properties:
+        displayName: { type: string }
+        email: { type: string }
+    ApiError:
+      type: object
+      required: [status, code, traceId]
+      properties:
+        status: { type: integer, format: int32 }
+        code: { type: string, description: 'Stable code, listed in errors.md' }
+        traceId: { type: string, pattern: '^[0-9a-f]{32}$' }
+        errors:
+          type: object
+          description: Codes for each invalid field
+          additionalProperties: { type: array, items: { type: string } }
+        retryAfter:
+          type: integer
+          format: int32
+          minimum: 1
+          description: Seconds until the next try. Only with status 429.

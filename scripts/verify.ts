@@ -48,14 +48,14 @@ const dotnet =
     run("dotnet", args, { cwd: api, env: process.env });
 
 /**
- * Searches every commit of this branch. The container gets only Git's own folder, which a worktree
- * shares with the main checkout, so it works the same in both.
+ * The arguments for Docker that search every commit of a checkout. The container gets only Git's own
+ * folder, which a worktree shares with the main checkout, so it works the same in both.
  */
-async function findSecrets(): Promise<void> {
+export function secretSearch(checkout: string): string[] {
   const [folder, commit] = execFileSync(
     "git",
     ["rev-parse", "--path-format=absolute", "--git-common-dir", "HEAD"],
-    { cwd: root, encoding: "utf8" },
+    { cwd: checkout, encoding: "utf8" },
   )
     .trim()
     .split(/\r?\n/);
@@ -63,13 +63,14 @@ async function findSecrets(): Promise<void> {
   const history = `type=bind,source=${folder},target=/repository.git,readonly`;
   // Git leaves out the changes of a merge by itself, so a key added in one would not be found.
   const commits = `--log-opts=--diff-merges=first-parent ${commit}`;
-  const options = ["--no-banner", "--verbose", "--redact", commits];
-  await run(
-    "docker",
-    [...container, "--mount", history, gitleaks, "git", ...options, "/repository.git"],
-    { cwd: root, env: process.env },
-  );
+  // From the checkout, because Git's folder holds no files. Its one exception is explained in it.
+  const config = `type=bind,source=${join(root, ".gitleaks.toml")},target=/gitleaks.toml,readonly`;
+  const options = ["--config=/gitleaks.toml", "--no-banner", "--verbose", "--redact", commits];
+  const mounts = ["--mount", history, "--mount", config];
+  return [...container, ...mounts, gitleaks, "git", ...options, "/repository.git"];
 }
+
+const findSecrets = () => run("docker", secretSearch(root), { cwd: root, env: process.env });
 
 /** The steps of each part. `args` are options for Playwright. */
 const parts: Record<string, (args: string[]) => Step[]> = {
@@ -84,6 +85,7 @@ const parts: Record<string, (args: string[]) => Step[]> = {
     { name: "unit tests", run: vp("run", "test:unit") },
     { name: "build", run: vp("run", "@lights-out/web#build") },
     { name: "page size", run: node("scripts/page-size.ts"), needs: "build" },
+    { name: "email texts", run: node("scripts/email-texts.ts"), needs: "build" },
   ],
   api: () => [
     { name: "format", run: dotnet("format", "--verify-no-changes") },
@@ -117,7 +119,10 @@ const parts: Record<string, (args: string[]) => Step[]> = {
       run: async () => runEf(loadAppSettings(), "migrations", "has-pending-model-changes"),
     },
   ],
-  secrets: () => [{ name: "secrets", run: findSecrets }],
+  secrets: () => [
+    { name: "secrets", run: findSecrets },
+    { name: "exception of the secret check", run: node("--test", "scripts/secrets.check.ts") },
+  ],
 };
 
 /** Runs every step, also after a failed one, and returns the names of those that failed. */

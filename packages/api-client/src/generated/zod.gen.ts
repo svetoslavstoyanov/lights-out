@@ -2,14 +2,69 @@
 
 import * as z from 'zod';
 
+export const zAccountDetails = z.object({
+    displayName: z.string(),
+    email: z.string()
+});
+
 export const zApiError = z.object({
     status: z.int().min(-2147483648, { error: 'Invalid value: Expected int32 to be >= -2147483648' }).max(2147483647, { error: 'Invalid value: Expected int32 to be <= 2147483647' }),
     code: z.string(),
     traceId: z.string().regex(/^[0-9a-f]{32}$/),
-    errors: z.record(z.string(), z.array(z.string())).optional()
+    errors: z.record(z.string(), z.array(z.string())).optional(),
+    retryAfter: z.int().gte(1).lte(2147483647).optional()
 });
 
 export const zComponentState = z.enum(['ok', 'unavailable']);
+
+export const zConfirmEmailRequest = z.object({
+    token: z.string().max(100),
+    password: z.string().max(128)
+});
+
+export const zEmailLinkPurpose = z.enum(['confirmEmail', 'resetPassword']);
+
+export const zEmailLinkCheckRequest = z.object({
+    token: z.string().max(100),
+    purpose: zEmailLinkPurpose
+});
+
+export const zEmailLinkState = z.enum([
+    'valid',
+    'used',
+    'replaced',
+    'expired',
+    'unknown'
+]);
+
+export const zEmailLinkCheck = z.object({
+    state: zEmailLinkState
+});
+
+export const zEmailRequest = z.object({
+    email: z.email().max(254)
+});
+
+export const zLogInRequest = z.object({
+    email: z.email().max(254),
+    password: z.string().max(128),
+    stayLoggedIn: z.boolean()
+});
+
+export const zResetPasswordRequest = z.object({
+    token: z.string().max(100),
+    password: z.string().min(12).max(128).regex(/^[ -~]+$/)
+});
+
+export const zSignUpRequest = z.object({
+    email: z.email().max(254),
+    password: z.string().min(12).max(128).regex(/^[ -~]+$/),
+    displayName: z.string().min(3).max(20).regex(/^[A-Za-z0-9]+([-_][A-Za-z0-9]+)*$/),
+    language: z.string(),
+    isAtLeast16: z.boolean(),
+    termsVersion: z.string(),
+    privacyVersion: z.string()
+});
 
 export const zStatusReport = z.object({
     api: zComponentState,
@@ -22,3 +77,47 @@ export const zStatusReport = z.object({
  * The API works. The database may still be unavailable.
  */
 export const zGetStatusResponse = zStatusReport;
+
+export const zSignUpBody = zSignUpRequest;
+
+/**
+ * The account
+ */
+export const zGetAccountResponse = zAccountDetails;
+
+export const zRequestConfirmationEmailBody = zEmailRequest;
+
+export const zRequestPasswordResetEmailBody = zEmailRequest;
+
+export const zCheckEmailLinkBody = zEmailLinkCheckRequest;
+
+/**
+ * The state of the link
+ */
+export const zCheckEmailLinkResponse = zEmailLinkCheck;
+
+export const zConfirmEmailBody = zConfirmEmailRequest;
+
+/**
+ * Confirmed
+ */
+export const zConfirmEmailResponse = z.void();
+
+export const zResetPasswordBody = zResetPasswordRequest;
+
+/**
+ * The new password is set
+ */
+export const zResetPasswordResponse = z.void();
+
+export const zLogInBody = zLogInRequest;
+
+/**
+ * Logged in
+ */
+export const zLogInResponse = z.void();
+
+/**
+ * Logged out
+ */
+export const zLogOutResponse = z.void();

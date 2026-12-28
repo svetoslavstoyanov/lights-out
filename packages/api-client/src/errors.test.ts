@@ -50,6 +50,10 @@ it.each([
     "with the codes of invalid fields",
     { ...apiError, status: 400, code: "validation_failed", errors: { name: ["too_short"] } },
   ],
+  [
+    "with the seconds to wait",
+    { ...apiError, status: 429, code: "too_many_requests", retryAfter: 60 },
+  ],
   ["with a code that is new", { ...apiError, status: 409, code: "name_taken" }],
 ])("keeps an error of the API %s", async (_, body) => {
   const client = await connectTo(body.status, problem, JSON.stringify(body));
@@ -61,8 +65,8 @@ it.each([
 });
 
 it("reports an API that is not there as unavailable", async () => {
-  const client = await connect(() => {});
-  await new Promise((done) => server!.close(done));
+  // The system never gives this port to a server of another test, unlike one that was just closed.
+  const client = createApiClient({ baseUrl: "http://127.0.0.1:2", timeout: 1000 });
 
   const { error, reason } = await toResult(getStatus({ client }));
 

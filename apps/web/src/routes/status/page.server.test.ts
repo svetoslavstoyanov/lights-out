@@ -1,11 +1,12 @@
 import { createServer, type RequestListener, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
+import { missingApi } from "#lib/server/test-api.ts";
 import { createTrace } from "#lib/server/trace.ts";
 import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
 import type { PageServerLoadEvent } from "./$types";
 import { load } from "./+page.server.ts";
 
-const settings = vi.hoisted(() => ({ API_INTERNAL_URL: "" }));
+const settings = vi.hoisted(() => ({ API_INTERNAL_URL: "", WEB_URL: "https://example.com" }));
 vi.mock("$app/env/private", () => settings);
 vi.mock("$app/env/public", () => ({ APP_VERSION: "1.0.0-web" }));
 
@@ -17,22 +18,23 @@ const report = {
   checkedAt: "2026-12-24T14:32:05.1234567+00:00",
 };
 
-let server: Server;
+let server: Server | undefined;
 let log = vi.spyOn(console, "log");
 beforeEach(() => {
   log = vi.spyOn(console, "log").mockImplementation(() => {});
 });
 afterEach(() => {
   vi.restoreAllMocks();
-  server.close();
-  server.closeAllConnections();
+  server?.close();
+  server?.closeAllConnections();
 });
 
 /** Starts an API that answers like this. */
 async function answer(listener: RequestListener): Promise<void> {
-  server = createServer(listener);
-  await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
-  settings.API_INTERNAL_URL = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  const started = createServer(listener);
+  server = started;
+  await new Promise<void>((done) => started.listen(0, "127.0.0.1", done));
+  settings.API_INTERNAL_URL = `http://127.0.0.1:${(started.address() as AddressInfo).port}`;
 }
 
 const answerJson = (body: unknown, status = 200) =>
@@ -44,7 +46,8 @@ const answerJson = (body: unknown, status = 200) =>
 async function visit() {
   const locals = createTrace();
   const setHeaders = vi.fn();
-  const data = await load({ locals, setHeaders } as unknown as PageServerLoadEvent);
+  const event = { locals, setHeaders, cookies: new Map(), getClientAddress: () => "192.0.2.1" };
+  const data = await load(event as unknown as PageServerLoadEvent);
   return { data, locals, setHeaders, lines: log.mock.calls.map(([line]) => JSON.parse(line)) };
 }
 
@@ -83,16 +86,16 @@ it("shows a report with an unavailable database", async () => {
   });
 });
 
-it("sends the trace of the request to the API", async () => {
+it("sends the trace of the request and the visitor's address to the API", async () => {
   const seen: unknown[] = [];
   await answer((request, response) => {
-    seen.push(request.headers.traceparent);
+    seen.push(request.headers.traceparent, request.headers["x-forwarded-for"]);
     response.end(JSON.stringify(report));
   });
 
   const { locals } = await visit();
 
-  expect(seen).toEqual([locals.traceparent]);
+  expect(seen).toEqual([locals.traceparent, "192.0.2.1"]);
 });
 
 it("keeps the browser from storing the answer", async () => {
@@ -168,8 +171,7 @@ it.each(failures)(
 );
 
 it("says that the service is unavailable when nothing listens at the address of the API", async () => {
-  await answerJson(report);
-  await new Promise((done) => server.close(done));
+  settings.API_INTERNAL_URL = missingApi;
 
   const { data, lines } = await visit();
 

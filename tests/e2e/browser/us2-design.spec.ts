@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "../support/connection.ts";
 import { appVersion, currentState, openStatus, refreshButton, value } from "../support/status.ts";
 
 // The text styles of the page "Status page" in the Penpot file (plan.md, "Status page").

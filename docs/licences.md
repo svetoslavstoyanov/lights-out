@@ -21,6 +21,7 @@ The list has the direct dependencies, not the packages that these bring with the
 | Sofia Sans font | https://github.com/lettersoup/Sofia-Sans, from the package `@fontsource-variable/sofia-sans` | 5.3.1 | SIL Open Font License 1.1 (OFL-1.1) | Body text and tables | Players |
 | Fetch client of Hey API | https://github.com/hey-api/openapi-ts, copied by `vp run generate` from the package `@hey-api/openapi-ts` | 0.99.0 | MIT | API requests, in `packages/api-client/src/generated/client` and `core` | Server |
 | Lucide icons | https://github.com/lucide-icons/lucide, from the package `@lucide/svelte` | 1.96.0 | ISC; some icons come from Feather under MIT | Icons of the status page, in `packages/ui` | Players |
+| Common passwords | https://github.com/danielmiessler/SecLists, `Passwords/Common-Credentials/xato-net-10-million-passwords-1000000.txt` | 2026.2 | MIT | The list of passwords that are refused, only the entries with at least 12 characters, in the API | Server |
 
 ## npm packages
 
@@ -31,8 +32,9 @@ The list has the direct dependencies, not the packages that these bring with the
 | `@inlang/paraglide-js` | MIT | Translations. It writes code that becomes part of the web app. | Players, server |
 | `tailwindcss` | MIT | Styles. Its basic styles are part of our CSS, with a short notice. | Players |
 | `shadcn-svelte` | MIT | Base styles for components, as part of our CSS | Players |
+| `@tanstack/svelte-form` | MIT | Checks in forms while typing | Players, server |
 | `@sveltejs/adapter-node` | MIT | Runs the web app with Node | Server |
-| `zod` | MIT | Checks settings and API answers | Server |
+| `zod` | MIT | Checks settings, API answers and forms | Players, server |
 | `@inlang/plugin-message-format` | MIT | Reads the translation files during the build | Development |
 | `@sveltejs/vite-plugin-svelte` | MIT | Builds Svelte components | Development |
 | `@tailwindcss/vite` | MIT | Builds the CSS | Development |
@@ -54,8 +56,11 @@ The list has the direct dependencies, not the packages that these bring with the
 | Package | Licence | Used for | Where |
 |---|---|---|---|
 | `Microsoft.AspNetCore.OpenApi` | MIT | Describes the API | Server |
+| `Microsoft.AspNetCore.Identity.EntityFrameworkCore` | MIT | Accounts | Server |
 | `Microsoft.EntityFrameworkCore.Relational` | MIT | Database access | Server |
 | `Npgsql.EntityFrameworkCore.PostgreSQL` | PostgreSQL | Database access for PostgreSQL | Server |
+| `NSec.Cryptography` | MIT; brings `libsodium` under ISC | Hashes passwords with Argon2id | Server |
+| `MailKit` | MIT | Sends emails | Server |
 | `Microsoft.EntityFrameworkCore.Design` | MIT | Database changes, for `dotnet-ef` | Development |
 | `Microsoft.Extensions.ApiDescription.Server` | MIT | Writes the OpenAPI file during the build | Development |
 | `Microsoft.AspNetCore.Mvc.Testing` | MIT | API tests | Development |

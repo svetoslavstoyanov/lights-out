@@ -11,6 +11,17 @@ Every answer from the API with status 400 or higher uses this format, including 
 }
 ```
 
+An answer with status 429 can also have `retryAfter`, the whole number of seconds until the next try:
+
+```json
+{
+  "status": 429,
+  "code": "too_many_requests",
+  "traceId": "4bf92f3577b34da6a3ce929d0e0e4736",
+  "retryAfter": 900
+}
+```
+
 ## Codes
 
 | Code | Status | Meaning |
@@ -30,8 +41,9 @@ Later features add their own codes. Another status without its own code uses `re
 - There is no exception text or stack trace, in any environment.
 - An answer has only the fields shown above. The standard `type`, `title`, `detail` and `instance` are removed.
 - Field names match the JSON request, also when a property has another name there. A field inside another is written `parent.child`, and one in a list `items[0].child`.
-- Field codes come from the server's request models: each rule names its code as its error message, such as `[MinLength(3, ErrorMessage = "too_short")]`, and .NET's own validation checks them. A rule without a code sends `invalid`, never .NET's text.
+- Field codes come from the server's request models: each rule names its code as its error message, such as `[MinLength(3, ErrorMessage = "too_short")]`, and .NET's own validation checks them. An endpoint adds codes for what only it can find, such as a name that is `taken`. A rule without a code sends `invalid`, never .NET's text.
 - A value of the wrong JSON type cannot be read, so it is `bad_request`, not `validation_failed`.
+- `retryAfter` is present only with status 429. It is at least 1 and has the same value as the `Retry-After` header.
 - `method_not_allowed` keeps the `Allow` header, as HTTP requires.
 - The web app has a translated message for every code, and a general one for codes it does not know. The trace ID may be shown as a reference.
 
@@ -41,7 +53,7 @@ The client turns every failure into one error type:
 
 | Situation | Result |
 |---|---|
-| Answer in this format | The same `status`, `code`, `traceId` and `errors` |
+| Answer in this format | The same `status`, `code`, `traceId`, `errors` and `retryAfter` |
 | No answer or time limit reached | `code: "service_unavailable"`, no `status` or `traceId` |
 | Answer in another format | `code: "unexpected_response"`, with the HTTP status |
 

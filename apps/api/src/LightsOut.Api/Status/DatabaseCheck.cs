@@ -8,18 +8,19 @@ namespace LightsOut.Api.Status;
 /// <summary>Checks whether the database answers a simple query in time.</summary>
 public sealed partial class DatabaseCheck(
     IDbContextFactory<AppDbContext> databases,
+    TimeProvider time,
     ILogger<DatabaseCheck> logger)
 {
     private static readonly TimeSpan Limit = TimeSpan.FromSeconds(2);
 
     public async Task<ComponentState> RunAsync()
     {
-        using var limit = new CancellationTokenSource(Limit);
+        using var limit = new CancellationTokenSource(Limit, time);
         try
         {
             // The token alone is not enough: Npgsql waits up to 15 seconds for a database that
             // accepts the connection and is silent. The query is then left to end by itself.
-            await QueryAsync(limit.Token).WaitAsync(Limit);
+            await QueryAsync(limit.Token).WaitAsync(Limit, time);
             return ComponentState.Ok;
         }
         catch (Exception reason)

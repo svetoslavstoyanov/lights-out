@@ -4,7 +4,7 @@ export const focusRing =
 
 /** The shape of a button, also for a link that looks like one. Below `sm` it fills the width. */
 export const buttonShape = [
-  "inline-grid min-h-11 w-full items-center rounded-lg border px-4 py-2 text-center font-semibold sm:w-auto",
+  "inline-grid min-h-11 w-full min-w-0 items-center rounded-lg border px-4 py-2 text-center font-semibold wrap-anywhere sm:w-auto",
   focusRing,
 ];
 

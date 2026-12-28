@@ -13,13 +13,17 @@
 </script>
 
 <script lang="ts">
+  import Link from "./link.svelte";
+
   interface Props {
     kind: keyof typeof looks;
     title?: string;
     text: string;
+    /** Where to go next, on a line of its own. */
+    link?: { href: string; text: string };
   }
 
-  let { kind, title, text }: Props = $props();
+  let { kind, title, text, link }: Props = $props();
 
   const { Icon, colour } = $derived(looks[kind]);
 </script>
@@ -30,5 +34,6 @@
   <div class="min-w-0 wrap-anywhere text-card-foreground">
     {#if title}<p class="font-bold">{title}</p>{/if}
     <p class={title && "mt-1"}>{text}</p>
+    {#if link}<p class="mt-1"><Link href={link.href}>{link.text}</Link></p>{/if}
   </div>
 </div>

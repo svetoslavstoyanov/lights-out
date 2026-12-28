@@ -10,7 +10,7 @@ const windows = process.platform === "win32";
 // Settings of this checkout would win over a clone's own. The last group is set by test runners,
 // and Git's variables would send commands to the wrong repository.
 const inherited =
-  /^(PRODUCT_|SUPPORT_EMAIL$|POSTGRES_|INSTANCE_|ENABLE_TEST_LANGUAGE$|COMPOSE_|ConnectionStrings__|API_INTERNAL_URL$|APP_VERSION$|(PORT|HOST|ORIGIN)$|TEST_WORKER_INDEX$|TEST_PARALLEL_INDEX$|FORCE_COLOR$|GIT_(DIR|WORK_TREE|INDEX_FILE|COMMON_DIR|OBJECT_DIRECTORY)$)|_PORT$/;
+  /^(PRODUCT_|SUPPORT_EMAIL$|POSTGRES_|INSTANCE_|ENABLE_TEST_LANGUAGE$|LIMIT_|TRUSTED_NETWORK$|COMPOSE_|ConnectionStrings__|API_INTERNAL_URL$|APP_VERSION$|(PORT|HOST|ORIGIN)$|TEST_WORKER_INDEX$|TEST_PARALLEL_INDEX$|FORCE_COLOR$|GIT_(DIR|WORK_TREE|INDEX_FILE|COMMON_DIR|OBJECT_DIRECTORY)$)|_PORT$/;
 
 /** The environment for programs in a clone: nothing that belongs to this checkout. */
 export function cleanEnvironment(extra: Record<string, string> = {}): NodeJS.ProcessEnv {

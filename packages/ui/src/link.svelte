@@ -6,6 +6,7 @@
 
   const looks = {
     text: `inline-block max-w-full leading-6 wrap-anywhere text-primary underline active:text-foreground ${text}`,
+    inline: `wrap-anywhere text-primary underline active:text-foreground ${text}`,
     quiet: `inline-flex min-h-6 items-center gap-2 py-1 hover:underline active:underline ${text}`,
   };
 </script>
@@ -17,19 +18,24 @@
     href: string;
     children: Snippet;
     /**
-     * `text` is always underlined. `quiet` has the colour around it and is underlined only on hover,
+     * `text` is always underlined. `inline` is the same for a link inside a sentence, which wraps
+     * with the words around it. `quiet` has the colour around it and is underlined only on hover,
      * for the product name. `main` and `second` look like the buttons.
      */
     look?: keyof typeof looks | keyof typeof buttonLooks;
+    /** For a link in a form, so that what was typed is not lost. Say it in the text around it. */
+    newTab?: boolean;
   }
 
-  let { href, children, look = "text" }: Props = $props();
+  let { href, children, look = "text", newTab = false }: Props = $props();
+
+  const target = $derived(newTab ? "_blank" : undefined);
 </script>
 
 {#if look === "main" || look === "second"}
-  <a {href} class={[buttonShape, buttonLooks[look]]}>
+  <a {href} {target} class={[buttonShape, buttonLooks[look]]}>
     <span class={buttonContent}>{@render children()}</span>
   </a>
 {:else}
-  <a {href} class={[looks[look], focusRing]}>{@render children()}</a>
+  <a {href} {target} class={[looks[look], focusRing]}>{@render children()}</a>
 {/if}

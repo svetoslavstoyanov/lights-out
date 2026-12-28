@@ -2,6 +2,8 @@ import { randomUUID } from "node:crypto";
 import { setTimeout as sleep } from "node:timers/promises";
 import { expect } from "@playwright/test";
 import { reserveStacks, startApp, type App } from "../support/app.ts";
+import { connectionHeaders } from "../support/connection.ts";
+import { port } from "../support/instance.ts";
 import { test } from "../support/prepared.ts";
 
 // FR-013, with the logs as plan.md describes them: JSON lines with method, route, status,
@@ -72,7 +74,12 @@ async function logsSince(app: App, from: number): Promise<string> {
 const made = (kind: string) => `qa-${kind}-${randomUUID().slice(0, 8)}`;
 
 const get = async (url: string, init?: RequestInit) => {
-  const response = await fetch(url, { signal: AbortSignal.timeout(15_000), ...init });
+  const response = await fetch(url, {
+    signal: AbortSignal.timeout(15_000),
+    ...init,
+    // As a proxy would set it. The web server of the test copy needs it.
+    headers: { ...connectionHeaders(), ...init?.headers },
+  });
   await response.arrayBuffer();
   return response.status;
 };
@@ -145,6 +152,44 @@ test("US2 FR-013 a password, token and cookie appear in neither log", async ({ p
     await logsSince(app, from);
     const output = app.program.output();
     for (const [kind, secret] of Object.entries(secrets)) {
+      const lines = output.split("\n").filter((line) => line.includes(secret));
+      expect.soft(lines, `log lines with the made-up ${kind}`).toEqual([]);
+    }
+  });
+});
+
+test("US3 FR-013 a password and token of a failed reset appear in neither log", async ({
+  prepared,
+}) => {
+  test.setTimeout(10 * 60_000);
+  const password = made("password");
+  const token = made("token");
+  const email = `${made("address")}@test.example`;
+
+  await withTestApp(prepared.path, async (app) => {
+    // Its API has nothing listening, so the web server writes down an error.
+    const offline = `http://127.0.0.1:${port(prepared.path, "TEST_OFFLINE_WEB_PORT")}`;
+    const send = (origin: string, path: string, fields: Record<string, string>) =>
+      get(`${origin}${path}`, {
+        method: "POST",
+        headers: { origin, accept: "text/html" },
+        body: new URLSearchParams(fields),
+      });
+    const reset = `/reset-password?token=${token}`;
+    const from = app.program.output().length;
+
+    // Refused by the web server, by the API and for the link, and then not answered at all.
+    expect(await send(app.url, reset, { password: "short" })).toBe(400);
+    expect(await send(app.url, reset, { password: "1q2w3e4r5t6y" })).toBe(400);
+    expect(await send(app.url, reset, { password }), "an unknown link").toBe(200);
+    expect(await send(offline, reset, { password })).toBe(503);
+    expect(await send(offline, "/forgot-password", { email })).toBe(503);
+
+    // Without log lines, finding nothing would prove nothing.
+    expect(await get(`${app.url}/status`)).toBe(200);
+    await logsSince(app, from);
+    const output = app.program.output();
+    for (const [kind, secret] of Object.entries({ password, token, email })) {
       const lines = output.split("\n").filter((line) => line.includes(secret));
       expect.soft(lines, `log lines with the made-up ${kind}`).toEqual([]);
     }

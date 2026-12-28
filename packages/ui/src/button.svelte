@@ -1,6 +1,7 @@
 <script lang="ts">
   import LoaderCircle from "@lucide/svelte/icons/loader-circle";
   import type { Snippet } from "svelte";
+  import { unlessBusy } from "./form.ts";
   import { buttonContent, buttonLooks, buttonShape } from "./looks.ts";
 
   type Props = {
@@ -8,7 +9,9 @@
     children: Snippet;
     look?: keyof typeof buttonLooks;
     disabled?: boolean;
-    onclick: () => void;
+    /** `submit` sends the form around it, also without JavaScript. */
+    type?: "button" | "submit";
+    onclick?: () => void;
     /** The element, for example to move the focus to it. */
     ref?: HTMLButtonElement;
   } & ({ busy: boolean; busyLabel: string } | { busy?: never; busyLabel?: never });
@@ -16,6 +19,7 @@
   let {
     children,
     look = "main",
+    type = "button",
     disabled = false,
     busy: working = false,
     busyLabel,
@@ -33,12 +37,10 @@
 -->
 <button
   bind:this={ref}
-  type="button"
+  {type}
   {disabled}
   aria-disabled={busy || undefined}
-  onclick={() => {
-    if (!busy) onclick();
-  }}
+  onclick={(event) => unlessBusy(busy, event, onclick)}
   class={[
     buttonShape,
     disabled

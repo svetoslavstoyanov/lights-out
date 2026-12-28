@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace LightsOut.Api.Errors;
 
@@ -25,4 +26,27 @@ public static class ApiErrors
         // Error answers without a body, such as those for an unknown address.
         app.UseStatusCodePages();
     }
+
+    /// <summary>An error with a code of its own, such as 401 with <c>invalid_credentials</c>.</summary>
+    public static ProblemHttpResult Problem(int status, string code) =>
+        TypedResults.Problem(new ApiProblem(code) { Status = status });
+
+    /// <summary>
+    /// A refusal that ends by itself: status 429 with the time to wait, rounded up so that a caller
+    /// who waits that long is not too early.
+    /// </summary>
+    public static ProblemHttpResult TooManyRequests(string code, TimeSpan wait) =>
+        TypedResults.Problem(new ApiProblem(code)
+        {
+            Status = StatusCodes.Status429TooManyRequests,
+            RetryAfter = Math.Max(1, (int)Math.Ceiling(wait.TotalSeconds)),
+        });
+
+    /// <summary>
+    /// Invalid fields that only the endpoint can find, such as a name that is <c>taken</c>. Rules
+    /// that need nothing but the request belong on the request model.
+    /// </summary>
+    public static ProblemHttpResult InvalidFields(params (string Name, string Code)[] fields) =>
+        TypedResults.Problem(new HttpValidationProblemDetails(
+            fields.ToDictionary(field => field.Name, field => new[] { field.Code })));
 }
