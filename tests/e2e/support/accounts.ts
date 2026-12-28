@@ -352,3 +352,17 @@ export async function resetPasswordWith(
     await expect(heading(page)).toHaveText(text.logInTitle);
   });
 }
+
+/** Sends login forms from this connection until its limit refuses one. */
+export async function useUpPasswordEntries(page: Page, baseURL: string): Promise<void> {
+  let status = 401;
+  for (let sent = 0; status === 401 && sent < 40; sent++) {
+    const response = await page.request.post("/log-in", {
+      form: { email: newEmail(), password: newPassword() },
+      headers: { origin: baseURL, accept: "text/html" },
+      maxRedirects: 0,
+    });
+    status = response.status();
+  }
+  expect(status, "status after the limit of password entries").toBe(429);
+}

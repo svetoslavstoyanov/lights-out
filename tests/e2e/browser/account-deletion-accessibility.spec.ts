@@ -15,6 +15,7 @@ import {
   open,
   productDomain,
   refuseToDelete,
+  useUpPasswordEntries,
 } from "../support/accounts.ts";
 import {
   bannerLink,
@@ -26,11 +27,12 @@ import {
   holdForms,
   tabTo,
   testWords,
+  tooManyMessage,
   translated,
   translations,
 } from "../support/checks.ts";
 import { expect, test } from "../support/connection.ts";
-import { emailsTo, linkTo, newEmail, waitForEmails } from "../support/mail.ts";
+import { emailsTo, linkTo, waitForEmails } from "../support/mail.ts";
 import { announcement, productName, shown, supportEmail } from "../support/status.ts";
 
 // SC-004, FR-013 and FR-012 for the pages of user story 1 of specs/003-profile-account-deletion:
@@ -102,20 +104,6 @@ const inTestWords = (): Words =>
     >,
   );
 
-/** The message of the limit of one connection, which has a form for one minute and for more. */
-function tooManyMessage(language: string): RegExp {
-  const message = translations(language).error_too_many_requests_minutes as unknown as {
-    match: Record<string, string>;
-  }[];
-  const forms = Object.values(message[0].match).map((form) =>
-    form
-      .split("{minutes}")
-      .map((part) => part.replaceAll(/[.*+?^${}()|[\]\\]/g, "\\$&"))
-      .join("\\d+"),
-  );
-  return new RegExp(`^(?:${forms.join("|")})$`);
-}
-
 // ---------------------------------------------------------------------------------------------
 // What a player finds
 
@@ -148,20 +136,6 @@ async function enter(page: Page, password: string, w: Words = english): Promise<
   await passwordInput(page, w).fill(password);
   await passwordInput(page, w).press("Enter");
   await answered;
-}
-
-/** Sends login forms from this connection until its limit refuses one. */
-async function useUpPasswordEntries(page: Page, baseURL: string): Promise<void> {
-  let status = 401;
-  for (let sent = 0; status === 401 && sent < 40; sent++) {
-    const response = await page.request.post("/log-in", {
-      form: { email: newEmail(), password: newPassword() },
-      headers: { origin: baseURL, accept: "text/html" },
-      maxRedirects: 0,
-    });
-    status = response.status();
-  }
-  expect(status, "status after the limit of password entries").toBe(429);
 }
 
 // ---------------------------------------------------------------------------------------------
