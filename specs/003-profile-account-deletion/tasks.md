@@ -43,7 +43,7 @@ No tasks. There is no new package, project or folder of the structure. The one n
 
 ### Design for User Story 1
 
-- [ ] T002 [DESIGN] [US1] Design in the Penpot file `lights-out`, with all texts and states from the table under "Design work" in plan.md: `/account/delete` with its button that deletes, `/account-deleted`, and the link to deletion on `/account`; add the message tables, also for the email "Your account was deleted", to `specs/003-profile-account-deletion/plan.md`
+- [X] T002 [DESIGN] [US1] Design in the Penpot file `lights-out`, with all texts and states from the table under "Design work" in plan.md: `/account/delete` with its button that deletes, `/account-deleted`, and the link to deletion on `/account`; add the message tables, also for the email "Your account was deleted", to `specs/003-profile-account-deletion/plan.md`
 
 ### Acceptance tests for User Story 1 (REQUIRED)
 
