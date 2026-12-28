@@ -35,6 +35,10 @@ export type ConfirmEmailRequest = {
     password: string;
 };
 
+export type DeleteAccountRequest = {
+    password: string;
+};
+
 export type EmailLinkCheck = {
     state: EmailLinkState;
 };
@@ -329,6 +333,43 @@ export type ResetPasswordResponses = {
 };
 
 export type ResetPasswordResponse = ResetPasswordResponses[keyof ResetPasswordResponses];
+
+export type DeleteAccountData = {
+    body: DeleteAccountRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/account-deletions';
+};
+
+export type DeleteAccountErrors = {
+    /**
+     * validation_failed, bad_request or wrong_password
+     */
+    400: ApiError;
+    /**
+     * not_logged_in
+     */
+    401: ApiError;
+    /**
+     * login_locked or too_many_requests
+     */
+    429: ApiError;
+    /**
+     * Unexpected failure. Nothing has changed.
+     */
+    500: ApiError;
+};
+
+export type DeleteAccountError = DeleteAccountErrors[keyof DeleteAccountErrors];
+
+export type DeleteAccountResponses = {
+    /**
+     * Deleted. All sessions have ended.
+     */
+    204: void;
+};
+
+export type DeleteAccountResponse = DeleteAccountResponses[keyof DeleteAccountResponses];
 
 export type LogInData = {
     body: LogInRequest;

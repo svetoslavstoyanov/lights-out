@@ -12,6 +12,7 @@ public enum SecurityRecordType
     LoginLocked,
     PasswordReset,
     LimitReached,
+    AccountDeleted,
 }
 
 /// <summary>One event around the security of accounts. It never holds a password, link or typed address.</summary>

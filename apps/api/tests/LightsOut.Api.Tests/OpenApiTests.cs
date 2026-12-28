@@ -205,6 +205,42 @@ public class OpenApiTests
     }
 
     [Fact]
+    public void TheDeletionOperationIsDescribed()
+    {
+        var document = ReadDocument();
+        var operation = document.GetProperty("paths").GetProperty("/api/v1/account-deletions").GetProperty("post");
+
+        Assert.Equal("deleteAccount", operation.GetProperty("operationId").GetString());
+        Assert.Equal("Delete the account of the logged-in player for good", operation.GetProperty("summary").GetString());
+        Assert.Equal(
+            "A POST, because the content of a DELETE has no meaning in HTTP.", operation.GetProperty("description").GetString());
+        Assert.Equal("Accounts", Assert.Single(operation.GetProperty("tags").EnumerateArray()).GetString());
+        Assert.Equal("""[{"session":[]}]""", JsonSerializer.Serialize(operation.GetProperty("security")));
+        Assert.True(operation.GetProperty("requestBody").GetProperty("required").GetBoolean());
+        var answers = operation.GetProperty("responses");
+        Assert.Equal(
+            [
+                ("204", "Deleted. All sessions have ended."),
+                ("400", "validation_failed, bad_request or wrong_password"),
+                ("401", "not_logged_in"),
+                ("429", "login_locked or too_many_requests"),
+                ("500", "Unexpected failure. Nothing has changed."),
+            ],
+            answers.EnumerateObject().Select(one => (one.Name, one.Value.GetProperty("description").GetString()!))
+                .OrderBy(one => one.Name, StringComparer.Ordinal));
+        Assert.Equal(
+            "Removes the session cookie",
+            answers.GetProperty("204").GetProperty("headers").GetProperty("Set-Cookie").GetProperty("description").GetString());
+        Assert.True(answers.GetProperty("429").GetProperty("headers").TryGetProperty("Retry-After", out _));
+        var request = document.GetProperty("components").GetProperty("schemas").GetProperty("DeleteAccountRequest");
+        Assert.Equal("password", Assert.Single(request.GetProperty("required").EnumerateArray()).GetString());
+        var password = Assert.Single(request.GetProperty("properties").EnumerateObject()).Value;
+        // The rules for new passwords do not count here.
+        Assert.Equal(["maxLength", "type"], password.EnumerateObject().Select(rule => rule.Name).Order(StringComparer.Ordinal));
+        Assert.Equal(128, password.GetProperty("maxLength").GetInt32());
+    }
+
+    [Fact]
     public void TheLogOutOperationIsDescribed()
     {
         var operation = ReadDocument().GetProperty("paths").GetProperty("/api/v1/sessions/current").GetProperty("delete");

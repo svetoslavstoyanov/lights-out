@@ -7,6 +7,7 @@ using LightsOut.Api.Sessions;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.OpenApi;
 
 namespace LightsOut.Api.Accounts;
 
@@ -81,6 +82,28 @@ public static class AccountEndpoints
             .AddOpenApiOperationTransformer((operation, _, _) =>
             {
                 operation.Responses!["400"].Description = "validation_failed or one of the link codes";
+                return Task.CompletedTask;
+            });
+
+        app.MapPost("/account-deletions", DeleteAccountAsync)
+            .LimitEachConnection(limits => limits.Logins)
+            .WithName("deleteAccount")
+            .WithSummary("Delete the account of the logged-in player for good")
+            .WithDescription("A POST, because the content of a DELETE has no meaning in HTTP.")
+            .DescribeAnswers("204", "Deleted. All sessions have ended.")
+            .AddOpenApiOperationTransformer((operation, _, _) =>
+            {
+                ((OpenApiResponse)operation.Responses!["204"]).Headers = new Dictionary<string, IOpenApiHeader>
+                {
+                    ["Set-Cookie"] = new OpenApiHeader
+                    {
+                        Description = "Removes the session cookie",
+                        Schema = new OpenApiSchema { Type = JsonSchemaType.String },
+                    },
+                };
+                operation.Responses["400"].Description = "validation_failed, bad_request or wrong_password";
+                operation.Responses["429"].Description = "login_locked or too_many_requests";
+                operation.Responses["500"].Description = "Unexpected failure. Nothing has changed.";
                 return Task.CompletedTask;
             });
     }
@@ -171,6 +194,20 @@ public static class AccountEndpoints
         }
 
         http.Response.Headers.CacheControl = "no-store";
+        return TypedResults.NoContent();
+    }
+
+    private static async Task<Results<NoContent, ProblemHttpResult>> DeleteAccountAsync(
+        DeleteAccountRequest request, AccountDeletions deletions, SessionCookie cookie, HttpContext http)
+    {
+        if (await deletions.DeleteAsync(
+            SessionHandler.AccountOf(http.User), request.Password!, http.Connection.RemoteIpAddress!) is { } refusal)
+        {
+            return refusal;
+        }
+
+        // The session has set Cache-Control already.
+        cookie.Remove(http.Response);
         return TypedResults.NoContent();
     }
 }

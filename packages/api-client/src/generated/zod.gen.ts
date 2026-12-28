@@ -22,6 +22,10 @@ export const zConfirmEmailRequest = z.object({
     password: z.string().max(128)
 });
 
+export const zDeleteAccountRequest = z.object({
+    password: z.string().max(128)
+});
+
 export const zEmailLinkPurpose = z.enum(['confirmEmail', 'resetPassword']);
 
 export const zEmailLinkCheckRequest = z.object({
@@ -109,6 +113,13 @@ export const zResetPasswordBody = zResetPasswordRequest;
  * The new password is set
  */
 export const zResetPasswordResponse = z.void();
+
+export const zDeleteAccountBody = zDeleteAccountRequest;
+
+/**
+ * Deleted. All sessions have ended.
+ */
+export const zDeleteAccountResponse = z.void();
 
 export const zLogInBody = zLogInRequest;
 
