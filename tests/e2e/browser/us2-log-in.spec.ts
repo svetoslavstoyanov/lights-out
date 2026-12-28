@@ -1467,3 +1467,29 @@ test("FR-017 the texts of the login and account pages are in the translation fil
     expect.soft(changed[key], `${key} in en-XA.json`).toBeDefined();
   }
 });
+
+test("US2-AS8 FR-008 pointing at the header link 'Account' asks nothing of the private page", async ({
+  page,
+  browser,
+}) => {
+  // FR-008: only a request that needs a login is activity. A player whose pointer only passes over
+  // the link has opened and used nothing, so the session must not be kept alive by it.
+  const account = await sharedAccount(browser);
+  await logInToAccount(page, account);
+  await page.goto("/terms", { waitUntil: "networkidle" });
+  const asked: string[] = [];
+  page.on("request", (request) => {
+    const { pathname } = new URL(request.url());
+    if (pathname.startsWith("/account")) asked.push(pathname);
+  });
+
+  await headerAccount(page).hover();
+  // Longer than the app waits before it reacts to a pointer that stays.
+  await page.waitForTimeout(1000);
+  expect(asked, "requests for the account page after only pointing at its link").toEqual([]);
+
+  // Without this, requests that the test cannot see would look like none.
+  await headerAccount(page).click();
+  await expectAccountPage(page, account);
+  expect(asked.length, "requests seen when the link is chosen").toBeGreaterThan(0);
+});
