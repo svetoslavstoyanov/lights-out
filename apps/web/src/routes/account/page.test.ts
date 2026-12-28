@@ -24,6 +24,7 @@ const data: PageProps["data"] = {
   supportEmail: "support@example.com",
   appVersion: "1.2.3",
   account: { displayName: "Max-1", email: "name@example.com" },
+  passwordChanged: false,
 };
 
 const show = (form: PageProps["form"] = null) =>

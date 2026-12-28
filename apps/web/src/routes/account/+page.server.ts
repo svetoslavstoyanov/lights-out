@@ -6,7 +6,11 @@ import { refuse, sendForm } from "#lib/server/forms.ts";
 import { passSessionOn, removeSession } from "#lib/server/session.ts";
 import type { PageServerLoadEvent, RequestEvent } from "./$types";
 
-export const load = async (event: PageServerLoadEvent) => ({ account: await loadAccount(event) });
+export const load = async (event: PageServerLoadEvent) => ({
+  account: await loadAccount(event),
+  /** Whether the player has just changed the password. */
+  passwordChanged: event.url.searchParams.get("done") === "password",
+});
 
 export const actions = {
   /** Logs out. */
