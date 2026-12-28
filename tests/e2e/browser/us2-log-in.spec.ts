@@ -1,6 +1,3 @@
-import { once } from "node:events";
-import { createServer } from "node:http";
-import type { AddressInfo } from "node:net";
 import { type Browser, type BrowserContext, type Page } from "@playwright/test";
 import {
   button,
@@ -44,6 +41,7 @@ import {
 } from "../support/checks.ts";
 import { connectionHeaders, expect, test } from "../support/connection.ts";
 import { newEmail } from "../support/mail.ts";
+import { formOf, sendFromOtherWebsite } from "../support/other-website.ts";
 import { announcement, offlineUrl, productName, shown, supportEmail } from "../support/status.ts";
 
 // User story 2 of specs/002-accounts, as a player meets it, with the texts of "Pages of user
@@ -932,55 +930,6 @@ test("US2-AS4 FR-012 no page script, page, address or storage has the session ke
   for (const one of [cookie.value, key]) expect(everything).not.toContain(one);
   expect(readable).not.toContain("session=");
 });
-
-const inAttribute = (one: string) => one.replaceAll("&", "&amp;").replaceAll('"', "&quot;");
-
-/** A website of someone else with a form that sends `fields` to `action`. */
-async function withOtherForm(
-  action: string,
-  fields: [string, string][],
-  use: (url: string) => Promise<void>,
-): Promise<void> {
-  const inputs = fields
-    .map(
-      ([name, one]) =>
-        `<input type="hidden" name="${inAttribute(name)}" value="${inAttribute(one)}">`,
-    )
-    .join("");
-  const server = createServer((_request, response) => {
-    response.setHeader("content-type", "text/html");
-    response.end(
-      `<!doctype html><title>Another website</title><form method="post" action="${inAttribute(action)}">${inputs}<button>Win a prize</button></form>`,
-    );
-  });
-  await once(server.listen(0, "127.0.0.1"), "listening");
-  try {
-    await use(`http://localhost:${(server.address() as AddressInfo).port}`);
-  } finally {
-    server.closeAllConnections();
-    server.close();
-  }
-}
-
-/** Where the form of the page goes, and what the browser would send with it. */
-const formOf = (page: Page) =>
-  main(page)
-    .locator("form")
-    .evaluate((form: HTMLFormElement) => ({
-      action: form.action,
-      fields: [...new FormData(form)].map(([name, one]) => [name, String(one)] as [string, string]),
-    }));
-
-async function sendFromOtherWebsite(page: Page, form: Awaited<ReturnType<typeof formOf>>) {
-  let status: number | undefined;
-  await withOtherForm(form.action, form.fields, async (url) => {
-    await page.goto(url);
-    const answered = page.waitForResponse((one) => one.request().method() === "POST");
-    await page.getByRole("button", { name: "Win a prize" }).click();
-    status = (await answered).status();
-  });
-  return status;
-}
 
 test("US2-AS1 a login form sent from another website is refused and starts no session", async ({
   page,

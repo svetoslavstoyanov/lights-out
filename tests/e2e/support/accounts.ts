@@ -3,7 +3,7 @@ import { type Browser, type BrowserContext, type Page } from "@playwright/test";
 import { repositoryRoot } from "./commands.ts";
 import { connectionHeaders, expect } from "./connection.ts";
 import { containers, docker, instanceSetting, readSetting } from "./instance.ts";
-import { linkTo, newEmail, waitForEmails } from "./mail.ts";
+import { emailsTo, linksIn, linkTo, newEmail, waitForEmails } from "./mail.ts";
 import { productName, value } from "./status.ts";
 
 // The pages of user story 1 of specs/002-accounts as a visitor finds them, with the texts of
@@ -264,16 +264,12 @@ export async function logInElsewhere(
   return { page, context };
 }
 
-/**
- * Moves the end of a player's links into the past. The browser tests run the real app, whose clock
- * cannot be moved, so only the data of this checkout's browser tests is made older. The rule
- * itself, 24 hours, is in the API tests.
- */
-export function expireLinks(email: string): void {
+/** Runs SQL in the database of this checkout's browser tests, never the development one. */
+function testSql(statement: string): string {
   const instance = instanceSetting(repositoryRoot, "INSTANCE_NAME");
   const found = containers(`${instance}-test`).find((one) => one.image.includes("postgres"));
   if (!found) throw new Error(`No running PostgreSQL in the Compose project ${instance}-test`);
-  const output = docker(
+  return docker(
     "exec",
     found.id,
     "psql",
@@ -282,7 +278,77 @@ export function expireLinks(email: string): void {
     "--set=ON_ERROR_STOP=1",
     "--no-align",
     "--tuples-only",
-    `--command=UPDATE "EmailLinks" SET "ExpiresAt" = now() - interval '1 minute' WHERE "AccountId" IN (SELECT "Id" FROM "Accounts" WHERE lower("Email") = lower('${email}')) RETURNING 'expired'`,
+    `--command=${statement}`,
+  );
+}
+
+/**
+ * Moves the end of a player's links into the past. The browser tests run the real app, whose clock
+ * cannot be moved, so only the data of this checkout's browser tests is made older. The rule
+ * itself, 24 hours, is in the API tests.
+ */
+export function expireLinks(email: string): void {
+  const output = testSql(
+    `UPDATE "EmailLinks" SET "ExpiresAt" = now() - interval '1 minute' WHERE "AccountId" IN (SELECT "Id" FROM "Accounts" WHERE lower("Email") = lower('${email}')) RETURNING 'expired'`,
   );
   expect(output, "the link that was made older").toContain("expired");
+}
+
+/**
+ * Makes the database refuse to delete this one account, so that its deletion fails part way while
+ * the web app and the API both run. The returned function ends that.
+ */
+export function refuseToDelete(email: string): () => void {
+  const name = `refuse_deletion_${randomHex()}`;
+  testSql(
+    `CREATE FUNCTION ${name}() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'a test lets this deletion fail'; END $$; CREATE TRIGGER ${name} BEFORE DELETE ON "Accounts" FOR EACH ROW WHEN (OLD."Email" = '${email}') EXECUTE FUNCTION ${name}()`,
+  );
+  return () => {
+    testSql(`DROP TRIGGER ${name} ON "Accounts"; DROP FUNCTION ${name}()`);
+  };
+}
+
+/** Runs `use` with a page of another browser, which has its own connection and limits. */
+async function inOwnBrowser(browser: Browser, use: (page: Page) => Promise<void>): Promise<void> {
+  const context = await browser.newContext({ extraHTTPHeaders: connectionHeaders() });
+  try {
+    await use(await context.newPage());
+  } finally {
+    await context.close();
+  }
+}
+
+/** Asks for a password reset and returns the link of the email. */
+export async function askForResetLink(browser: Browser, email: string): Promise<string> {
+  await inOwnBrowser(browser, async (page) => {
+    await open(page, "/forgot-password", "Reset your password");
+    await emailField(page).fill(email);
+    await button(page, "Send reset email").click();
+    await expect(main(page)).toContainText("If an account uses this email address");
+  });
+  const resetLinks = async () =>
+    (await emailsTo(email))
+      .flatMap(linksIn)
+      .filter((found) => found.pathname === "/reset-password");
+  await expect
+    .poll(async () => (await resetLinks()).length, {
+      message: `a reset link for ${email}`,
+      timeout: 30_000,
+    })
+    .toBeGreaterThan(0);
+  return (await resetLinks())[0].href;
+}
+
+/** Sets a new password through a reset link, which ends every session of the account. */
+export async function resetPasswordWith(
+  browser: Browser,
+  resetLink: string,
+  password: string,
+): Promise<void> {
+  await inOwnBrowser(browser, async (page) => {
+    await open(page, resetLink, "Set a new password");
+    await main(page).getByLabel("New password", { exact: true }).fill(password);
+    await button(page, "Save new password").click();
+    await expect(heading(page)).toHaveText(text.logInTitle);
+  });
 }
