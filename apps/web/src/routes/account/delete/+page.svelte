@@ -1,5 +1,7 @@
 <script lang="ts">
   import Button from "@lights-out/ui/button";
+  import Card from "@lights-out/ui/card";
+  import { Trash2 } from "@lights-out/ui/icons";
   import Link from "@lights-out/ui/link";
   import Message from "@lights-out/ui/message";
   import PageTitle from "@lights-out/ui/page-title";
@@ -21,6 +23,26 @@
     failedText: m.delete_account_failed(),
   });
 
+  const sections = [
+    {
+      title: m.delete_account_removed_title(),
+      items: [
+        m.delete_account_removed_details(),
+        m.delete_account_removed_settings(),
+        m.delete_account_removed_sessions(),
+        m.delete_account_removed_links(),
+      ],
+    },
+    {
+      title: m.delete_account_kept_title(),
+      items: [
+        m.delete_account_kept_records(),
+        m.delete_account_kept_id(),
+        m.delete_account_kept_backups(),
+        m.delete_account_kept_limits(),
+      ],
+    },
+  ];
   const resetLink = { href: "/forgot-password", text: m.forgot_password_title() };
   const title = $derived({ title: m.delete_account_title(), productName: data.productName });
 </script>
@@ -29,10 +51,24 @@
   <title>{form.failure ? m.layout_page_title_error(title) : m.layout_page_title(title)}</title>
 </svelte:head>
 
-<!-- Only what the form needs to work. The design comes with T016 of specs/003. -->
 <div class="mx-auto flex max-w-md flex-col gap-6">
   <PageTitle title={m.delete_account_title()} />
   <Message kind="warning" text={m.delete_account_warning()} />
+  <Card>
+    <div class="flex flex-col gap-4 wrap-anywhere">
+      {#each sections as { title, items } (title)}
+        <div class="flex flex-col gap-2">
+          <h2 class="text-lg font-bold">{title}</h2>
+          <ul class="flex list-disc flex-col gap-2 pl-4">
+            {#each items as item (item)}
+              <li>{item}</li>
+            {/each}
+          </ul>
+        </div>
+      {/each}
+      <p><Link href="/privacy">{m.delete_account_privacy()}</Link></p>
+    </div>
+  </Card>
   <form method="POST" novalidate {@attach form.send} class="flex flex-col gap-6">
     {#if form.failure}
       <Message
@@ -51,8 +87,10 @@
       bind:value={form.values.password}
       {...form.controls.password}
     />
+    <!-- As wide as its text, and on small screens as the form. -->
     <div class="flex flex-col sm:flex-row">
       <Button type="submit" look="destructive" busy={form.busy} busyLabel={m.delete_account_busy()}>
+        <Trash2 />
         {m.delete_account_submit()}
       </Button>
     </div>

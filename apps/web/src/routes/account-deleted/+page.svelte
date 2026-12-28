@@ -15,9 +15,9 @@
   <title>{title}</title>
 </svelte:head>
 
-<!-- Only what the page must say. The design comes with T016 of specs/003. -->
-<div class="mx-auto flex max-w-md flex-col gap-6">
+<div class="mx-auto flex max-w-md flex-col gap-6 sm:gap-8">
   <PageTitle title={m.account_deleted_title()} text={m.account_deleted_text()} />
+  <!-- As wide as its text, and on small screens as the column. -->
   <div class="flex flex-col sm:flex-row">
     <Link href="/" look="second">{m.error_page_home()}</Link>
   </div>

@@ -71,3 +71,14 @@ it("says above the account after a try without JavaScript that it failed", () =>
   expect(body.indexOf(message)).toBeLessThan(body.indexOf("<dl"));
   expect(body).toContain("Max-1");
 });
+
+it("leads to the deletion after everything else, apart from it", () => {
+  const { body } = show();
+
+  const link = /<p[^>]*data-sveltekit-preload-data="off"[^>]*><a href="\/account\/delete"/.exec(
+    plain(body),
+  );
+  expect(link![0]).toContain("border-t");
+  expect(link!.index).toBeGreaterThan(plain(body).indexOf("</form>"));
+  expect(body).toContain(m.account_delete_link());
+});

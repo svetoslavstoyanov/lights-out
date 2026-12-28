@@ -1,6 +1,7 @@
 <script lang="ts">
   import Button from "@lights-out/ui/button";
   import Card from "@lights-out/ui/card";
+  import Link from "@lights-out/ui/link";
   import Message from "@lights-out/ui/message";
   import PageTitle from "@lights-out/ui/page-title";
   import { untrack } from "svelte";
@@ -48,5 +49,10 @@
         {m.account_log_out()}
       </Button>
     </form>
+    <!-- Last and behind a line, apart from everyday actions. Pointing at a link to a private page
+         must not keep a session alive. -->
+    <p class="border-t pt-6" data-sveltekit-preload-data="off">
+      <Link href="/account/delete">{m.account_delete_link()}</Link>
+    </p>
   </div>
 </div>
