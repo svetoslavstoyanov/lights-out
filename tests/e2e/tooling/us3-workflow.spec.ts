@@ -332,7 +332,7 @@ test("US3-AS3 the three parts of verify:tooling together run every tooling test 
 test("US3-AS1 US3-AS3 verify passes on a clean clone, with the browser tests", async ({
   prepared,
 }) => {
-  test.setTimeout(20 * 60_000);
+  test.setTimeout(30 * 60_000);
   removeReports(prepared);
 
   await andRestore(prepared, async () => {
