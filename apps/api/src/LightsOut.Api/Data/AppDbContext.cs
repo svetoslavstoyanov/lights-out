@@ -11,6 +11,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityUser
 {
     public DbSet<ReservedName> ReservedNames => Set<ReservedName>();
 
+    public DbSet<DeletedAccount> DeletedAccounts => Set<DeletedAccount>();
+
     public DbSet<Session> Sessions => Set<Session>();
 
     public DbSet<EmailLink> EmailLinks => Set<EmailLink>();
@@ -41,6 +43,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityUser
             name.HasIndex(one => one.NormalizedName).IsUnique();
             name.HasOne<Account>().WithOne().HasForeignKey<ReservedName>(one => one.AccountId).OnDelete(DeleteBehavior.Cascade);
         });
+        // No foreign key, because the account does not exist.
+        builder.Entity<DeletedAccount>().HasKey(one => one.AccountId);
         builder.Entity<Session>(session =>
         {
             session.HasKey(one => one.KeyHash);

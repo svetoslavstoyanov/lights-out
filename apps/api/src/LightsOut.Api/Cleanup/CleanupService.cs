@@ -65,8 +65,17 @@ public sealed partial class CleanupService(
             .Where(one => (one.LockedUntil == null || one.LockedUntil <= now) && !one.Attempts.Any(at => at > firstAttempt))
             .ExecuteDeleteAsync(cancel);
 
+        var lastMonth = now - TimeSpan.FromDays(30);
+        await database.DeletedAccounts.Where(one => one.DeletedAt <= lastMonth).ExecuteDeleteAsync(cancel);
+
         var firstRecord = now - TimeSpan.FromDays(90);
-        await database.SecurityRecords.Where(one => one.At <= firstRecord).ExecuteDeleteAsync(cancel);
+
+        // Leaves records that someone changes right now for the next run, as with the links. The deletion
+        // of an account changes several.
+        await database.Database.ExecuteSqlAsync($"""
+            DELETE FROM "SecurityRecords" WHERE "Id" IN
+                (SELECT "Id" FROM "SecurityRecords" WHERE "At" <= {firstRecord} FOR UPDATE SKIP LOCKED)
+            """, cancel);
     }
 
     [LoggerMessage(LogLevel.Error, "The cleanup did not finish, the next one is in an hour: {errors}")]
