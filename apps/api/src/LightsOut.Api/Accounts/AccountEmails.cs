@@ -43,7 +43,7 @@ public sealed class AccountEmails(
     public void AddPasswordReset(string email, IPAddress visitor) =>
         queue.Add(new EmailJob(EmailKind.PasswordReset, visitor, (job, cancel) => SendPasswordResetAsync(job, email, cancel)));
 
-    /// <summary>The notice after a reset. It has no limit, so that nobody can use one up to hide a reset.</summary>
+    /// <summary>The notice after a reset or change. It has no limit, so that nobody can use one up to hide it.</summary>
     /// <param name="accountId">Not the address, which a new account may have by the next try.</param>
     /// <param name="visitor">Who set the new password.</param>
     public void AddPasswordChanged(Guid accountId, IPAddress visitor) =>

@@ -329,7 +329,7 @@ public sealed class PasswordResetTests : IClassFixture<TestDatabase>, IAsyncDisp
         Assert.Equal("Your password was changed", email.Subject);
         Assert.StartsWith(
             """
-            The password of your Test Product account was changed, and you were logged out on all your devices.
+            The password of your Test Product account was changed. Your account was logged out on all other devices.
 
             If this was you, you do not need to do anything.
 
