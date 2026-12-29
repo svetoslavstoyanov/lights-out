@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Net;
 using System.Security.Cryptography;
@@ -26,7 +25,7 @@ public class DeletedDataTests(TestServices services)
     [InlineData(false)]
     public async Task SC002NothingOfTheAccountIsLeft(bool emailsCanBeSentAgain)
     {
-        var logs = new Logs();
+        var logs = new LogLines();
         await using var host = await services.StartHostAsync(
             services: all => all.AddSingleton<ILoggerProvider>(logs));
         var other = await FilledPlayerAsync(host);
@@ -93,6 +92,40 @@ public class DeletedDataTests(TestServices services)
 
         Assert.All(personal, one => Assert.Empty(
             lines.Where(line => Has(line, one.Value)).Select(line => $"the {one.Key} is in the log: {line}")));
+    }
+
+    [Fact(DisplayName = "SC-002 US3-AS1 after name changes and a deletion, no table and no log line has the old or new name or the address")]
+    public async Task SC002NoNameOfARenamedAccountIsLeft()
+    {
+        var logs = new LogLines();
+        await using var host = await services.StartHostAsync(
+            services: all => all.AddSingleton<ILoggerProvider>(logs));
+        var other = await LoggedInPlayerAsync(host);
+        var player = await FilledPlayerAsync(host);
+        var renamed = SignUpDetails.New().DisplayName;
+        // A refused try, a change, and a change of the upper and lower case only.
+        using (var taken = await host.ChangeDisplayNameAsync(player.Session.Pair, other.Details.DisplayName))
+        {
+            await taken.AssertFieldErrorsAsync(("displayName", "taken"));
+        }
+
+        foreach (var name in new[] { renamed, renamed.ToUpperInvariant() })
+        {
+            using var change = await host.ChangeDisplayNameAsync(player.Session.Pair, name);
+            await change.AssertNoContentAsync();
+        }
+
+        var names = new[] { player.Details.DisplayName, renamed, player.ReservedName!, player.Details.Email };
+        AssertFound(await AllRowsAsync(host), "Accounts", renamed);
+
+        await DeleteAccountAsync(host, player);
+        await host.DisposeAsync();
+
+        var after = await AllRowsAsync(host);
+        var lines = logs.Lines.ToArray();
+        Assert.Contains(lines, line => line.Contains("display-name-changes", StringComparison.Ordinal));
+        Assert.All(names, one => Assert.Empty(after.Where(row => Has(row.Text, one)).Select(row => $"{one} is in {row.Table}")));
+        Assert.All(names, one => Assert.DoesNotContain(lines, line => Has(line, one)));
     }
 
     // FR-009
@@ -334,30 +367,6 @@ public class DeletedDataTests(TestServices services)
         {
             Assert.True(waited.Elapsed < TimeSpan.FromSeconds(30), otherwise);
             await Task.Delay(100, Cancel);
-        }
-    }
-
-    /// <summary>Every log line of one host, with the text of an exception.</summary>
-    private sealed class Logs : ILoggerProvider, ILogger
-    {
-        public ConcurrentQueue<string> Lines { get; } = new();
-
-        public ILogger CreateLogger(string categoryName) => this;
-
-        public IDisposable? BeginScope<TState>(TState state)
-            where TState : notnull => null;
-
-        public bool IsEnabled(LogLevel logLevel) => true;
-
-        public void Log<TState>(
-            LogLevel logLevel,
-            EventId eventId,
-            TState state,
-            Exception? exception,
-            Func<TState, Exception?, string> formatter) => Lines.Enqueue($"{formatter(state, exception)} {exception}");
-
-        public void Dispose()
-        {
         }
     }
 }

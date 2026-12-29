@@ -4,6 +4,8 @@ using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
 using LightsOut.Api.AcceptanceTests.Support;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Net.Http.Headers;
 using Npgsql;
 
@@ -250,6 +252,86 @@ public class PasswordChangeTests(TestServices services)
         await WaitForNoticeAsync(host, player.Email);
         await host.DisposeAsync();
         Assert.Single(await host.Mail.ToAsync(player.Email), IsNotice);
+    }
+
+    [Fact(DisplayName = "US2-AS1 FR-013 the notice is in the language of the account")]
+    public async Task US2AS1FR013TheNoticeIsInTheLanguageOfTheAccount()
+    {
+        await using var host = await services.StartHostAsync();
+        var player = SignUpDetails.New();
+        using (var client = host.Connect())
+        {
+            using var signUp = await client.PostAsJsonAsync(
+                "/api/v1/accounts",
+                new
+                {
+                    email = player.Email,
+                    password = player.Password,
+                    displayName = player.DisplayName,
+                    language = "en-XA",
+                    isAtLeast16 = true,
+                    termsVersion = Terms.Version,
+                    privacyVersion = Terms.PrivacyVersion,
+                },
+                Cancel);
+            Assert.Equal(HttpStatusCode.Accepted, signUp.StatusCode);
+            var confirmation = (await host.Mail.WaitForAsync(player.Email))[0];
+            using var confirm = await client.ConfirmEmailAsync(
+                confirmation.TokenFor(AccountRequests.ConfirmEmailPage), player.Password);
+            Assert.Equal(HttpStatusCode.NoContent, confirm.StatusCode);
+        }
+
+        var session = await host.LogInPlayerAsync(player);
+        var subject = TestLanguage("email_password_changed_subject");
+        Assert.NotEqual(PasswordChangedNotice.Subject, subject);
+
+        using var response = await host.ChangePasswordAsync(session.Pair, player.Password, NewPassword());
+
+        await response.AssertNoContentAsync();
+        await WaitUntilAsync(
+            async () => (await host.Mail.ToAsync(player.Email)).Any(one => one.Subject == subject),
+            $"no notice in en-XA arrived at {player.Email}");
+        await host.DisposeAsync();
+        var notice = Assert.Single(await host.Mail.ToAsync(player.Email), one => one.Subject == subject);
+        var text = $"{TestLanguage("email_password_changed_text")}\n\n{TestLanguage("email_footer")}"
+            .Replace("{productName}", TestHost.ProductName, StringComparison.Ordinal)
+            .Replace("{productDomain}", TestHost.ProductDomain, StringComparison.Ordinal)
+            .Replace("{supportEmail}", TestHost.SupportEmail, StringComparison.Ordinal)
+            .Replace("{resetLink}", $"{TestHost.WebUrl}/forgot-password", StringComparison.Ordinal);
+        Assert.Equal(text, notice.Text.ReplaceLineEndings("\n").Trim());
+        Assert.DoesNotContain(await host.Mail.ToAsync(player.Email), IsNotice);
+    }
+
+    [Fact(DisplayName = "US2-AS1 FR-005 the change counts when the notice can never be sent, and no log line has the address, name or a password")]
+    public async Task US2AS1TheNoticeCanNeverBeSent()
+    {
+        var logs = new LogLines();
+        await using var host = await services.StartHostAsync(
+            services: all => all.AddSingleton<ILoggerProvider>(logs));
+        var player = await host.ConfirmedPlayerAsync();
+        var session = await host.LogInPlayerAsync(player);
+        host.MailServer.Behaviour = MailServer.State.Refusing;
+        var before = host.MailServer.Connections;
+        var password = NewPassword();
+
+        using var response = await host.ChangePasswordAsync(session.Pair, player.Password, password);
+
+        await response.AssertNoContentAsync();
+        // The first try and both retries, as for the other emails of 002.
+        await WaitForTriesAsync(host, before + 3);
+        host.MailServer.Behaviour = MailServer.State.Working;
+        host.Clock.Advance(Window);
+        // Emails are sent one at a time, so after this one the last try has ended.
+        await host.SignUpAndWaitForEmailAsync(SignUpDetails.New());
+        using var login = await LogInAsync(host, player.Email, password);
+        Assert.Equal(HttpStatusCode.NoContent, login.StatusCode);
+        await host.DisposeAsync();
+        Assert.DoesNotContain(await host.Mail.ToAsync(player.Email), IsNotice);
+        var lines = logs.Lines.ToArray();
+        Assert.Contains(lines, line => line.Contains("was not sent", StringComparison.Ordinal));
+        string[] secrets = [player.Email, player.DisplayName, player.Password, password];
+        Assert.All(secrets, secret => Assert.DoesNotContain(
+            lines, line => line.Contains(secret, StringComparison.OrdinalIgnoreCase)));
     }
 
     // Wrong current password and the lock
@@ -842,6 +924,19 @@ public class PasswordChangeTests(TestServices services)
     }
 
     // Emails
+
+    /// <summary>A text of the test language, from the message file that the web app and the API use.</summary>
+    private static string TestLanguage(string key)
+    {
+        var folder = new DirectoryInfo(AppContext.BaseDirectory);
+        while (!File.Exists(Path.Combine(folder.FullName, "apps/web/messages/en-XA.json")))
+        {
+            folder = folder.Parent ?? throw new InvalidOperationException("en-XA.json was not found.");
+        }
+
+        var json = File.ReadAllText(Path.Combine(folder.FullName, "apps/web/messages/en-XA.json"));
+        return JsonElement.Parse(json).GetProperty(key).GetString()!;
+    }
 
     private static bool IsNotice(Support.Email email) => email.Subject == PasswordChangedNotice.Subject;
 
