@@ -302,8 +302,11 @@ for (const javaScript of [true, false]) {
         await expect(newField(page)).toHaveAttribute("name", "newPassword");
         await expect(newField(page)).toHaveAttribute("autocomplete", "new-password");
         await expect(newField(page)).toHaveAccessibleDescription(text.passwordHint);
-        await expect(button(page, words.showCurrent)).toBeVisible();
-        await expect(button(page, words.showNew)).toBeVisible();
+        // Without JavaScript, a button to show a password would do nothing, so there is none.
+        for (const show of [words.showCurrent, words.showNew]) {
+          await expect(button(page, show)).toHaveCount(javaScript ? 1 : 0);
+          if (javaScript) await expect(button(page, show)).toBeVisible();
+        }
         await expect(link(page, words.back)).toHaveAttribute("href", /\/account$/);
         await expectAddressForManagers(page, account);
       });
