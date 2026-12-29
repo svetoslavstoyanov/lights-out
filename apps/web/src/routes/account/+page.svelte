@@ -5,8 +5,10 @@
   import Message from "@lights-out/ui/message";
   import PageTitle from "@lights-out/ui/page-title";
   import { untrack } from "svelte";
+  import { afterNavigate } from "$app/navigation";
   import { createActionForm } from "#lib/action-form.svelte.ts";
   import { m } from "#lib/paraglide/messages.js";
+  import { live } from "#lib/refresh.svelte.ts";
   import type { PageProps } from "./$types";
 
   let { data, form: answer }: PageProps = $props();
@@ -20,6 +22,19 @@
     failedText: m.account_log_out_failed(),
   });
 
+  // A failed logout takes the place of the success message, also while the logout is tried again.
+  let logoutFailed = $state(untrack(() => !!answer));
+  $effect(() => {
+    if (form.failure) logoutFailed = true;
+  });
+  const passwordChanged = $derived(data.passwordChanged && !logoutFailed);
+
+  // Without a new page, only an announcement says that the message has appeared. On the first page
+  // that loads ("enter"), it is read with the rest of the page.
+  afterNavigate(({ type }) => {
+    if (type !== "enter" && passwordChanged) live.announcement = m.account_password_changed();
+  });
+
   const title = $derived({ title: m.account_title(), productName: data.productName });
 </script>
 
@@ -30,7 +45,11 @@
 <div class="mx-auto flex max-w-md flex-col gap-6 sm:gap-8">
   <PageTitle title={m.account_title()} />
   <div class="flex flex-col gap-6">
-    {#if form.failure}<Message kind="error" text={form.failure.message} />{/if}
+    {#if form.failure}
+      <Message kind="error" text={form.failure.message} />
+    {:else if passwordChanged}
+      <Message kind="success" text={m.account_password_changed()} />
+    {/if}
     <Card>
       <dl class="flex flex-col gap-4 wrap-anywhere">
         <div>
@@ -43,6 +62,11 @@
         </div>
       </dl>
     </Card>
+    <!-- The links to change something. Pointing at a link to a private page must not keep a
+         session alive. -->
+    <div class="flex flex-col gap-3" data-sveltekit-preload-data="off">
+      <p><Link href="/account/password">{m.account_password_link()}</Link></p>
+    </div>
     <!-- As wide as its text, and on small screens as the column. -->
     <form method="POST" {@attach form.send} class="flex flex-col sm:flex-row">
       <Button type="submit" look="second" busy={form.busy} busyLabel={m.account_log_out_busy()}>

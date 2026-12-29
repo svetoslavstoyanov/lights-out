@@ -3,6 +3,13 @@ import { beforeEach, expect, it, vi } from "vite-plus/test";
 import type { PageProps } from "./$types";
 import Page from "./+page.svelte";
 import { m } from "#lib/paraglide/messages.js";
+import { live } from "#lib/refresh.svelte.ts";
+
+const hooks = vi.hoisted(() => ({ afterNavigate: (_navigation: object) => {} }));
+vi.mock("$app/navigation", async (load) => ({
+  ...(await load<typeof import("$app/navigation")>()),
+  afterNavigate: (callback: (navigation: object) => void) => (hooks.afterNavigate = callback),
+}));
 
 // Only the browser starts sending, so the test says when the form is sent.
 const sending = vi.hoisted(() => ({ now: false }));
@@ -27,8 +34,15 @@ const data: PageProps["data"] = {
   passwordChanged: false,
 };
 
-const show = (form: PageProps["form"] = null) =>
-  render(Page, { props: { data, form, params: {} } });
+const show = (form: PageProps["form"] = null, passwordChanged = false) =>
+  render(Page, { props: { data: { ...data, passwordChanged }, form, params: {} } });
+
+const logoutFailed: PageProps["form"] = {
+  code: "internal_error",
+  message: m.account_log_out_failed(),
+  errors: {},
+  values: {},
+};
 
 /** The page without the comments that Svelte puts between its parts. */
 const plain = (body: string) => body.replaceAll(/<!--.*?-->/g, "");
@@ -72,6 +86,57 @@ it("says above the account after a try without JavaScript that it failed", () =>
   expect(body.indexOf(message)).toBeLessThan(body.indexOf("<dl"));
   expect(body).toContain("Max-1");
 });
+
+it("leads to the change of the password, between the account and the logout", () => {
+  const body = plain(show().body);
+
+  // Pointing at a link to a private page must not keep a session alive.
+  const block =
+    /<div[^>]*data-sveltekit-preload-data="off"[^>]*><p><a href="\/account\/password"/.exec(body)!;
+  expect(block.index).toBeGreaterThan(body.indexOf("</dl>"));
+  expect(block.index).toBeLessThan(body.indexOf("<form"));
+  expect(body).toContain(m.account_password_link());
+  expect(body).not.toContain(m.account_password_changed());
+});
+
+it("says above the account that the password was changed", () => {
+  const { head, body } = show(null, true);
+
+  expect(head).toContain("<title>Your account - Test Product</title>");
+  expect(body).toContain("lucide-circle-check ");
+  expect(body.indexOf(m.account_password_changed())).toBeGreaterThan(-1);
+  expect(body.indexOf(m.account_password_changed())).toBeLessThan(body.indexOf("<dl"));
+});
+
+it("says only that the logout failed, also after a change of the password", () => {
+  const { body } = show(logoutFailed, true);
+
+  expect(body).toContain(m.account_log_out_failed());
+  expect(body).not.toContain(m.account_password_changed());
+});
+
+it("does not say again that the password was changed while the logout is retried", () => {
+  sending.now = true;
+  const { body } = show(logoutFailed, true);
+
+  expect(body).not.toContain(m.account_password_changed());
+});
+
+it.each([
+  ["enter", true, ""],
+  ["goto", true, m.account_password_changed()],
+  ["popstate", true, m.account_password_changed()],
+  ["goto", false, ""],
+])(
+  "announces after a navigation of type %s, with a change: %s",
+  (type, passwordChanged, announced) => {
+    live.announcement = "";
+    // The page is rendered only when its body is read.
+    expect(show(null, passwordChanged).body).toContain("<h1");
+    hooks.afterNavigate({ type });
+    expect(live.announcement).toBe(announced);
+  },
+);
 
 it("leads to the deletion after everything else, apart from it", () => {
   const { body } = show();
