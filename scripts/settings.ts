@@ -66,6 +66,7 @@ export const limitNames = [
   "LIMIT_EMAIL_REQUESTS",
   "LIMIT_RESET_EMAILS_PER_ADDRESS",
   "LIMIT_OTHER_EMAILS_PER_ADDRESS",
+  "LIMIT_NAME_CHANGES",
 ];
 
 const known: Setting[] = [

@@ -51,11 +51,12 @@ it("gives the test mode its own names and ports", () => {
 });
 
 it("keeps the normal limits in the test mode, also when a developer has set others", () => {
-  const limits = { LIMIT_LOGINS: "1", LIMIT_SIGN_UPS: "999" };
+  const limits = { LIMIT_LOGINS: "1", LIMIT_SIGN_UPS: "999", LIMIT_NAME_CHANGES: "2" };
 
   expect(toTestSettings({ ...settings, ...limits })).toMatchObject({
     LIMIT_LOGINS: undefined,
     LIMIT_SIGN_UPS: undefined,
+    LIMIT_NAME_CHANGES: undefined,
   });
 });
 
