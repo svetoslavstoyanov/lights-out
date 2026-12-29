@@ -11,6 +11,7 @@ import {
   heading,
   main,
   newDetails,
+  newName,
   newPassword,
   open,
   passwordField,
@@ -55,6 +56,8 @@ const pages: [path: string, status: number][] = [
   ["/account-deleted", 200],
   // Without a session, this ends on the login page. The password page itself is below.
   ["/account/password", 200],
+  // Without a session, this ends on the login page. The name page itself is below.
+  ["/account/display-name", 200],
 ];
 
 // ---------------------------------------------------------------------------------------------
@@ -415,6 +418,55 @@ test.describe("without JavaScript, the redirect after a password change", () => 
     expect(response.status(), "a redirect after the form").toBe(303);
     await expectProtectionHeaders(response, redirectPolicy);
     await expect(main(page)).toContainText("Your password was changed.");
+  });
+});
+
+// ---------------------------------------------------------------------------------------------
+// The change of a display name (specs/003-profile-account-deletion, FR-013)
+
+/** A new player who is logged in and has the name page open, and its answer. */
+async function openNameChange(page: Page, browser: Browser) {
+  const account = await createAccount(browser);
+  await open(page, "/log-in", text.logInTitle);
+  await logInFrom(page, account.email, account.password);
+  await expect(heading(page)).toHaveText("Your account");
+  const response = await open(page, "/account/display-name", "Change your display name");
+  return { account, response };
+}
+
+/** Fills in and sends the name form, and returns the answer to it. */
+async function renameFrom(page: Page): Promise<Response> {
+  await main(page).getByLabel("Display name", { exact: true }).fill(newName());
+  const [response] = await Promise.all([
+    page.waitForResponse((one) => one.request().method() === "POST"),
+    button(page, "Save new name").click(),
+  ]);
+  return response;
+}
+
+test("FR-013 the name page is protected, and a change with JavaScript blocks nothing", async ({
+  page,
+  browser,
+}) => {
+  const blocked = await watchBlockedContent(page);
+  const { response } = await openNameChange(page, browser);
+  await expectProtectionHeaders(response);
+  await renameFrom(page);
+  await expect(main(page)).toContainText("Your display name was saved.");
+  await settle(page);
+  expect(blocked).toEqual([]);
+});
+
+test.describe("without JavaScript, the redirect after a name change", () => {
+  test.use({ javaScriptEnabled: false });
+
+  test("FR-013 has every protection header", async ({ page, browser }) => {
+    await openNameChange(page, browser);
+    const response = await renameFrom(page);
+
+    expect(response.status(), "a redirect after the form").toBe(303);
+    await expectProtectionHeaders(response, redirectPolicy);
+    await expect(main(page)).toContainText("Your display name was saved.");
   });
 });
 

@@ -317,6 +317,7 @@ test("SC-004 a player changes the password with only the keyboard, in order, wit
     await open(page, "/account", english.account_title);
     await expectTabOrder(page, [
       ...header,
+      ["link to change the name", link(page, "Change display name")],
       ["link to change the password", link(page, english.account_password_link)],
       ["logout button", button(page, english.account_log_out)],
       ["delete link", link(page, english.account_delete_link)],

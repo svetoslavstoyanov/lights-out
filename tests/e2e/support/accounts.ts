@@ -309,7 +309,10 @@ export function refuseToDelete(email: string): () => void {
 }
 
 /** Runs `use` with a page of another browser, which has its own connection and limits. */
-async function inOwnBrowser(browser: Browser, use: (page: Page) => Promise<void>): Promise<void> {
+export async function inOwnBrowser(
+  browser: Browser,
+  use: (page: Page) => Promise<void>,
+): Promise<void> {
   const context = await browser.newContext({ extraHTTPHeaders: connectionHeaders() });
   try {
     await use(await context.newPage());
@@ -365,4 +368,25 @@ export async function useUpPasswordEntries(page: Page, baseURL: string): Promise
     status = response.status();
   }
   expect(status, "status after the limit of password entries").toBe(429);
+}
+
+/**
+ * Sends name changes with a name that breaks the rules until the limit of the logged-in account
+ * refuses one, and returns how many it let through. The web server passes each name on unchecked,
+ * so this costs no hashing, no email and no change.
+ */
+export async function useUpNameChanges(page: Page, baseURL: string): Promise<number> {
+  let status = 400;
+  let counted = -1;
+  while (status === 400 && counted < 20) {
+    const response = await page.request.post("/account/display-name", {
+      form: { displayName: "x" },
+      headers: { origin: baseURL, accept: "text/html" },
+      maxRedirects: 0,
+    });
+    status = response.status();
+    counted++;
+  }
+  expect(status, "status after the limit of name changes").toBe(429);
+  return counted;
 }

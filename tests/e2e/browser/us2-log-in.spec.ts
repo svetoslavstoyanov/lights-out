@@ -110,6 +110,9 @@ const keys = Object.fromEntries(
   Object.keys(english).map((name) => [name, otherKeys[name as keyof Words] ?? name]),
 ) as Record<keyof Words, string>;
 
+// Not in `english`: the tests in the test language of these pages do not need its translation.
+const nameLink = "Change display name";
+
 const tooManyMessage = /^Too many attempts\. Please try again in \d+ minutes?\.$/;
 const unreachable = "We cannot be reached right now. Please try again in a moment.";
 
@@ -421,6 +424,7 @@ for (const javaScript of [true, false]) {
         account.displayName,
         english.form_email,
         account.email,
+        nameLink,
         english.account_password_link,
         english.account_log_out,
         english.account_delete_link,
@@ -1229,6 +1233,7 @@ test("SC-005 the keyboard reaches every control of the account page in order, wi
   await expectTabOrder(page, [
     ["product name", bannerLink(page, productName())],
     ["account link", headerAccount(page)],
+    ["link to change the name", link(page, nameLink)],
     ["link to change the password", link(page, english.account_password_link)],
     ["log out button", logOutButton(page)],
   ]);
