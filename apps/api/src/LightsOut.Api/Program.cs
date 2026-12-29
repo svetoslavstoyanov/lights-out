@@ -23,6 +23,7 @@ builder.Services.AddApiDocument();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddVisitorAddress();
 builder.Services.AddConnectionLimits();
+builder.Services.AddSingleton<AccountLimits>();
 builder.Services.AddSingleton<LoginLock>();
 builder.Services.AddEmails();
 builder.Services.AddPasswords();
@@ -43,6 +44,7 @@ app.UseVisitorAddress();
 app.UseRequestLog();
 app.UseApiErrors();
 app.UseSessions();
+app.UseAccountLimits();
 
 var api = app.MapApiGroup();
 api.MapStatus();
