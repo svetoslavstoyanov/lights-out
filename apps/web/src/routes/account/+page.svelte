@@ -22,17 +22,23 @@
     failedText: m.account_log_out_failed(),
   });
 
-  // A failed logout takes the place of the success message, also while the logout is tried again.
+  // The page shows one message only. A failed logout takes the place of a success message, also while
+  // the logout is tried again.
   let logoutFailed = $state(untrack(() => !!answer));
   $effect(() => {
     if (form.failure) logoutFailed = true;
   });
-  const passwordChanged = $derived(data.passwordChanged && !logoutFailed);
+  const success = $derived.by(() => {
+    if (logoutFailed) return undefined;
+    if (data.passwordChanged) return m.account_password_changed();
+    if (data.nameChanged) return m.account_display_name_changed();
+    return undefined;
+  });
 
   // Without a new page, only an announcement says that the message has appeared. On the first page
   // that loads ("enter"), it is read with the rest of the page.
   afterNavigate(({ type }) => {
-    if (type !== "enter" && passwordChanged) live.announcement = m.account_password_changed();
+    if (type !== "enter" && success) live.announcement = success;
   });
 
   const title = $derived({ title: m.account_title(), productName: data.productName });
@@ -47,8 +53,8 @@
   <div class="flex flex-col gap-6">
     {#if form.failure}
       <Message kind="error" text={form.failure.message} />
-    {:else if passwordChanged}
-      <Message kind="success" text={m.account_password_changed()} />
+    {:else if success}
+      <Message kind="success" text={success} />
     {/if}
     <Card>
       <dl class="flex flex-col gap-4 wrap-anywhere">
@@ -65,6 +71,7 @@
     <!-- The links to change something. Pointing at a link to a private page must not keep a
          session alive. -->
     <div class="flex flex-col gap-3" data-sveltekit-preload-data="off">
+      <p><Link href="/account/display-name">{m.account_display_name_link()}</Link></p>
       <p><Link href="/account/password">{m.account_password_link()}</Link></p>
     </div>
     <!-- As wide as its text, and on small screens as the column. -->

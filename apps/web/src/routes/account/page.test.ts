@@ -35,8 +35,18 @@ const data: PageProps["data"] = {
   nameChanged: false,
 };
 
-const show = (form: PageProps["form"] = null, passwordChanged = false) =>
-  render(Page, { props: { data: { ...data, passwordChanged }, form, params: {} } });
+/** What the address says that the player has just done. */
+type Done = "passwordChanged" | "nameChanged" | undefined;
+
+const show = (form: PageProps["form"] = null, done?: Done) =>
+  render(Page, {
+    props: { data: { ...data, ...(done && { [done]: true }) }, form, params: {} },
+  });
+
+const successes = [
+  ["passwordChanged", "password was changed", m.account_password_changed()],
+  ["nameChanged", "display name was saved", m.account_display_name_changed()],
+] as const;
 
 const logoutFailed: PageProps["form"] = {
   code: "internal_error",
@@ -88,56 +98,64 @@ it("says above the account after a try without JavaScript that it failed", () =>
   expect(body).toContain("Max-1");
 });
 
-it("leads to the change of the password, between the account and the logout", () => {
+it("leads to the changes of the name and the password, between the account and the logout", () => {
   const body = plain(show().body);
 
   // Pointing at a link to a private page must not keep a session alive.
   const block =
-    /<div[^>]*data-sveltekit-preload-data="off"[^>]*><p><a href="\/account\/password"/.exec(body)!;
+    /<div[^>]*data-sveltekit-preload-data="off"[^>]*><p><a href="\/account\/display-name"[\s\S]*?<\/div>/.exec(
+      body,
+    )!;
   expect(block.index).toBeGreaterThan(body.indexOf("</dl>"));
   expect(block.index).toBeLessThan(body.indexOf("<form"));
-  expect(body).toContain(m.account_password_link());
-  expect(body).not.toContain(m.account_password_changed());
+  expect([...block[0].matchAll(/<a href="([^"]*)"[^>]*>([^<]*)</g)].map(([, ...a]) => a)).toEqual([
+    ["/account/display-name", m.account_display_name_link()],
+    ["/account/password", m.account_password_link()],
+  ]);
+  for (const [, , message] of successes) expect(body).not.toContain(message);
+  expect(body).not.toContain("lucide-circle-check ");
 });
 
-it("says above the account that the password was changed", () => {
-  const { head, body } = show(null, true);
+it.each(successes)("says above the account after %s that the %s", (done, _, message) => {
+  const { head, body } = show(null, done);
 
   expect(head).toContain("<title>Your account - Test Product</title>");
   expect(body).toContain("lucide-circle-check ");
-  expect(body.indexOf(m.account_password_changed())).toBeGreaterThan(-1);
-  expect(body.indexOf(m.account_password_changed())).toBeLessThan(body.indexOf("<dl"));
+  expect(body.indexOf(message)).toBeGreaterThan(-1);
+  expect(body.indexOf(message)).toBeLessThan(body.indexOf("<dl"));
+  // The page shows one message only.
+  expect(body.match(/lucide-circle-check /g)).toHaveLength(1);
 });
 
-it("says only that the logout failed, also after a change of the password", () => {
-  const { body } = show(logoutFailed, true);
+it.each(successes)("says only that the logout failed, also with %s", (done, _, message) => {
+  const { body } = show(logoutFailed, done);
 
   expect(body).toContain(m.account_log_out_failed());
-  expect(body).not.toContain(m.account_password_changed());
+  expect(body).not.toContain(message);
 });
 
-it("does not say again that the password was changed while the logout is retried", () => {
+it.each(successes)("keeps quiet about %s while the logout is retried", (done, _, message) => {
   sending.now = true;
-  const { body } = show(logoutFailed, true);
+  const { body } = show(logoutFailed, done);
 
-  expect(body).not.toContain(m.account_password_changed());
+  expect(body).not.toContain(message);
 });
 
 it.each([
-  ["enter", true, ""],
-  ["goto", true, m.account_password_changed()],
-  ["popstate", true, m.account_password_changed()],
-  ["goto", false, ""],
-])(
-  "announces after a navigation of type %s, with a change: %s",
-  (type, passwordChanged, announced) => {
-    live.announcement = "";
-    // The page is rendered only when its body is read.
-    expect(show(null, passwordChanged).body).toContain("<h1");
-    hooks.afterNavigate({ type });
-    expect(live.announcement).toBe(announced);
-  },
-);
+  ["enter", "passwordChanged", ""],
+  ["goto", "passwordChanged", m.account_password_changed()],
+  ["popstate", "passwordChanged", m.account_password_changed()],
+  ["enter", "nameChanged", ""],
+  ["goto", "nameChanged", m.account_display_name_changed()],
+  ["popstate", "nameChanged", m.account_display_name_changed()],
+  ["goto", undefined, ""],
+] as const)("announces after a navigation of type %s, with %s: %s", (type, done, announced) => {
+  live.announcement = "";
+  // The page is rendered only when its body is read.
+  expect(show(null, done).body).toContain("<h1");
+  hooks.afterNavigate({ type });
+  expect(live.announcement).toBe(announced);
+});
 
 it("leads to the deletion after everything else, apart from it", () => {
   const { body } = show();
