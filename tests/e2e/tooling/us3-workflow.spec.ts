@@ -334,13 +334,18 @@ test("US3-AS3 the three parts of verify:tooling together run every tooling test 
 test(
   "US3-AS1 US3-AS3 verify passes on a clean clone, with the browser tests",
   { tag: "@alone" },
-  async ({ prepared }) => {
+  async ({ prepared }, testInfo) => {
     test.setTimeout(30 * 60_000);
     removeReports(prepared);
 
     await andRestore(prepared, async () => {
       const { code, output } = await check(prepared, "verify");
 
+      // The lines and the end below do not say why a test failed, such as the times that it measured.
+      // Playwright's report, which GitHub keeps after a failure, has the whole output.
+      if (code !== 0) {
+        await testInfo.attach("vp run verify", { body: output, contentType: "text/plain" });
+      }
       // The end alone rarely names the test that failed, so its lines are repeated first.
       const failures = output
         .split("\n")
