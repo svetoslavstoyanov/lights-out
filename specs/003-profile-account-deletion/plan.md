@@ -365,6 +365,70 @@ The API adds `email_footer`, as to every email.
 
 **Contrast and size**: All colour pairs are those of parts that exist. At 320 px and with `en-XA`, the title, texts, labels, links and messages wrap, and the button is as wide as the column.
 
+#### Pages of user story 3
+
+The parts, tokens and forms are those of "Form parts" in [the plan of 002](../002-accounts/plan.md#form-parts). There is no new part, look or token. The design is on the page **Account** of the Penpot file `lights-out`, in light mode. Only colours differ in dark mode. The boards:
+
+| Boards | Shows |
+|---|---|
+| `change display name, light, 1280` and `320` | `/account/display-name` |
+| `change display name, … , light, 320`: taken, over the limit, failed, sending | The form in this state, without the rest of the page |
+| `change display name, field error texts, light, 320` | The texts that the field can show for a name that breaks a rule |
+| `account with name link, light, 1280` and `320` | `/account` |
+| `account, name changed, light, 1280` and `320` | `/account?done=name` |
+
+**`/account/display-name`**
+
+One column of at most 448 px: the `h1` with its text below it (the page title part), the form and the link back. There are 24 px between the parts, and 24 px between the parts of the form. The form has the error message when there is one, the name field and the main button, which is as wide as its text, and below `sm` as the column.
+
+| Message key | English text | Where |
+|---|---|---|
+| `change_display_name_title` | Change your display name | `h1`, and the `{title}` of `layout_page_title` |
+| `change_display_name_text` | When you save a new name, your old one is free for others at once. | Below the `h1` |
+| `sign_up_display_name` | Display name | Exists. Label of the only field |
+| `sign_up_display_name_hint` | 3 to 20 characters: letters a-z, digits, - and _. | Exists. Hint |
+| `change_display_name_submit` | Save new name | Button |
+| `reset_password_busy` | Saving… | Exists. Busy button, and announced |
+| `delete_account_back` | Back to your account | Exists. Link to `/account`, below the form |
+
+The field is a text field with the `name` `displayName` and `autocomplete="nickname"`, as on `/sign-up`. It has no `maxlength`, so that a pasted name is not cut off without a word.
+
+**The field is filled in** with the current name, as [contracts/web.md](./contracts/web.md) says. The player sees what the name is now, and can correct one letter or only the upper and lower case without typing it all again. After a failed try it holds what was typed, also when that is nothing and also without JavaScript, not the current name. Sending the current name unchanged is accepted.
+
+The page says only that the old name becomes free (FR-004). It does not say who sees the name, because other players do not see it yet, and it does not name the limit before it is reached. No email is sent for a name change.
+
+| State | What the player sees |
+|---|---|
+| Empty field | `error_field_required` at the field, `error_validation_failed` above the form |
+| Too short | `error_field_display_name_too_short` at the field, the same message above |
+| Too long | `error_field_display_name_too_long` at the field, the same message above |
+| Other characters, or a hyphen or underscore at an end or beside another | `error_field_display_name_invalid_characters` at the field, the same message above. A name can break two rules, and then has both texts. |
+| Taken, by another player or reserved | `error_field_taken` at the field: "This display name is already taken. Please choose another one." `error_validation_failed` above the form. |
+| Over the limit | `error_too_many_requests_minutes` above the form, or `error_too_many_requests` without a time |
+| Failed | `change_display_name_failed` above the form: "We could not confirm that your display name was changed. Please try again in a moment." |
+| Sending | As in "Form parts": the field is `readonly` and the button is busy |
+
+- All field codes are those of [contracts/errors.md](./contracts/errors.md) for `displayName`, and their texts exist. `change_display_name_failed` is new. It is for every failure without a text of its own, also when the web app or the API cannot be reached. It does not promise that nothing changed, because an answer can be lost after the change. Trying again is safe, because the current name is accepted.
+- **Checks**: The browser may check the name before it sends it, with the rules of the server, and then nothing counts towards the limit. The web server does not check it and passes it on as typed, so without JavaScript every answer comes from the API.
+- **After a failed try**: The typed name stays. With a wrong field, focus moves to it and its errors are read. Otherwise focus stays and the message is announced. The browser title is `layout_page_title_error`, with and without JavaScript.
+- The browser title is `layout_page_title` with `change_display_name_title`. There is no sentence about required fields, as in other forms with one field.
+- **Session ended**: Opening or sending the page leads to `/log-in?next=/account/display-name`, which shows `log_in_needed`. A name that the browser's check refuses is shown first, because it is not sent. If the current name cannot be loaded after a failed try without JavaScript, the form and its message stay.
+- Tab follows the order on the screen: header, the field, the save button, the link back, footer. Enter in the field sends the form.
+
+**`/account`**
+
+| Message key | English text | Where |
+|---|---|---|
+| `account_display_name_link` | Change display name | Link to `/account/display-name`, above "Change password" in the same block |
+| `account_display_name_changed` | Your display name was saved. | Message, kind `success`, above the card, with `?done=name` |
+
+- The message says "saved", because it also follows a try with the unchanged name. The card shows the name, so the message does not repeat it.
+- **Announcement**: As for `done=password`: announced by the layout's status element when the page is reached without loading a new document, otherwise read with the page. Focus is not moved.
+- The page shows one message only. `done` has one value, so the two success messages cannot meet, and after a failed logout `account_log_out_failed` takes the place of either.
+- The browser title stays `layout_page_title` with `account_title`.
+
+**Contrast and size**: All colour pairs are those of parts that exist. At 320 px and with `en-XA`, the title, text, label, hint, links and messages wrap, and the button is as wide as the column. A name of 20 characters fits in the field.
+
 ### Tests
 
 | What | Where |
