@@ -101,7 +101,8 @@ No tasks. There is no new package, project or folder of the structure. The one n
 
 - [X] T025 [QA] [US2] Run all tests except the slow `verify:tooling`, list requirements of spec.md that are not met, not tested or unclear, and check steps 5, 6 and 8 of quickstart.md (step 8 on `/account/password`) in the browser against the Penpot design; turn each bug into a failing test in `tests/e2e/browser/` or `API acceptance/`
 - [X] T036 [DEV] Start the time limit of the status check in `API/Status/DatabaseCheck.cs` before the first use of the database is prepared, because that work counts for the 3 seconds of 001 (US2-AS2) and the answer took 3.65 s under load
-- [ ] T037 [DEV] Find out why the login speed test (SC-002 of 002) failed once on GitHub in the clean clone, and let the tests that measure time run without the other API test project beside them if that is the cause (`scripts/test-api.ts`); the limits of the tests stay the same
+- [X] T037 [DEV] Find out why the login speed test (SC-002 of 002) failed once on GitHub in the clean clone, and let the tests that measure time run without the other API test project beside them if that is the cause (`scripts/test-api.ts`); the limits of the tests stay the same. Result: the two projects do not overlap at the measurement, so `scripts/test-api.ts` stays. The likely cause is another tooling test that builds on the same computer, see T038
+- [ ] T038 [DEV] Run the tooling test "verify passes on a clean clone" with no other tooling test beside it (`scripts/verify.ts`, a tag in `tests/e2e/tooling/us3-workflow.spec.ts`), because it measures times; the three jobs still run every tooling test once, and a failure in the clone shows the message of the failed test
 
 **Checkpoint**: A player can change the password
 
