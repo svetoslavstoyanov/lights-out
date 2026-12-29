@@ -20,7 +20,16 @@ public sealed partial class DatabaseCheck(
         {
             // The token alone is not enough: Npgsql waits up to 15 seconds for a database that
             // accepts the connection and is silent. The query is then left to end by itself.
-            await QueryAsync(limit.Token).WaitAsync(Limit, time);
+            // On a thread of its own, because the first use of the database blocks while it is
+            // prepared, and that counts for the limit too.
+            var query = Task.Run(() => QueryAsync(limit.Token));
+            // Reads a failure that comes after the limit, when nothing waits for the query any more.
+            _ = query.ContinueWith(
+                static failed => failed.Exception,
+                CancellationToken.None,
+                TaskContinuationOptions.OnlyOnFaulted,
+                TaskScheduler.Default);
+            await query.WaitAsync(Limit, time);
             return ComponentState.Ok;
         }
         catch (Exception reason)
