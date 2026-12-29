@@ -85,6 +85,18 @@ public static class AccountEndpoints
                 return Task.CompletedTask;
             });
 
+        app.MapPost("/display-name-changes", ChangeDisplayNameAsync)
+            .LimitEachAccount(limits => limits.NameChanges)
+            .WithName("changeDisplayName")
+            .WithSummary("Change the display name of the logged-in player")
+            .WithDescription("Every request counts towards the limit of the account, also one that is refused.")
+            .DescribeAnswers("204", "Changed")
+            .AddOpenApiOperationTransformer((operation, _, _) =>
+            {
+                operation.Responses!["500"].Description = "Unexpected failure. Nothing has changed.";
+                return Task.CompletedTask;
+            });
+
         app.MapPost("/password-changes", ChangePasswordAsync)
             .LimitEachConnection(limits => limits.Logins)
             .WithName("changePassword")
@@ -206,6 +218,16 @@ public static class AccountEndpoints
 
         http.Response.Headers.CacheControl = "no-store";
         return TypedResults.NoContent();
+    }
+
+    private static async Task<Results<NoContent, ProblemHttpResult>> ChangeDisplayNameAsync(
+        ChangeDisplayNameRequest request, DisplayNameChanges changes, HttpContext http)
+    {
+        // The session has set Cache-Control already.
+        return await changes.ChangeAsync(
+            SessionHandler.AccountOf(http.User), request.DisplayName!, http.Connection.RemoteIpAddress!) is { } refusal
+            ? refusal
+            : TypedResults.NoContent();
     }
 
     private static async Task<Results<NoContent, ProblemHttpResult>> ChangePasswordAsync(

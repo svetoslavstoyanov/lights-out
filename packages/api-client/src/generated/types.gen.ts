@@ -28,6 +28,10 @@ export type ApiError = {
     retryAfter?: number;
 };
 
+export type ChangeDisplayNameRequest = {
+    displayName: string;
+};
+
 export type ChangePasswordRequest = {
     currentPassword: string;
     newPassword: string;
@@ -338,6 +342,43 @@ export type ResetPasswordResponses = {
 };
 
 export type ResetPasswordResponse = ResetPasswordResponses[keyof ResetPasswordResponses];
+
+export type ChangeDisplayNameData = {
+    body: ChangeDisplayNameRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/display-name-changes';
+};
+
+export type ChangeDisplayNameErrors = {
+    /**
+     * validation_failed or bad_request
+     */
+    400: ApiError;
+    /**
+     * not_logged_in
+     */
+    401: ApiError;
+    /**
+     * too_many_requests
+     */
+    429: ApiError;
+    /**
+     * Unexpected failure. Nothing has changed.
+     */
+    500: ApiError;
+};
+
+export type ChangeDisplayNameError = ChangeDisplayNameErrors[keyof ChangeDisplayNameErrors];
+
+export type ChangeDisplayNameResponses = {
+    /**
+     * Changed
+     */
+    204: void;
+};
+
+export type ChangeDisplayNameResponse = ChangeDisplayNameResponses[keyof ChangeDisplayNameResponses];
 
 export type ChangePasswordData = {
     body: ChangePasswordRequest;

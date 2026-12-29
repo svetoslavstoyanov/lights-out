@@ -15,6 +15,10 @@ export const zApiError = z.object({
     retryAfter: z.int().gte(1).lte(2147483647).optional()
 });
 
+export const zChangeDisplayNameRequest = z.object({
+    displayName: z.string().min(3).max(20).regex(/^[A-Za-z0-9]+([-_][A-Za-z0-9]+)*$/)
+});
+
 export const zChangePasswordRequest = z.object({
     currentPassword: z.string().max(128),
     newPassword: z.string().min(12).max(128).regex(/^[ -~]+$/)
@@ -118,6 +122,13 @@ export const zResetPasswordBody = zResetPasswordRequest;
  * The new password is set
  */
 export const zResetPasswordResponse = z.void();
+
+export const zChangeDisplayNameBody = zChangeDisplayNameRequest;
+
+/**
+ * Changed
+ */
+export const zChangeDisplayNameResponse = z.void();
 
 export const zChangePasswordBody = zChangePasswordRequest;
 

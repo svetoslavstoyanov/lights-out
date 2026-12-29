@@ -12,6 +12,7 @@ public enum SecurityRecordType
     LoginLocked,
     PasswordReset,
     PasswordChanged,
+    DisplayNameChanged,
     LimitReached,
     AccountDeleted,
 }

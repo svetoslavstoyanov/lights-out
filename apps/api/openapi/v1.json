@@ -437,6 +437,84 @@
         }
       }
     },
+    "/api/v1/display-name-changes": {
+      "post": {
+        "tags": [
+          "Accounts"
+        ],
+        "summary": "Change the display name of the logged-in player",
+        "description": "Every request counts towards the limit of the account, also one that is refused.",
+        "operationId": "changeDisplayName",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeDisplayNameRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Changed"
+          },
+          "429": {
+            "description": "too_many_requests",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds until the next try",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "validation_failed or bad_request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected failure. Nothing has changed.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "not_logged_in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/password-changes": {
       "post": {
         "tags": [
@@ -781,6 +859,20 @@
             "type": "integer",
             "description": "Seconds until the next try. Only with status 429.",
             "format": "int32"
+          }
+        }
+      },
+      "ChangeDisplayNameRequest": {
+        "required": [
+          "displayName"
+        ],
+        "type": "object",
+        "properties": {
+          "displayName": {
+            "maxLength": 20,
+            "minLength": 3,
+            "pattern": "^[A-Za-z0-9]+([-_][A-Za-z0-9]+)*$",
+            "type": "string"
           }
         }
       },

@@ -17,6 +17,7 @@ public static class AccountServices
             .AddScoped<EmailConfirmations>()
             .AddScoped<PasswordResets>()
             .AddScoped<CurrentPassword>()
+            .AddScoped<DisplayNameChanges>()
             .AddScoped<PasswordChanges>()
             .AddScoped<AccountDeletions>()
             .AddSingleton<ILookupNormalizer, UpperInvariantLookupNormalizer>();

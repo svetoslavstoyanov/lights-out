@@ -236,7 +236,38 @@ public class OpenApiTests
     }
 
     [Fact]
-    public void ANewPasswordHasTheSameRulesEverywhere()
+    public void TheOperationThatChangesTheDisplayNameIsDescribed()
+    {
+        var document = ReadDocument();
+        var operation = document.GetProperty("paths").GetProperty("/api/v1/display-name-changes").GetProperty("post");
+
+        Assert.Equal("changeDisplayName", operation.GetProperty("operationId").GetString());
+        Assert.Equal("Change the display name of the logged-in player", operation.GetProperty("summary").GetString());
+        Assert.Equal(
+            "Every request counts towards the limit of the account, also one that is refused.",
+            operation.GetProperty("description").GetString());
+        Assert.Equal("Accounts", Assert.Single(operation.GetProperty("tags").EnumerateArray()).GetString());
+        Assert.Equal("""[{"session":[]}]""", JsonSerializer.Serialize(operation.GetProperty("security")));
+        Assert.True(operation.GetProperty("requestBody").GetProperty("required").GetBoolean());
+        var answers = operation.GetProperty("responses");
+        Assert.Equal(
+            [
+                ("204", "Changed"),
+                ("400", "validation_failed or bad_request"),
+                ("401", "not_logged_in"),
+                ("429", "too_many_requests"),
+                ("500", "Unexpected failure. Nothing has changed."),
+            ],
+            answers.EnumerateObject().Select(one => (one.Name, one.Value.GetProperty("description").GetString()!))
+                .OrderBy(one => one.Name, StringComparer.Ordinal));
+        Assert.True(answers.GetProperty("429").GetProperty("headers").TryGetProperty("Retry-After", out _));
+        var request = document.GetProperty("components").GetProperty("schemas").GetProperty("ChangeDisplayNameRequest");
+        Assert.Equal("displayName", Assert.Single(request.GetProperty("required").EnumerateArray()).GetString());
+        Assert.Equal("displayName", Assert.Single(request.GetProperty("properties").EnumerateObject()).Name);
+    }
+
+    [Fact]
+    public void ANewPasswordOrDisplayNameHasTheSameRulesEverywhere()
     {
         var schemas = ReadDocument().GetProperty("components").GetProperty("schemas");
 
@@ -244,6 +275,9 @@ public class OpenApiTests
         Assert.Contains("\"minLength\"", signUp, StringComparison.Ordinal);
         Assert.Equal(signUp, RulesOf("ResetPasswordRequest", "password"));
         Assert.Equal(signUp, RulesOf("ChangePasswordRequest", "newPassword"));
+        var name = RulesOf("SignUpRequest", "displayName");
+        Assert.Contains("\"pattern\"", name, StringComparison.Ordinal);
+        Assert.Equal(name, RulesOf("ChangeDisplayNameRequest", "displayName"));
 
         string RulesOf(string request, string field) =>
             schemas.GetProperty(request).GetProperty("properties").GetProperty(field).GetRawText();
