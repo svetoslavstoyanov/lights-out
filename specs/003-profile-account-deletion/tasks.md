@@ -135,7 +135,7 @@ No tasks. There is no new package, project or folder of the structure. The one n
 ### Check User Story 3
 
 - [X] T034 [QA] [US3] Run all tests except the slow `verify:tooling`, list requirements of spec.md that are not met, not tested or unclear, and check steps 2 to 4 of quickstart.md in the browser against the Penpot design; turn each bug into a failing test in `tests/e2e/browser/` or `API acceptance/`
-- [ ] T040 [DEV] Correct the comments that the review found: `Logins` in `API/Security/ConnectionLimits.cs` and the notice in `API/Email/EmailKind.cs`, and say in `API/Accounts/PasswordChanges.cs` why the new password is hashed before the current one is checked
+- [X] T040 [DEV] Correct the comments that the review found: `Logins` in `API/Security/ConnectionLimits.cs` and the notice in `API/Email/EmailKind.cs`, and say in `API/Accounts/PasswordChanges.cs` why the new password is hashed before the current one is checked
 
 **Checkpoint**: All three stories work
 
