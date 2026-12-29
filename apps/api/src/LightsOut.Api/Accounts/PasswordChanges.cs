@@ -27,7 +27,8 @@ public sealed class PasswordChanges(
     public async Task<((string Key, bool StayLoggedIn)? Session, ProblemHttpResult? Refusal)> ChangeAsync(
         Guid accountId, ChangePasswordRequest request, string? key, IPAddress visitor)
     {
-        // It takes long, so it comes before the account is locked.
+        // It takes long, so it must not run while the account is locked, as the work below does. So it comes
+        // first, and a refused try costs a hash too. The session and the limit of the connection bound that.
         var passwordHash = await hasher.HashAsync(request.NewPassword!);
         (string, bool)? session = null;
         var refusal = await currentPassword.ConfirmAsync(accountId, request.CurrentPassword!, visitor, async _ =>

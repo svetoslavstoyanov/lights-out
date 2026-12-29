@@ -30,7 +30,10 @@ public sealed class ApiSettings
     [ConfigurationKeyName("WEB_URL"), Display(Name = "WEB_URL"), Required]
     public string WebUrl { get; init; } = "";
 
-    /// <summary>Login attempts and confirmations from one connection in 15 minutes.</summary>
+    /// <summary>
+    /// Login attempts from one connection in 15 minutes. Passwords that confirm an email address, a change
+    /// of the password or a deletion count too.
+    /// </summary>
     [ConfigurationKeyName("LIMIT_LOGINS"), Display(Name = "LIMIT_LOGINS"), Range(1, int.MaxValue)]
     public int LimitLogins { get; init; } = 30;
 

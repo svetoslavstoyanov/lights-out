@@ -20,7 +20,7 @@ public sealed record EmailKind(string Name, params string[] Values)
     /// <summary>"Finish signing up", after a reset request for an unconfirmed account.</summary>
     public static EmailKind FinishSignUp { get; } = new("finish_sign_up", "signUpLink");
 
-    /// <summary>"Your password was changed", after a reset.</summary>
+    /// <summary>"Your password was changed", after a reset or a change.</summary>
     public static EmailKind PasswordChanged { get; } = new("password_changed", "resetLink");
 
     /// <summary>"Your account was deleted", after a deletion.</summary>

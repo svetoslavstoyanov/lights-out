@@ -11,7 +11,9 @@ namespace LightsOut.Api.Security;
 /// <summary>The limits for one connection.</summary>
 public sealed class ConnectionLimits(IOptions<ApiSettings> settings, Limits limits)
 {
-    /// <summary>Login attempts, and passwords that confirm an email address.</summary>
+    /// <summary>
+    /// Login attempts, and passwords that confirm an email address, a change of the password or a deletion.
+    /// </summary>
     public Limit Logins { get; } = limits.Create(settings.Value.LimitLogins, TimeSpan.FromMinutes(15));
 
     public Limit SignUps { get; } = limits.Create(settings.Value.LimitSignUps, TimeSpan.FromHours(1));
