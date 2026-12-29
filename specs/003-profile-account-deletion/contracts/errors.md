@@ -30,7 +30,7 @@ The format, codes and rules are those of [001](../../001-project-setup/contracts
 | 4 | `taken` | Lock of the address: `login_locked` |
 | 5 | | Password: `wrong_password` |
 
-- For a name change, every request that has a session takes a place in the limit, also with wrong fields. A refused request over the limit takes none.
+- For a name change, every request that has a session takes a place in the limit, also with wrong fields. A refused request over the limit takes none. A body of another type than JSON is refused with 415 before all steps, and takes none either.
 - For the other two, a request with a wrong field takes no place, checks no password and counts as no failed attempt, as at login.
 - A current password that is too short or has other characters than allowed is only `wrong_password`.
 - A new password that is the same as the current one is accepted.
