@@ -114,7 +114,7 @@ No tasks. There is no new package, project or folder of the structure. The one n
 
 ### Design for User Story 3
 
-- [ ] T026 [DESIGN] [US3] Design in Penpot, with all texts and states: `/account/display-name`, its link on `/account` and the message there after a change; add the message table to `specs/003-profile-account-deletion/plan.md`
+- [X] T026 [DESIGN] [US3] Design in Penpot, with all texts and states: `/account/display-name`, its link on `/account` and the message there after a change; add the message table to `specs/003-profile-account-deletion/plan.md`
 
 ### Acceptance tests for User Story 3 (REQUIRED)
 
