@@ -38,6 +38,7 @@ public static class AccountRequests
     public const string ResetPasswordPage = "/reset-password";
     public const string AccountDeletionsPath = "/api/v1/account-deletions";
     public const string PasswordChangesPath = "/api/v1/password-changes";
+    public const string DisplayNameChangesPath = "/api/v1/display-name-changes";
 
     public static Task<HttpResponseMessage> SignUpAsync(this HttpClient client, SignUpDetails details) =>
         client.PostAsync(
@@ -186,6 +187,28 @@ public static class AccountRequests
     {
         using var client = host.Connect();
         return await client.ChangePasswordAsync(cookie, currentPassword, newPassword);
+    }
+
+    /// <summary><c>changeDisplayName</c> with this cookie, from the connection of this client.</summary>
+    public static Task<HttpResponseMessage> ChangeDisplayNameAsync(
+        this HttpClient client, string? cookie, string displayName) =>
+        client.PostWithCookieAsync(DisplayNameChangesPath, cookie, new { displayName });
+
+    /// <summary><c>changeDisplayName</c> with this cookie, from a new connection.</summary>
+    public static async Task<HttpResponseMessage> ChangeDisplayNameAsync(
+        this TestHost host, string? cookie, string displayName)
+    {
+        using var client = host.Connect();
+        return await client.ChangeDisplayNameAsync(cookie, displayName);
+    }
+
+    /// <summary>The display name that <c>getAccount</c> shows to the session of this cookie.</summary>
+    public static async Task<string> DisplayNameAsync(this TestHost host, string cookie)
+    {
+        using var response = await host.GetAccountAsync(cookie);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var account = await response.Content.ReadFromJsonAsync<JsonElement>(TestContext.Current.CancellationToken);
+        return account.GetProperty("displayName").GetString()!;
     }
 
     /// <summary><c>getAccount</c> with only this cookie.</summary>
