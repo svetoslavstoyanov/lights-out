@@ -143,7 +143,7 @@ No tasks. There is no new package, project or folder of the structure. The one n
 
 ## Phase 6: Polish & Cross-Cutting Concerns
 
-- [ ] T035 [QA] Make the full test run with `vp run verify`, go through all of quickstart.md, and check that every scenario, edge case and automatable success criterion of spec.md has a passing test; add one that the web server's log has no address or display name after a deletion (SC-002)
+- [X] T035 [QA] Make the full test run with `vp run verify`, go through all of quickstart.md, and check that every scenario, edge case and automatable success criterion of spec.md has a passing test; add one that the web server's log has no address or display name after a deletion (SC-002)
 
 **After the tasks**, as in CLAUDE.md: the `code-reviewer` reviews the feature, with security first (SC-005). Five people try the three tasks without help (SC-001). A person arranges that.
 
