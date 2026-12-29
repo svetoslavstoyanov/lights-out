@@ -1,5 +1,6 @@
 <script lang="ts">
   import Button from "@lights-out/ui/button";
+  import Link from "@lights-out/ui/link";
   import Message from "@lights-out/ui/message";
   import PageTitle from "@lights-out/ui/page-title";
   import TextField from "@lights-out/ui/text-field";
@@ -29,7 +30,7 @@
 </svelte:head>
 
 <div class="mx-auto flex max-w-md flex-col gap-6">
-  <PageTitle title={m.change_display_name_title()} />
+  <PageTitle title={m.change_display_name_title()} text={m.change_display_name_text()} />
   <form method="POST" novalidate {@attach form.send} class="flex flex-col gap-6">
     {#if form.failure}<Message kind="error" text={form.failure.message} />{/if}
     <TextField
@@ -41,8 +42,13 @@
       bind:value={form.values.displayName}
       {...form.controls.displayName}
     />
-    <Button type="submit" busy={form.busy} busyLabel={m.reset_password_busy()}>
-      {m.change_display_name_submit()}
-    </Button>
+    <!-- As wide as its text, and on small screens as the column. -->
+    <div class="flex flex-col sm:flex-row">
+      <Button type="submit" busy={form.busy} busyLabel={m.reset_password_busy()}>
+        {m.change_display_name_submit()}
+      </Button>
+    </div>
   </form>
+  <!-- Pointing at a link to a private page must not keep a session alive. -->
+  <p data-sveltekit-preload-data="off"><Link href="/account">{m.delete_account_back()}</Link></p>
 </div>
