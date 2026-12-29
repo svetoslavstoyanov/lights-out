@@ -83,18 +83,19 @@ async function logOut() {
 it("shows the player's own account", async () => {
   await answer(200, account);
 
-  expect(await open()).toEqual({ account, passwordChanged: false });
+  expect(await open()).toEqual({ account, passwordChanged: false, nameChanged: false });
   expect(received).toEqual([["GET", "/api/v1/account", cookie]]);
 });
 
 it.each([
-  ["?done=password", true],
-  ["?done=other", false],
-  ["?done=", false],
-])("knows from %s whether the password was just changed: %s", async (search, passwordChanged) => {
+  ["?done=password", true, false],
+  ["?done=name", false, true],
+  ["?done=other", false, false],
+  ["?done=", false, false],
+])("knows from %s what was just changed", async (search, passwordChanged, nameChanged) => {
   await answer(200, account);
 
-  expect(await open(search)).toEqual({ account, passwordChanged });
+  expect(await open(search)).toEqual({ account, passwordChanged, nameChanged });
 });
 
 it("leads to log in without a valid session", async () => {

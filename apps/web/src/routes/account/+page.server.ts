@@ -10,6 +10,8 @@ export const load = async (event: PageServerLoadEvent) => ({
   account: await loadAccount(event),
   /** Whether the player has just changed the password. */
   passwordChanged: event.url.searchParams.get("done") === "password",
+  /** Whether the player has just saved a display name. */
+  nameChanged: event.url.searchParams.get("done") === "name",
 });
 
 export const actions = {
