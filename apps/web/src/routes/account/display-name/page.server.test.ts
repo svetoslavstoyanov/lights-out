@@ -159,10 +159,7 @@ it.each([
   [
     "_é",
     ["too_short", "invalid_characters"],
-    [
-      m.error_field_display_name_too_short(),
-      m.error_field_display_name_invalid_characters(),
-    ],
+    [m.error_field_display_name_too_short(), m.error_field_display_name_invalid_characters()],
   ],
   ["Max-2", ["taken"], [m.error_field_taken()]],
 ])("shows at the field why %j was refused, and keeps it", async (displayName, codes, texts) => {
