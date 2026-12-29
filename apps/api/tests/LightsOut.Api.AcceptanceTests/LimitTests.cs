@@ -108,7 +108,10 @@ public class LimitTests(TestServices services)
         // Only the first one has left the window.
         await AssertAcceptedAsync(client, kind, 1);
         using var next = await SendAsync(client, kind);
-        Assert.InRange(await next.AssertTooManyRequestsAsync(), 1100, 1200);
+        // 20 minutes after the first one left, give or take what the requests took on the real clock:
+        // the second was counted a little more than 20 minutes after the first, and time has passed since.
+        var elapsed = (int)sinceFirst.Elapsed.TotalSeconds + 1;
+        Assert.InRange(await next.AssertTooManyRequestsAsync(), 1200 - elapsed, 1200 + elapsed);
     }
 
     [Theory(DisplayName = "FR-010 the window slides, so twice the limit never passes around its edge")]
