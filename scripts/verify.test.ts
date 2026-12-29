@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
-import { capture, runSteps, summarize } from "./verify.ts";
+import { capture, runSteps, summarize, toolingRuns } from "./verify.ts";
 
 const passes = async () => {};
 const fails = async () => {
@@ -77,4 +77,21 @@ it("ends without a command when every part passed", () => {
   expect(summarize([{ name: "web", passed: true, seconds: 18 }])).toBe(
     "passed  web (18 s)\n\nAll checks passed.",
   );
+});
+
+it("runs the tooling tests that must run alone after the others, with the same options", () => {
+  const [together, alone] = toolingRuns(["--shard=2/3"]);
+
+  expect(together.args).toEqual(["--project=tooling", "--shard=2/3", "--grep-invert=@alone"]);
+  expect(together.env).toEqual({});
+  // One worker, and a part that got none of them passes. Its own folders keep the first reports.
+  expect(alone.args).toEqual([
+    "--project=tooling",
+    "--shard=2/3",
+    "--grep=@alone",
+    "--workers=1",
+    "--pass-with-no-tests",
+    "--output=test-results/tooling-alone",
+  ]);
+  expect(alone.env).toEqual({ PLAYWRIGHT_HTML_OUTPUT_DIR: "playwright-report/alone" });
 });
