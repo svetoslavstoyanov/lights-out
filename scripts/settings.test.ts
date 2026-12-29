@@ -60,6 +60,7 @@ it("needs no limits and no trusted network, which the API knows or can do withou
 it.each([
   ["LIMIT_LOGINS", "1"],
   ["LIMIT_OTHER_EMAILS_PER_ADDRESS", "1000"],
+  ["LIMIT_NAME_CHANGES", "1"],
   ["TRUSTED_NETWORK", "172.16.0.0/12"],
   ["TRUSTED_NETWORK", "fd00::/8"],
 ])("accepts %s=%s", (name, value) => {
@@ -107,6 +108,7 @@ it.each([
   [".env", "LIMIT_EMAIL_REQUESTS", "7.5", "a whole number of at least 1"],
   [".env", "LIMIT_RESET_EMAILS_PER_ADDRESS", "hidden", "a whole number of at least 1"],
   [".env", "LIMIT_OTHER_EMAILS_PER_ADDRESS", "7 hidden", "a whole number of at least 1"],
+  [".env", "LIMIT_NAME_CHANGES", "0", "a whole number of at least 1"],
   [".env", "TRUSTED_NETWORK", "hidden/8", "a network, such as 172.16.0.0/12"],
   [".env", "TRUSTED_NETWORK", "10.7.0.0", "a network, such as 172.16.0.0/12"],
   [".env", "TRUSTED_NETWORK", "10.7.0.0/33", "a network, such as 172.16.0.0/12"],

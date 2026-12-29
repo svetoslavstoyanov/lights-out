@@ -65,6 +65,7 @@ public class ApiSettingsTests
         Assert.Equal(10, settings.LimitEmailRequests);
         Assert.Equal(3, settings.LimitResetEmailsPerAddress);
         Assert.Equal(3, settings.LimitOtherEmailsPerAddress);
+        Assert.Equal(10, settings.LimitNameChanges);
         Assert.Null(settings.TrustedNetwork);
     }
 
@@ -77,6 +78,7 @@ public class ApiSettingsTests
         values["LIMIT_EMAIL_REQUESTS"] = "4";
         values["LIMIT_RESET_EMAILS_PER_ADDRESS"] = "5";
         values["LIMIT_OTHER_EMAILS_PER_ADDRESS"] = "6";
+        values["LIMIT_NAME_CHANGES"] = "7";
         values["TRUSTED_NETWORK"] = "172.16.0.0/12";
         await using var app = await StartAsync(values);
 
@@ -87,6 +89,7 @@ public class ApiSettingsTests
         Assert.Equal(4, settings.LimitEmailRequests);
         Assert.Equal(5, settings.LimitResetEmailsPerAddress);
         Assert.Equal(6, settings.LimitOtherEmailsPerAddress);
+        Assert.Equal(7, settings.LimitNameChanges);
         Assert.Equal("172.16.0.0/12", settings.TrustedNetwork);
     }
 
@@ -121,6 +124,8 @@ public class ApiSettingsTests
     [InlineData("LIMIT_EMAIL_REQUESTS", "99999999999")]
     [InlineData("LIMIT_RESET_EMAILS_PER_ADDRESS", "0")]
     [InlineData("LIMIT_OTHER_EMAILS_PER_ADDRESS", "1.5")]
+    [InlineData("LIMIT_NAME_CHANGES", "0")]
+    [InlineData("LIMIT_NAME_CHANGES", Hidden)]
     [InlineData("TRUSTED_NETWORK", Hidden)]
     [InlineData("TRUSTED_NETWORK", "10.0.0.0")]
     [InlineData("TRUSTED_NETWORK", "")]

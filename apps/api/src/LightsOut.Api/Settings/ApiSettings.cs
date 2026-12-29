@@ -53,6 +53,10 @@ public sealed class ApiSettings
     [ConfigurationKeyName("LIMIT_OTHER_EMAILS_PER_ADDRESS"), Display(Name = "LIMIT_OTHER_EMAILS_PER_ADDRESS"), Range(1, int.MaxValue)]
     public int LimitOtherEmailsPerAddress { get; init; } = 3;
 
+    /// <summary>Tries to change the display name of one account in one hour.</summary>
+    [ConfigurationKeyName("LIMIT_NAME_CHANGES"), Display(Name = "LIMIT_NAME_CHANGES"), Range(1, int.MaxValue)]
+    public int LimitNameChanges { get; init; } = 10;
+
     /// <summary>
     /// A network, such as 172.16.0.0/12, that may tell the API the visitor's address. This computer
     /// always may.
