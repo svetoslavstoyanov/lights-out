@@ -119,7 +119,7 @@ No tasks. There is no new package, project or folder of the structure. The one n
 
 ### Acceptance tests for User Story 3 (REQUIRED)
 
-- [ ] T027 [QA] [P] [US3] Test `changeDisplayName` in `API acceptance/DisplayNameTests.cs`: US3-AS1 to AS4; each field code; a name of another account or reserved through another address, and the one reserved through the own address; only other upper and lower case, and no change at all; two players who take one name at the same moment; the limit of 10, where refused attempts count and the default can be changed; the records of FR-010 without names; and no session and another player's account (SC-003)
+- [X] T027 [QA] [P] [US3] Test `changeDisplayName` in `API acceptance/DisplayNameTests.cs`: US3-AS1 to AS4; each field code; a name of another account or reserved through another address, and the one reserved through the own address; only other upper and lower case, and no change at all; two players who take one name at the same moment; the limit of 10, where refused attempts count and the default can be changed; the records of FR-010 without names; and no session and another player's account (SC-003)
 - [X] T028 [QA] [US3] Test US3-AS1 to AS4 in `tests/e2e/browser/display-name.spec.ts`: with and without JavaScript, the typed value stays, the new name everywhere a name is shown, the message over the limit, a session that ended while the form was open, a form sent from another website, axe, only the keyboard, 320 px and `en-XA`; add the page to the list in `tests/e2e/browser/protection.spec.ts`
 
 ### Build for User Story 3
