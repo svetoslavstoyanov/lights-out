@@ -130,7 +130,7 @@ No tasks. There is no new package, project or folder of the structure. The one n
 - [X] T030 [DEV] [P] [US3] Move the lock on a name and the check of both tables from `API/Accounts/SignUps.cs` into a class that sign-up and name change share (research.md 8), with integration tests; the behaviour of the sign-up does not change
 - [X] T031 [DEV] [US3] Build `changeDisplayName` (`POST /api/v1/display-name-changes`) in `API/Accounts/` with the limit from T029 and the class from T030, following `Account.displayName` (002) and "Display name" and "Locks" in `data-model.md`, with the record type `displayNameChanged` of `SecurityRecord.type`; locking the name before the account; a test compares the rules of `displayName` with `SignUpRequest` in the OpenAPI document; integration tests show that 10 invalid names lead to 429 for a valid one, and hold one side open for sign-up and deletion; add the name change to the sentences of the privacy policy about records and limits, and that the account ID in this limit stays in memory for up to an hour after a deletion (FR-012); then run `vp run generate`
 - [X] T032 [DEV] [US3] Write the loading and form action of `/account/display-name` in `apps/web/src/routes/account/display-name/`, which passes the name on unchecked, and `?done=name` in `apps/web/src/routes/account/+page.server.ts`, with `no-store` and tests; then run `vp run generate`
-- [ ] T033 [DESIGN] [US3] Build the markup of `/account/display-name`, and the link and message on `apps/web/src/routes/account/+page.svelte`, with a test for each state
+- [X] T033 [DESIGN] [US3] Build the markup of `/account/display-name`, and the link and message on `apps/web/src/routes/account/+page.svelte`, with a test for each state
 
 ### Check User Story 3
 
