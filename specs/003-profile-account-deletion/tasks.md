@@ -100,7 +100,7 @@ No tasks. There is no new package, project or folder of the structure. The one n
 ### Check User Story 2
 
 - [X] T025 [QA] [US2] Run all tests except the slow `verify:tooling`, list requirements of spec.md that are not met, not tested or unclear, and check steps 5, 6 and 8 of quickstart.md (step 8 on `/account/password`) in the browser against the Penpot design; turn each bug into a failing test in `tests/e2e/browser/` or `API acceptance/`
-- [ ] T036 [DEV] Start the time limit of the status check in `API/Status/DatabaseCheck.cs` before the first use of the database is prepared, because that work counts for the 3 seconds of 001 (US2-AS2) and the answer took 3.65 s under load
+- [X] T036 [DEV] Start the time limit of the status check in `API/Status/DatabaseCheck.cs` before the first use of the database is prepared, because that work counts for the 3 seconds of 001 (US2-AS2) and the answer took 3.65 s under load
 - [ ] T037 [DEV] Find out why the login speed test (SC-002 of 002) failed once on GitHub in the clean clone, and let the tests that measure time run without the other API test project beside them if that is the cause (`scripts/test-api.ts`); the limits of the tests stay the same
 
 **Checkpoint**: A player can change the password
