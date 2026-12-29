@@ -99,7 +99,7 @@ No tasks. There is no new package, project or folder of the structure. The one n
 
 ### Check User Story 2
 
-- [ ] T025 [QA] [US2] Run all tests except the slow `verify:tooling`, list requirements of spec.md that are not met, not tested or unclear, and check steps 5, 6 and 8 of quickstart.md (step 8 on `/account/password`) in the browser against the Penpot design; turn each bug into a failing test in `tests/e2e/browser/` or `API acceptance/`
+- [X] T025 [QA] [US2] Run all tests except the slow `verify:tooling`, list requirements of spec.md that are not met, not tested or unclear, and check steps 5, 6 and 8 of quickstart.md (step 8 on `/account/password`) in the browser against the Penpot design; turn each bug into a failing test in `tests/e2e/browser/` or `API acceptance/`
 
 **Checkpoint**: A player can change the password
 
