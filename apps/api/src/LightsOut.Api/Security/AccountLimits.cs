@@ -6,11 +6,10 @@ using Microsoft.Extensions.Options;
 namespace LightsOut.Api.Security;
 
 /// <summary>The limits for one account.</summary>
-public sealed class AccountLimits(IOptions<ApiSettings> settings, TimeProvider time, SecurityRecorder recorder)
+public sealed class AccountLimits(IOptions<ApiSettings> settings, Limits limits)
 {
     /// <summary>Tries to change the display name, also those that are refused.</summary>
-    public Limit NameChanges { get; } =
-        new(settings.Value.LimitNameChanges, TimeSpan.FromHours(1), time, recorder);
+    public Limit NameChanges { get; } = limits.Create(settings.Value.LimitNameChanges, TimeSpan.FromHours(1));
 }
 
 public static class AccountLimitExtensions

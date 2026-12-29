@@ -37,6 +37,7 @@ builder.Services.AddDbContextFactory<AppDbContext>((services, options) =>
 builder.Services.AddSingleton<DatabaseCheck>();
 // After the emails, because .NET stops the last service first and the emails use all the time that is left.
 builder.Services.AddHostedService<CleanupService>();
+builder.Services.AddHostedService<LimitCleanup>();
 
 var app = builder.Build();
 

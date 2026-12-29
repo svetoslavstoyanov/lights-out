@@ -9,16 +9,15 @@ using Microsoft.OpenApi;
 namespace LightsOut.Api.Security;
 
 /// <summary>The limits for one connection.</summary>
-public sealed class ConnectionLimits(IOptions<ApiSettings> settings, TimeProvider time, SecurityRecorder recorder)
+public sealed class ConnectionLimits(IOptions<ApiSettings> settings, Limits limits)
 {
     /// <summary>Login attempts, and passwords that confirm an email address.</summary>
-    public Limit Logins { get; } = new(settings.Value.LimitLogins, TimeSpan.FromMinutes(15), time, recorder);
+    public Limit Logins { get; } = limits.Create(settings.Value.LimitLogins, TimeSpan.FromMinutes(15));
 
-    public Limit SignUps { get; } = new(settings.Value.LimitSignUps, TimeSpan.FromHours(1), time, recorder);
+    public Limit SignUps { get; } = limits.Create(settings.Value.LimitSignUps, TimeSpan.FromHours(1));
 
     /// <summary>Requests for a confirmation or reset email.</summary>
-    public Limit EmailRequests { get; } =
-        new(settings.Value.LimitEmailRequests, TimeSpan.FromHours(1), time, recorder);
+    public Limit EmailRequests { get; } = limits.Create(settings.Value.LimitEmailRequests, TimeSpan.FromHours(1));
 }
 
 public static class ConnectionLimitExtensions
@@ -26,6 +25,7 @@ public static class ConnectionLimitExtensions
     public static void AddConnectionLimits(this IServiceCollection services)
     {
         services.AddSingleton<SecurityRecorder>();
+        services.AddSingleton<Limits>();
         services.AddSingleton<ConnectionLimits>();
     }
 
