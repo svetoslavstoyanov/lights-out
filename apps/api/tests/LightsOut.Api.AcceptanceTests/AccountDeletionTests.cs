@@ -736,6 +736,37 @@ public class AccountDeletionTests(TestServices services)
         }
     }
 
+    [Fact(DisplayName = "US1-AS2 a password change at the same moment leaves either no account or the account with its new password")]
+    public async Task US1AS2APasswordChangeAtTheSameMoment()
+    {
+        await using var host = await services.StartHostAsync();
+        var player = await host.ConfirmedPlayerAsync();
+        var session = await host.LogInPlayerAsync(player);
+        var other = await host.LogInPlayerAsync(player);
+        var password = SignUpDetails.New().Password;
+
+        var deleting = host.DeleteAccountAsync(session.Pair, player.Password);
+        var changing = host.ChangePasswordAsync(other.Pair, player.Password, password);
+
+        using var deletion = await deleting;
+        using var change = await changing;
+        if (deletion.StatusCode == HttpStatusCode.NoContent)
+        {
+            await change.AssertErrorAsync(401, "not_logged_in");
+            Assert.Equal(0, await CountAsync(host, "Accounts"));
+            Assert.Equal(0, await CountAsync(host, "Sessions"));
+        }
+        else
+        {
+            // The change was first: it ended the session of the deletion and changed the password.
+            Assert.Contains(
+                deletion.StatusCode, new[] { HttpStatusCode.BadRequest, HttpStatusCode.Unauthorized });
+            Assert.Equal(HttpStatusCode.NoContent, change.StatusCode);
+            using var login = await LogInAsync(host, player.Email, password);
+            Assert.Equal(HttpStatusCode.NoContent, login.StatusCode);
+        }
+    }
+
     // A failure part way
 
     [Fact(DisplayName = "US1-AS2 FR-007 a deletion that fails part way changes nothing and sends nothing")]
