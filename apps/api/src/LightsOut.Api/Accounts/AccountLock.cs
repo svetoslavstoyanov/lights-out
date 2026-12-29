@@ -1,10 +1,28 @@
+using System.Buffers.Binary;
+using System.Security.Cryptography;
+using System.Text;
 using LightsOut.Api.Data;
 using Microsoft.EntityFrameworkCore;
 
 namespace LightsOut.Api.Accounts;
 
+/// <summary>The first key of a lock on a text, so that a name never waits for an address.</summary>
+public enum TextLock
+{
+    Name = 1,
+    Address = 2,
+}
+
 public static class AccountLock
 {
+    /// <summary>Waits for every other transaction with a lock on this text, until the transaction ends.</summary>
+    public static Task LockTextAsync(this AppDbContext database, TextLock kind, string text)
+    {
+        // Two texts with the same number only wait for each other without need.
+        var number = BinaryPrimitives.ReadInt32LittleEndian(SHA256.HashData(Encoding.UTF8.GetBytes(text)));
+        return database.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock({(int)kind}, {number})");
+    }
+
     /// <summary>
     /// Reads an account as it is now. Until the transaction ends, everyone else who locks or changes it
     /// waits, such as a sign-up. The lock lets others save rows that name the account, so a security
