@@ -27,8 +27,8 @@ All of it is one transaction. The final email is added to the queue after it.
 | Failed logins and a lock of the address | Gone |
 | Emails of the account that wait in memory | Keep the address until they are done, usually within a minute (FR-007). They find no account and send nothing. One that looks up the address may find a new account, if someone signed up with it again meanwhile. |
 | The final email | In memory with its address and language until it is sent or its last try has failed |
-| Email limits of the address, in memory | Stay for up to one hour (FR-008) |
-| The account ID in the limit of name changes, in memory | Stays for up to one hour |
+| Email limits of the address, in memory | Stay for one hour after the last email or refusal that counted, and up to a minute more until the next cleanup of the limits (FR-008) |
+| The account ID in the limit of name changes, in memory | Stays for one hour after the last try, and up to a minute more until the next cleanup of the limits |
 | Security records | Stay until their 90 days end, without the account |
 | Account ID and deletion time | In `DeletedAccounts` for 30 days |
 
