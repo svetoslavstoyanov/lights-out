@@ -20,6 +20,11 @@ This adds to [the pages, cookie, headers and emails of 002](../../002-accounts/c
 - When the web app cannot reach the API or the API fails, the message above the form asks to try again. If the answer was only lost, a second try of the deletion leads to the login page.
 - The web server passes a display name on without checking it, so that every submitted change counts towards the limit. The browser may check it before sending.
 
+Two things are accepted, because nothing is changed or lost by them:
+
+- The message on `/account` depends only on `done` in the address, like `/log-in?done=reset`. A link on another website, or a reload, can show it although nothing was changed.
+- Without JavaScript, a second click on the button can end on `/log-in`, although the first one has deleted the account or changed the password. The email says what happened.
+
 ## Session cookie
 
 - A password change sends a new cookie with the same lifetime as before: until the browser closes, or 400 days with "Stay logged in". The key in the old cookie stops working.
