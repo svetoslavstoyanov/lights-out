@@ -96,6 +96,32 @@ public sealed class LogOutTests : IClassFixture<TestDatabase>, IAsyncDisposable
     }
 
     [Fact]
+    public async Task ALogoutWaitsForTheDeletionOfItsAccountAndThenSucceedsWithoutARecord()
+    {
+        var (key, account) = await StartAsync();
+        await using var data = _database.Open();
+        // Of all accounts, because a deletion empties the account of its records.
+        var records = await data.SecurityRecords.CountAsync(one => one.Type == SecurityRecordType.LoggedOut, Cancel);
+        await using var transaction = await data.Database.BeginTransactionAsync(Cancel);
+        await data.LockAccountByIdAsync(account.Id, Cancel);
+
+        var answer = LogOutAsync(key);
+        while (!await _database.OneWaitsAsync())
+        {
+            Assert.False(answer.IsCompleted, "The logout did not wait for the account");
+            await Task.Delay(20, Cancel);
+        }
+
+        // Deletes the session too. If the logout had deleted it before it waits, this would be a deadlock.
+        await data.Users.Where(one => one.Id == account.Id).ExecuteDeleteAsync(Cancel);
+        await transaction.CommitAsync(Cancel);
+
+        using var response = await answer;
+        AssertLoggedOut(response);
+        Assert.Equal(records, await data.SecurityRecords.CountAsync(one => one.Type == SecurityRecordType.LoggedOut, Cancel));
+    }
+
+    [Fact]
     public async Task ASessionStaysWhenItsEndCannotBeRecorded()
     {
         var (key, account) = await StartAsync();

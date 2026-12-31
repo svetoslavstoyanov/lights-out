@@ -76,6 +76,26 @@ public class SlidingWindowTests
         GC.KeepAlive(window);
     }
 
+    [Fact]
+    public void RemovingOldPlacesForgetsThemAndKeepsThoseInTheWindow()
+    {
+        var window = new SlidingWindow(1, TimeSpan.FromMinutes(60), _clock);
+        var old = EnterWithANewKey(window);
+        _clock.Advance(TimeSpan.FromMinutes(20));
+        Assert.Null(Try(window, "young"));
+        _clock.Advance(TimeSpan.FromMinutes(40) - TimeSpan.FromTicks(1));
+
+        window.RemoveOld();
+        GC.Collect();
+        Assert.True(old.IsAlive);
+
+        _clock.Advance(TimeSpan.FromTicks(1));
+        window.RemoveOld();
+        GC.Collect();
+        Assert.False(old.IsAlive);
+        Assert.Equal(20, Try(window, "young"));
+    }
+
     // A method of its own, so that no variable of the test holds the key.
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static WeakReference EnterWithANewKey(SlidingWindow window)

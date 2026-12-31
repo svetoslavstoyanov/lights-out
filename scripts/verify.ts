@@ -36,6 +36,32 @@ const gitleaks =
 // the services it started, for which Docker allows 10 seconds. Whatever waits for it needs longer.
 const grace = testGrace + 15_000;
 
+/** The tag of a tooling test that measures times, so no other tooling test may run beside it. */
+const alone = "@alone";
+
+/**
+ * The two runs of Playwright for the tooling tests: all without the tag, then those with it, with
+ * one worker. Each run empties its folders when it starts, so the second has its own.
+ */
+export function toolingRuns(args: string[]) {
+  const options = ["--project=tooling", ...args];
+  return [
+    { name: "tests of the commands", args: [...options, `--grep-invert=${alone}`], env: {} },
+    {
+      name: "tests of the commands that run alone",
+      // `--shard` gives a single test to the first part, so the other parts get none.
+      args: [
+        ...options,
+        `--grep=${alone}`,
+        "--workers=1",
+        "--pass-with-no-tests",
+        "--output=test-results/tooling-alone",
+      ],
+      env: { PLAYWRIGHT_HTML_OUTPUT_DIR: "playwright-report/alone" },
+    },
+  ];
+}
+
 /** Runs one of the installed tools or our scripts with Node, because `vp` is no program on Windows. */
 const node =
   (file: string, ...args: string[]) =>
@@ -102,12 +128,16 @@ const parts: Record<string, (args: string[]) => Step[]> = {
       run: node("scripts/test-e2e.ts", "--project=browser", "--project=outage", ...args),
     },
   ],
-  tooling: (args) => [
-    {
-      name: "tests of the commands",
-      run: node("scripts/test-e2e.ts", "--project=tooling", ...args),
-    },
-  ],
+  tooling: (args) =>
+    toolingRuns(args).map(({ name, args: options, env }) => ({
+      name,
+      run: () =>
+        run(process.execPath, ["scripts/test-e2e.ts", ...options], {
+          cwd: root,
+          env: { ...process.env, ...env },
+          grace,
+        }),
+    })),
   generated: () => [
     // First, because building the API for the migrations may update its outdated description.
     {
@@ -201,7 +231,7 @@ async function runEverything(): Promise<void> {
   // No two parts at the same time use the same build folder: `generated` builds both apps, `web` the
   // web app, `api` the API, and `browser` builds both and runs from those folders.
   // `browser` and `tooling` keep the whole computer busy, and their tests have time limits, so each
-  // runs alone.
+  // runs alone. Inside `tooling`, the tests tagged "@alone" run after all others.
   await Promise.all([
     part("generated").then(() => Promise.all([part("web"), part("api")])),
     part("secrets"),

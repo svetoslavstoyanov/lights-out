@@ -39,7 +39,18 @@ public sealed class SlidingWindow(int places, TimeSpan length, TimeProvider time
         }
     }
 
-    // At every try and for all keys, so that keys which never come back do not fill the memory.
+    /// <summary>
+    /// Forgets what has left the window. Every try does this too, for all keys, but on a quiet server
+    /// the next one may come days later. It changes the result of no try.
+    /// </summary>
+    public void RemoveOld()
+    {
+        lock (_gate)
+        {
+            RemoveOld(time.GetUtcNow());
+        }
+    }
+
     private void RemoveOld(DateTimeOffset now)
     {
         while (_all.TryPeek(out var oldest) && oldest.At + length <= now)

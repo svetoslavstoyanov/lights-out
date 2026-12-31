@@ -47,8 +47,8 @@ function stop() {
   settings.API_INTERNAL_URL = missingApi;
 }
 
-async function createEvent() {
-  const url = new URL("https://example.com/account");
+async function createEvent(search = "") {
+  const url = new URL(`https://example.com/account${search}`);
   const { cookies, readSent } = await createCookies(url, cookie);
   const setHeaders = vi.fn<(headers: Record<string, string>) => void>();
   const event = { url, cookies, setHeaders, getClientAddress: () => "192.0.2.1" };
@@ -60,8 +60,8 @@ const expectNoKey = (result: unknown) =>
   expect(JSON.stringify([result, log.mock.calls])).not.toContain("hidden-");
 
 /** Opens the page, and returns its data or what was thrown. */
-async function open() {
-  const { event, setHeaders } = await createEvent();
+async function open(search?: string) {
+  const { event, setHeaders } = await createEvent(search);
   const result: unknown = await load(event as unknown as PageServerLoadEvent).catch(
     (thrown: unknown) => thrown,
   );
@@ -83,8 +83,19 @@ async function logOut() {
 it("shows the player's own account", async () => {
   await answer(200, account);
 
-  expect(await open()).toEqual({ account });
+  expect(await open()).toEqual({ account, passwordChanged: false, nameChanged: false });
   expect(received).toEqual([["GET", "/api/v1/account", cookie]]);
+});
+
+it.each([
+  ["?done=password", true, false],
+  ["?done=name", false, true],
+  ["?done=other", false, false],
+  ["?done=", false, false],
+])("knows from %s what was just changed", async (search, passwordChanged, nameChanged) => {
+  await answer(200, account);
+
+  expect(await open(search)).toEqual({ account, passwordChanged, nameChanged });
 });
 
 it("leads to log in without a valid session", async () => {

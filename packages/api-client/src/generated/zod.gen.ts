@@ -15,10 +15,23 @@ export const zApiError = z.object({
     retryAfter: z.int().gte(1).lte(2147483647).optional()
 });
 
+export const zChangeDisplayNameRequest = z.object({
+    displayName: z.string().min(3).max(20).regex(/^[A-Za-z0-9]+([-_][A-Za-z0-9]+)*$/)
+});
+
+export const zChangePasswordRequest = z.object({
+    currentPassword: z.string().max(128),
+    newPassword: z.string().min(12).max(128).regex(/^[ -~]+$/)
+});
+
 export const zComponentState = z.enum(['ok', 'unavailable']);
 
 export const zConfirmEmailRequest = z.object({
     token: z.string().max(100),
+    password: z.string().max(128)
+});
+
+export const zDeleteAccountRequest = z.object({
     password: z.string().max(128)
 });
 
@@ -109,6 +122,27 @@ export const zResetPasswordBody = zResetPasswordRequest;
  * The new password is set
  */
 export const zResetPasswordResponse = z.void();
+
+export const zChangeDisplayNameBody = zChangeDisplayNameRequest;
+
+/**
+ * Changed
+ */
+export const zChangeDisplayNameResponse = z.void();
+
+export const zChangePasswordBody = zChangePasswordRequest;
+
+/**
+ * Changed. The session goes on with a new key, and the old one stops working.
+ */
+export const zChangePasswordResponse = z.void();
+
+export const zDeleteAccountBody = zDeleteAccountRequest;
+
+/**
+ * Deleted. All sessions have ended.
+ */
+export const zDeleteAccountResponse = z.void();
 
 export const zLogInBody = zLogInRequest;
 

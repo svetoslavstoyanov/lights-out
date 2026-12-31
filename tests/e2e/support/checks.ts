@@ -17,6 +17,20 @@ export function translated(key: string): string {
   return found;
 }
 
+/** The message of the limit of one connection, which has a form for one minute and for more. */
+export function tooManyMessage(language: string): RegExp {
+  const message = translations(language).error_too_many_requests_minutes as unknown as {
+    match: Record<string, string>;
+  }[];
+  const forms = Object.values(message[0].match).map((form) =>
+    form
+      .split("{minutes}")
+      .map((part) => part.replaceAll(/[.*+?^${}()|[\]\\]/g, "\\$&"))
+      .join("\\d+"),
+  );
+  return new RegExp(`^(?:${forms.join("|")})$`);
+}
+
 /** The test language, without the marks of the links inside a text. */
 export const testWords = <Name extends string>(keys: Record<Name, string>): Record<Name, string> =>
   Object.fromEntries(

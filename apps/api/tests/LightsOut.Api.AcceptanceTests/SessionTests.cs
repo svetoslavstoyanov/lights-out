@@ -44,12 +44,12 @@ public class SessionTests(TestServices services)
         var details = SignUpDetails.New();
         var token = (await host.SignUpAndWaitForEmailAsync(details)).TokenFor(AccountRequests.ConfirmEmailPage);
         using var client = host.Connect();
-        using var before = await LogInAsync(client, details.Email, details.Password);
+        using var before = await client.LogInAsync(details.Email, details.Password);
         await AssertErrorAsync(before, 401, "invalid_credentials");
         using var confirmed = await client.ConfirmEmailAsync(token, details.Password);
         Assert.Equal(HttpStatusCode.NoContent, confirmed.StatusCode);
 
-        using var response = await LogInAsync(client, details.Email, details.Password);
+        using var response = await client.LogInAsync(details.Email, details.Password);
 
         await AssertNoContentAsync(response);
         await AssertOwnAccountAsync(client, details);
@@ -59,14 +59,14 @@ public class SessionTests(TestServices services)
     public async Task US2AS1TheRightDetailsLogIn()
     {
         await using var host = await services.StartHostAsync();
-        var player = await ConfirmedAsync(host);
+        var player = await host.ConfirmedPlayerAsync();
         var before = host.Clock.GetUtcNow().UtcDateTime.AddSeconds(-1);
         using var client = host.Connect("192.0.2.140");
 
-        using var response = await LogInAsync(client, player.Email, player.Password);
+        using var response = await client.LogInAsync(player.Email, player.Password);
 
         await AssertNoContentAsync(response);
-        Assert.NotEmpty(SessionCookie(response).Value.ToString());
+        Assert.NotEmpty(response.SessionCookie().Value.ToString());
         await AssertOwnAccountAsync(client, player);
         var record = Assert.Single(await host.SecurityRecordsAsync(), one => one.Type == "loggedIn");
         Assert.Equal("192.0.2.140", record.IpAddress);
@@ -80,11 +80,11 @@ public class SessionTests(TestServices services)
     public async Task US2AS1TheAddressCountsWithoutRegardToCase(string written)
     {
         await using var host = await services.StartHostAsync();
-        var player = await ConfirmedAsync(host);
+        var player = await host.ConfirmedPlayerAsync();
         var email = written == "upper" ? player.Email.ToUpperInvariant() : $"  {player.Email} ";
         using var client = host.Connect();
 
-        using var response = await LogInAsync(client, email, player.Password);
+        using var response = await client.LogInAsync(email, player.Password);
 
         await AssertNoContentAsync(response);
         // As it was typed at sign-up, not at login.
@@ -103,7 +103,7 @@ public class SessionTests(TestServices services)
     public async Task US2AS2WrongDetailsAreRefused(string wrong)
     {
         await using var host = await services.StartHostAsync();
-        var player = await ConfirmedAsync(host);
+        var player = await host.ConfirmedPlayerAsync();
         var (email, password) = wrong switch
         {
             "wrong password" => (player.Email, WrongPassword),
@@ -114,7 +114,7 @@ public class SessionTests(TestServices services)
         };
         using var client = host.Connect("192.0.2.141");
 
-        using var response = await LogInAsync(client, email, password);
+        using var response = await client.LogInAsync(email, password);
 
         await AssertErrorAsync(response, 401, "invalid_credentials");
         Assert.False(response.Headers.Contains("Set-Cookie"), "a refused login sets a cookie");
@@ -140,7 +140,7 @@ public class SessionTests(TestServices services)
     public async Task US2AS2WrongFieldsAreRefused(string body, string field, string? code)
     {
         await using var host = await services.StartHostAsync();
-        var player = await ConfirmedAsync(host);
+        var player = await host.ConfirmedPlayerAsync();
         var filled = body
             .Replace("{e}", player.Email, StringComparison.Ordinal)
             .Replace("{p}", player.Password, StringComparison.Ordinal)
@@ -175,10 +175,10 @@ public class SessionTests(TestServices services)
         var details = SignUpDetails.New();
         await host.SignUpAndWaitForEmailAsync(details);
         using var client = host.Connect("192.0.2.142");
-        using var wrong = await LogInAsync(client, details.Email, WrongPassword);
+        using var wrong = await client.LogInAsync(details.Email, WrongPassword);
         await AssertErrorAsync(wrong, 401, "invalid_credentials");
 
-        using var right = await LogInAsync(client, details.Email, details.Password, stayLoggedIn: true);
+        using var right = await client.LogInAsync(details.Email, details.Password, stayLoggedIn: true);
 
         await AssertErrorAsync(right, 401, "invalid_credentials");
         Assert.Equal(await wrong.WholeAnswerAsync(), await right.WholeAnswerAsync());
@@ -202,15 +202,15 @@ public class SessionTests(TestServices services)
     public async Task US2AS4TheCookieHasItsParts(string webUrl, bool stayLoggedIn)
     {
         await using var host = await StartAsync(webUrl);
-        var player = await ConfirmedAsync(host);
+        var player = await host.ConfirmedPlayerAsync();
         var https = webUrl == HttpsWebUrl;
         using var client = host.Connect();
         var before = host.Clock.GetUtcNow();
 
-        using var response = await LogInAsync(client, player.Email, player.Password, stayLoggedIn);
+        using var response = await client.LogInAsync(player.Email, player.Password, stayLoggedIn);
 
         await AssertNoContentAsync(response);
-        var cookie = SessionCookie(response);
+        var cookie = response.SessionCookie();
         Assert.Equal(https ? "__Host-session" : "session", cookie.Name.ToString());
         Assert.Equal(https, cookie.Secure);
         Assert.True(cookie.HttpOnly, "page scripts can read the cookie");
@@ -238,7 +238,7 @@ public class SessionTests(TestServices services)
         }
 
         // The key works as this cookie.
-        using var account = await GetAccountAsync(host, CookiePair(cookie));
+        using var account = await host.GetAccountAsync(cookie.CookiePair());
         Assert.Equal(HttpStatusCode.OK, account.StatusCode);
     }
 
@@ -246,10 +246,10 @@ public class SessionTests(TestServices services)
     public async Task FR012OverHttpsOnlyTheHostCookieCounts()
     {
         await using var host = await StartAsync(HttpsWebUrl);
-        var player = await ConfirmedAsync(host);
-        var session = await LogInPlayerAsync(host, player);
+        var player = await host.ConfirmedPlayerAsync();
+        var session = await host.LogInPlayerAsync(player);
 
-        using var response = await GetAccountAsync(host, $"session={session.Value}");
+        using var response = await host.GetAccountAsync($"session={session.Value}");
 
         await AssertErrorAsync(response, 401, "not_logged_in");
     }
@@ -258,12 +258,12 @@ public class SessionTests(TestServices services)
     public async Task US2AS4StayLoggedInOutlivesTheBrowser()
     {
         await using var host = await services.StartHostAsync();
-        var player = await ConfirmedAsync(host);
-        var session = await LogInPlayerAsync(host, player, stayLoggedIn: true);
+        var player = await host.ConfirmedPlayerAsync();
+        var session = await host.LogInPlayerAsync(player, stayLoggedIn: true);
         host.Clock.Advance(TimeSpan.FromDays(10));
 
         // A new client has nothing but the cookie that the browser kept.
-        using var response = await GetAccountAsync(host, session.Pair);
+        using var response = await host.GetAccountAsync(session.Pair);
 
         await AssertAccountAsync(response, player);
     }
@@ -276,12 +276,12 @@ public class SessionTests(TestServices services)
     public async Task US2AS8ASessionLastsItsIdleTime(bool stayLoggedIn)
     {
         await using var host = await services.StartHostAsync();
-        var player = await ConfirmedAsync(host);
-        var session = await LogInPlayerAsync(host, player, stayLoggedIn);
+        var player = await host.ConfirmedPlayerAsync();
+        var session = await host.LogInPlayerAsync(player, stayLoggedIn);
 
         host.Clock.Advance(IdleOf(stayLoggedIn) - Margin);
 
-        using var response = await GetAccountAsync(host, session.Pair);
+        using var response = await host.GetAccountAsync(session.Pair);
         await AssertAccountAsync(response, player);
     }
 
@@ -291,15 +291,15 @@ public class SessionTests(TestServices services)
     public async Task US2AS8ASessionEndsWithoutActivity(bool stayLoggedIn)
     {
         await using var host = await services.StartHostAsync();
-        var player = await ConfirmedAsync(host);
-        var session = await LogInPlayerAsync(host, player, stayLoggedIn);
+        var player = await host.ConfirmedPlayerAsync();
+        var session = await host.LogInPlayerAsync(player, stayLoggedIn);
 
         host.Clock.Advance(IdleOf(stayLoggedIn) + TimeSpan.FromSeconds(1));
 
         // A refused request is not activity, so the second one is refused too.
         for (var request = 0; request < 2; request++)
         {
-            using var response = await GetAccountAsync(host, session.Pair);
+            using var response = await host.GetAccountAsync(session.Pair);
             await AssertErrorAsync(response, 401, "not_logged_in");
         }
 
@@ -313,20 +313,20 @@ public class SessionTests(TestServices services)
     public async Task US2AS8ActivityKeepsASessionAlive(bool stayLoggedIn)
     {
         await using var host = await services.StartHostAsync();
-        var player = await ConfirmedAsync(host);
-        var session = await LogInPlayerAsync(host, player, stayLoggedIn);
+        var player = await host.ConfirmedPlayerAsync();
+        var session = await host.LogInPlayerAsync(player, stayLoggedIn);
         var idle = IdleOf(stayLoggedIn);
 
         // Three times almost the whole idle time, so the session is far older than it.
         for (var visit = 0; visit < 3; visit++)
         {
             host.Clock.Advance(idle - Margin);
-            using var response = await GetAccountAsync(host, session.Pair);
+            using var response = await host.GetAccountAsync(session.Pair);
             await AssertAccountAsync(response, player);
         }
 
         host.Clock.Advance(idle + TimeSpan.FromSeconds(1));
-        using var late = await GetAccountAsync(host, session.Pair);
+        using var late = await host.GetAccountAsync(session.Pair);
         await AssertErrorAsync(late, 401, "not_logged_in");
     }
 
@@ -334,12 +334,12 @@ public class SessionTests(TestServices services)
     public async Task US2AS8PublicRequestsAreNoActivity()
     {
         await using var host = await services.StartHostAsync();
-        var player = await ConfirmedAsync(host);
-        var session = await LogInPlayerAsync(host, player);
+        var player = await host.ConfirmedPlayerAsync();
+        var session = await host.LogInPlayerAsync(player);
 
         // A browser sends its cookie with every request, also with the public ones.
         host.Clock.Advance(ShortIdle - Margin);
-        using var status = await SendWithCookieAsync(host, HttpMethod.Get, "/api/v1/status", session.Pair);
+        using var status = await host.SendWithCookieAsync(HttpMethod.Get, "/api/v1/status", session.Pair);
         Assert.Equal(HttpStatusCode.OK, status.StatusCode);
         using var client = host.Connect();
         client.DefaultRequestHeaders.Add("Cookie", session.Pair);
@@ -348,7 +348,7 @@ public class SessionTests(TestServices services)
         Assert.Equal(HttpStatusCode.Accepted, asked.StatusCode);
 
         host.Clock.Advance(Margin + TimeSpan.FromSeconds(1));
-        using var late = await GetAccountAsync(host, session.Pair);
+        using var late = await host.GetAccountAsync(session.Pair);
         await AssertErrorAsync(late, 401, "not_logged_in");
     }
 
@@ -356,20 +356,20 @@ public class SessionTests(TestServices services)
     public async Task FR008ActivityIsWrittenAtMostOnceAMinute()
     {
         await using var host = await services.StartHostAsync();
-        var player = await ConfirmedAsync(host);
-        var session = await LogInPlayerAsync(host, player);
+        var player = await host.ConfirmedPlayerAsync();
+        var session = await host.LogInPlayerAsync(player);
         var first = Assert.Single(await SessionsAsync(host));
         Assert.False(first.StayLoggedIn);
         Assert.InRange(first.LastActivityAt - first.StartedAt, TimeSpan.Zero, TimeSpan.FromSeconds(1));
 
         host.Clock.Advance(TimeSpan.FromSeconds(30));
-        using var soon = await GetAccountAsync(host, session.Pair);
+        using var soon = await host.GetAccountAsync(session.Pair);
         Assert.Equal(HttpStatusCode.OK, soon.StatusCode);
         Assert.Equal(first, Assert.Single(await SessionsAsync(host)));
 
         host.Clock.Advance(TimeSpan.FromSeconds(31));
         var before = host.Clock.GetUtcNow().UtcDateTime.AddSeconds(-1);
-        using var later = await GetAccountAsync(host, session.Pair);
+        using var later = await host.GetAccountAsync(session.Pair);
         Assert.Equal(HttpStatusCode.OK, later.StatusCode);
 
         var updated = Assert.Single(await SessionsAsync(host));
@@ -381,9 +381,9 @@ public class SessionTests(TestServices services)
     public async Task FR008EndedSessionsAreDeleted()
     {
         await using var host = await services.StartHostAsync();
-        var player = await ConfirmedAsync(host);
-        var shortOne = await LogInPlayerAsync(host, player);
-        var longOne = await LogInPlayerAsync(host, player, stayLoggedIn: true);
+        var player = await host.ConfirmedPlayerAsync();
+        var shortOne = await host.LogInPlayerAsync(player);
+        var longOne = await host.LogInPlayerAsync(player, stayLoggedIn: true);
         Assert.Equal(2, await SessionCountAsync(host));
 
         host.Clock.Advance(ShortIdle + Margin);
@@ -403,9 +403,9 @@ public class SessionTests(TestServices services)
             await Task.Delay(100, Cancel);
         }
 
-        using var kept = await GetAccountAsync(host, longOne.Pair);
+        using var kept = await host.GetAccountAsync(longOne.Pair);
         await AssertAccountAsync(kept, player);
-        using var gone = await GetAccountAsync(host, shortOne.Pair);
+        using var gone = await host.GetAccountAsync(shortOne.Pair);
         await AssertErrorAsync(gone, 401, "not_logged_in");
     }
 
@@ -415,12 +415,12 @@ public class SessionTests(TestServices services)
     public async Task US2AS5LoggingOutEndsTheSession()
     {
         await using var host = await services.StartHostAsync();
-        var player = await ConfirmedAsync(host);
+        var player = await host.ConfirmedPlayerAsync();
         using var browser = host.Connect("192.0.2.150");
-        using var login = await LogInAsync(browser, player.Email, player.Password, stayLoggedIn: true);
+        using var login = await browser.LogInAsync(player.Email, player.Password, stayLoggedIn: true);
         await AssertNoContentAsync(login);
-        var copy = CookiePair(SessionCookie(login));
-        using var works = await GetAccountAsync(host, copy);
+        var copy = login.SessionCookie().CookiePair();
+        using var works = await host.GetAccountAsync(copy);
         await AssertAccountAsync(works, player);
 
         using var response = await browser.DeleteAsync(new Uri("/api/v1/sessions/current", UriKind.Relative), Cancel);
@@ -429,7 +429,7 @@ public class SessionTests(TestServices services)
         Assert.Equal(0, await SessionCountAsync(host));
         using var sameBrowser = await browser.GetAsync(new Uri("/api/v1/account", UriKind.Relative), Cancel);
         await AssertErrorAsync(sameBrowser, 401, "not_logged_in");
-        using var copied = await GetAccountAsync(host, copy);
+        using var copied = await host.GetAccountAsync(copy);
         await AssertErrorAsync(copied, 401, "not_logged_in");
         using var again = await LogOutAsync(host, copy);
         await AssertErrorAsync(again, 401, "not_logged_in");
@@ -444,14 +444,14 @@ public class SessionTests(TestServices services)
     public async Task US2AS5LoggingOutRemovesTheCookie(string webUrl)
     {
         await using var host = await StartAsync(webUrl);
-        var player = await ConfirmedAsync(host);
-        var session = await LogInPlayerAsync(host, player, stayLoggedIn: true);
+        var player = await host.ConfirmedPlayerAsync();
+        var session = await host.LogInPlayerAsync(player, stayLoggedIn: true);
         var https = webUrl == HttpsWebUrl;
 
         using var response = await LogOutAsync(host, session.Pair);
 
         await AssertNoContentAsync(response);
-        var cookie = SessionCookie(response);
+        var cookie = response.SessionCookie();
         Assert.Equal(https ? "__Host-session" : "session", cookie.Name.ToString());
         Assert.Empty(cookie.Value.ToString());
         Assert.True(
@@ -467,17 +467,17 @@ public class SessionTests(TestServices services)
     public async Task US2AS5AnotherBrowserStaysLoggedIn()
     {
         await using var host = await services.StartHostAsync();
-        var player = await ConfirmedAsync(host);
-        var first = await LogInPlayerAsync(host, player);
-        var second = await LogInPlayerAsync(host, player);
+        var player = await host.ConfirmedPlayerAsync();
+        var first = await host.LogInPlayerAsync(player);
+        var second = await host.LogInPlayerAsync(player);
         Assert.NotEqual(first.Value, second.Value);
 
         using var response = await LogOutAsync(host, first.Pair);
 
         await AssertNoContentAsync(response);
-        using var ended = await GetAccountAsync(host, first.Pair);
+        using var ended = await host.GetAccountAsync(first.Pair);
         await AssertErrorAsync(ended, 401, "not_logged_in");
-        using var other = await GetAccountAsync(host, second.Pair);
+        using var other = await host.GetAccountAsync(second.Pair);
         await AssertAccountAsync(other, player);
     }
 
@@ -487,14 +487,14 @@ public class SessionTests(TestServices services)
     public async Task FR014LoggingOutWithoutASession(string? cookie)
     {
         await using var host = await services.StartHostAsync();
-        var player = await ConfirmedAsync(host);
-        var session = await LogInPlayerAsync(host, player);
+        var player = await host.ConfirmedPlayerAsync();
+        var session = await host.LogInPlayerAsync(player);
 
         using var response = await LogOutAsync(host, cookie);
 
         await AssertErrorAsync(response, 401, "not_logged_in");
         Assert.DoesNotContain(await host.SecurityRecordsAsync(), one => one.Type == "loggedOut");
-        using var still = await GetAccountAsync(host, session.Pair);
+        using var still = await host.GetAccountAsync(session.Pair);
         await AssertAccountAsync(still, player);
     }
 
@@ -504,24 +504,24 @@ public class SessionTests(TestServices services)
     public async Task FR007ALoginEndsTheOldSessionOfTheBrowser()
     {
         await using var host = await services.StartHostAsync();
-        var player = await ConfirmedAsync(host);
-        var other = await ConfirmedAsync(host);
+        var player = await host.ConfirmedPlayerAsync();
+        var other = await host.ConfirmedPlayerAsync();
         using var browser = host.Connect();
         var keys = new List<string>();
 
         // The same player again, and then another player in the same browser.
         foreach (var who in new[] { player, player, other })
         {
-            using var response = await LogInAsync(browser, who.Email, who.Password);
+            using var response = await browser.LogInAsync(who.Email, who.Password);
             await AssertNoContentAsync(response);
-            keys.Add(CookiePair(SessionCookie(response)));
+            keys.Add(response.SessionCookie().CookiePair());
         }
 
         Assert.Equal(3, keys.Distinct().Count());
         Assert.Equal(1, await SessionCountAsync(host));
         foreach (var old in keys.Take(2))
         {
-            using var response = await GetAccountAsync(host, old);
+            using var response = await host.GetAccountAsync(old);
             await AssertErrorAsync(response, 401, "not_logged_in");
         }
 
@@ -532,20 +532,20 @@ public class SessionTests(TestServices services)
     public async Task FR007ALoginDoesNotTakeOverAKey()
     {
         await using var host = await services.StartHostAsync();
-        var player = await ConfirmedAsync(host);
+        var player = await host.ConfirmedPlayerAsync();
         var planted = "session=" + new string('A', 43);
         using var client = host.Connect();
-        using var request = LogInRequest(player.Email, player.Password, stayLoggedIn: false);
+        using var request = AccountRequests.LogInRequest(player.Email, player.Password, stayLoggedIn: false);
         request.Headers.Add("Cookie", planted);
 
         using var response = await client.SendAsync(request, Cancel);
 
         await AssertNoContentAsync(response);
-        var cookie = SessionCookie(response);
-        Assert.NotEqual(planted, CookiePair(cookie));
+        var cookie = response.SessionCookie();
+        Assert.NotEqual(planted, cookie.CookiePair());
         // A random key of 256 bits needs at least this many characters.
         Assert.True(cookie.Value.Length >= 43, $"the key has only {cookie.Value.Length} characters");
-        using var withPlanted = await GetAccountAsync(host, planted);
+        using var withPlanted = await host.GetAccountAsync(planted);
         await AssertErrorAsync(withPlanted, 401, "not_logged_in");
     }
 
@@ -561,8 +561,8 @@ public class SessionTests(TestServices services)
     public async Task FR014OnlyTheRightKeyCounts(string kind)
     {
         await using var host = await services.StartHostAsync();
-        var player = await ConfirmedAsync(host);
-        var session = await LogInPlayerAsync(host, player);
+        var player = await host.ConfirmedPlayerAsync();
+        var session = await host.LogInPlayerAsync(player);
         var key = session.Value;
         var cookie = kind switch
         {
@@ -574,10 +574,10 @@ public class SessionTests(TestServices services)
             _ => $"session={key}AAAA",
         };
 
-        using var response = await GetAccountAsync(host, cookie);
+        using var response = await host.GetAccountAsync(cookie);
 
         await AssertErrorAsync(response, 401, "not_logged_in");
-        using var right = await GetAccountAsync(host, session.Pair);
+        using var right = await host.GetAccountAsync(session.Pair);
         await AssertAccountAsync(right, player);
     }
 
@@ -585,13 +585,13 @@ public class SessionTests(TestServices services)
     public async Task FR014EachPlayerGetsOnlyTheirOwnData()
     {
         await using var host = await services.StartHostAsync();
-        var one = await ConfirmedAsync(host);
-        var two = await ConfirmedAsync(host);
+        var one = await host.ConfirmedPlayerAsync();
+        var two = await host.ConfirmedPlayerAsync();
         using var first = host.Connect();
         using var second = host.Connect();
-        using var firstLogin = await LogInAsync(first, one.Email, one.Password);
+        using var firstLogin = await first.LogInAsync(one.Email, one.Password);
         await AssertNoContentAsync(firstLogin);
-        using var secondLogin = await LogInAsync(second, two.Email, two.Password);
+        using var secondLogin = await second.LogInAsync(two.Email, two.Password);
         await AssertNoContentAsync(secondLogin);
 
         // In turns and at the same moment.
@@ -615,13 +615,13 @@ public class SessionTests(TestServices services)
         var logs = new Logs();
         await using var host = await services.StartHostAsync(
             services: all => all.AddSingleton<ILoggerProvider>(logs));
-        var player = await ConfirmedAsync(host);
+        var player = await host.ConfirmedPlayerAsync();
         using var browser = host.Connect();
         var bodies = new List<string>();
 
-        using var login = await LogInAsync(browser, player.Email, player.Password);
+        using var login = await browser.LogInAsync(player.Email, player.Password);
         await AssertNoContentAsync(login);
-        var key = SessionCookie(login).Value.ToString();
+        var key = login.SessionCookie().Value.ToString();
         var plain = Uri.UnescapeDataString(key);
         bodies.Add(await login.Content.ReadAsStringAsync(Cancel));
         using var account = await browser.GetAsync(new Uri("/api/v1/account", UriKind.Relative), Cancel);
@@ -629,7 +629,7 @@ public class SessionTests(TestServices services)
         bodies.Add(await account.Content.ReadAsStringAsync(Cancel));
 
         var stored = await SessionRowAsync(host);
-        using var withStoredHash = await GetAccountAsync(host, $"session={Convert.ToHexString(stored.KeyHash)}");
+        using var withStoredHash = await host.GetAccountAsync($"session={Convert.ToHexString(stored.KeyHash)}");
         await AssertErrorAsync(withStoredHash, 401, "not_logged_in");
         Assert.Contains(FormsOf(plain), form => stored.KeyHash.AsSpan().SequenceEqual(SHA256.HashData(form)));
         Assert.DoesNotContain(plain, stored.Text, StringComparison.Ordinal);
@@ -640,7 +640,7 @@ public class SessionTests(TestServices services)
         using var logOut = await browser.DeleteAsync(new Uri("/api/v1/sessions/current", UriKind.Relative), Cancel);
         await AssertNoContentAsync(logOut);
         bodies.Add(await logOut.Content.ReadAsStringAsync(Cancel));
-        using var refused = await GetAccountAsync(host, $"session={key}");
+        using var refused = await host.GetAccountAsync($"session={key}");
         await AssertErrorAsync(refused, 401, "not_logged_in");
         bodies.Add(await refused.Content.ReadAsStringAsync(Cancel));
         // A normal stop writes what waits.
@@ -664,9 +664,6 @@ public class SessionTests(TestServices services)
 
     // Helpers
 
-    /// <summary>A session as a browser keeps it: the value of the cookie and the pair that it sends back.</summary>
-    private sealed record Session(string Pair, string Value);
-
     /// <summary>One row of the sessions, without its key.</summary>
     private sealed record SessionTimes(bool StayLoggedIn, DateTime StartedAt, DateTime LastActivityAt);
 
@@ -675,67 +672,8 @@ public class SessionTests(TestServices services)
     private Task<TestHost> StartAsync(string webUrl) =>
         services.StartHostAsync(new Dictionary<string, string> { ["WEB_URL"] = webUrl });
 
-    private static async Task<SignUpDetails> ConfirmedAsync(TestHost host)
-    {
-        var details = SignUpDetails.New();
-        var email = await host.SignUpAndWaitForEmailAsync(details);
-        using var client = host.Connect();
-        using var response = await client.ConfirmEmailAsync(
-            email.TokenFor(AccountRequests.ConfirmEmailPage), details.Password);
-        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
-        return details;
-    }
-
-    private static HttpRequestMessage LogInRequest(string email, string password, bool stayLoggedIn) =>
-        new(HttpMethod.Post, new Uri("/api/v1/sessions", UriKind.Relative))
-        {
-            Content = JsonContent.Create(new { email, password, stayLoggedIn }),
-        };
-
-    private static async Task<HttpResponseMessage> LogInAsync(
-        HttpClient client, string email, string password, bool stayLoggedIn = false)
-    {
-        using var request = LogInRequest(email, password, stayLoggedIn);
-        return await client.SendAsync(request, Cancel);
-    }
-
-    /// <summary>Logs in from a browser of its own, which the test then forgets but for the cookie.</summary>
-    private static async Task<Session> LogInPlayerAsync(TestHost host, SignUpDetails player, bool stayLoggedIn = false)
-    {
-        using var client = host.Connect();
-        using var response = await LogInAsync(client, player.Email, player.Password, stayLoggedIn);
-        await AssertNoContentAsync(response);
-        var cookie = SessionCookie(response);
-        return new(CookiePair(cookie), cookie.Value.ToString());
-    }
-
-    /// <summary>Sends a request from a client that has nothing but this cookie.</summary>
-    private static async Task<HttpResponseMessage> SendWithCookieAsync(
-        TestHost host, HttpMethod method, string path, string? cookie)
-    {
-        using var client = host.Connect();
-        using var request = new HttpRequestMessage(method, new Uri(path, UriKind.Relative));
-        if (cookie is not null)
-        {
-            request.Headers.Add("Cookie", cookie);
-        }
-
-        return await client.SendAsync(request, Cancel);
-    }
-
-    private static Task<HttpResponseMessage> GetAccountAsync(TestHost host, string? cookie) =>
-        SendWithCookieAsync(host, HttpMethod.Get, "/api/v1/account", cookie);
-
     private static Task<HttpResponseMessage> LogOutAsync(TestHost host, string? cookie) =>
-        SendWithCookieAsync(host, HttpMethod.Delete, "/api/v1/sessions/current", cookie);
-
-    private static SetCookieHeaderValue SessionCookie(HttpResponseMessage response)
-    {
-        Assert.True(response.Headers.TryGetValues("Set-Cookie", out var cookies), "the answer sets no cookie");
-        return SetCookieHeaderValue.Parse(Assert.Single(cookies));
-    }
-
-    private static string CookiePair(SetCookieHeaderValue cookie) => $"{cookie.Name}={cookie.Value}";
+        host.SendWithCookieAsync(HttpMethod.Delete, "/api/v1/sessions/current", cookie);
 
     private static void AssertNoStore(HttpResponseMessage response) =>
         Assert.True(response.Headers.CacheControl?.NoStore, "the answer has no Cache-Control: no-store");

@@ -1,0 +1,134 @@
+# The agreed design for acceptance tests. It adds to specs/002-accounts/contracts/openapi.yaml.
+# The generated apps/api/openapi/v1.json is the source of truth and has the same content.
+# Codes are explained in errors.md. Every answer has "Cache-Control: no-store".
+# No request names an account: it is always the one of the session.
+openapi: 3.1.1
+info:
+  title: Game API
+  version: v1
+paths:
+  /api/v1/display-name-changes:
+    post:
+      operationId: changeDisplayName
+      summary: Change the display name of the logged-in player
+      description: Every request counts towards the limit of the account, also one that is refused.
+      tags: [Accounts]
+      security: [{ session: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ChangeDisplayNameRequest' }
+      responses:
+        '204': { description: Changed }
+        '400': { $ref: '#/components/responses/Invalid' }
+        '401': { $ref: '#/components/responses/NotLoggedIn' }
+        '429':
+          description: too_many_requests
+          headers: &retryAfter
+            Retry-After: { schema: { type: string }, description: Seconds until the next try }
+          content: &error
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+        '500': { $ref: '#/components/responses/Failure' }
+  /api/v1/password-changes:
+    post:
+      operationId: changePassword
+      summary: Set a new password and end all other sessions
+      tags: [Accounts]
+      security: [{ session: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ChangePasswordRequest' }
+      responses:
+        '204':
+          description: Changed. The session goes on with a new key, and the old one stops working.
+          headers:
+            Set-Cookie:
+              schema: { type: string }
+              description: The session cookie, described in web.md of 002-accounts
+        '400': { $ref: '#/components/responses/InvalidOrWrongPassword' }
+        '401': { $ref: '#/components/responses/NotLoggedIn' }
+        '429': { $ref: '#/components/responses/LockedOrTooMany' }
+        '500': { $ref: '#/components/responses/Failure' }
+  /api/v1/account-deletions:
+    post:
+      operationId: deleteAccount
+      summary: Delete the account of the logged-in player for good
+      description: A POST, because the content of a DELETE has no meaning in HTTP.
+      tags: [Accounts]
+      security: [{ session: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DeleteAccountRequest' }
+      responses:
+        '204':
+          description: Deleted. All sessions have ended.
+          headers:
+            Set-Cookie:
+              schema: { type: string }
+              description: Removes the session cookie
+        '400': { $ref: '#/components/responses/InvalidOrWrongPassword' }
+        '401': { $ref: '#/components/responses/NotLoggedIn' }
+        '429': { $ref: '#/components/responses/LockedOrTooMany' }
+        '500': { $ref: '#/components/responses/Failure' }
+components:
+  securitySchemes:
+    session:
+      type: apiKey
+      in: cookie
+      name: session
+  responses:
+    Invalid:
+      description: validation_failed or bad_request
+      content: *error
+    InvalidOrWrongPassword:
+      description: validation_failed, bad_request or wrong_password
+      content: *error
+    NotLoggedIn:
+      description: not_logged_in
+      content: *error
+    LockedOrTooMany:
+      description: login_locked or too_many_requests
+      headers: *retryAfter
+      content: *error
+    Failure:
+      description: Unexpected failure. Nothing has changed.
+      content: *error
+  schemas:
+    ChangeDisplayNameRequest:
+      type: object
+      required: [displayName]
+      properties:
+        displayName:
+          type: string
+          minLength: 3
+          maxLength: 20
+          pattern: '^[A-Za-z0-9]+([-_][A-Za-z0-9]+)*$'
+    ChangePasswordRequest:
+      type: object
+      required: [currentPassword, newPassword]
+      properties:
+        currentPassword: { type: string, maxLength: 128 }
+        newPassword: { type: string, minLength: 12, maxLength: 128, pattern: '^[ -~]+$' }
+    DeleteAccountRequest:
+      type: object
+      required: [password]
+      properties:
+        password: { type: string, maxLength: 128 }
+    ApiError:
+      description: The same as in 002-accounts
+      type: object
+      required: [status, code, traceId]
+      properties:
+        status: { type: integer, format: int32 }
+        code: { type: string }
+        traceId: { type: string, pattern: '^[0-9a-f]{32}$' }
+        errors:
+          type: object
+          additionalProperties: { type: array, items: { type: string } }
+        retryAfter: { type: integer, format: int32, minimum: 1 }

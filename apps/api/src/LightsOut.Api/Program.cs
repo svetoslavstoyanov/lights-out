@@ -23,6 +23,7 @@ builder.Services.AddApiDocument();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddVisitorAddress();
 builder.Services.AddConnectionLimits();
+builder.Services.AddSingleton<AccountLimits>();
 builder.Services.AddSingleton<LoginLock>();
 builder.Services.AddEmails();
 builder.Services.AddPasswords();
@@ -36,6 +37,7 @@ builder.Services.AddDbContextFactory<AppDbContext>((services, options) =>
 builder.Services.AddSingleton<DatabaseCheck>();
 // After the emails, because .NET stops the last service first and the emails use all the time that is left.
 builder.Services.AddHostedService<CleanupService>();
+builder.Services.AddHostedService<LimitCleanup>();
 
 var app = builder.Build();
 
@@ -43,6 +45,7 @@ app.UseVisitorAddress();
 app.UseRequestLog();
 app.UseApiErrors();
 app.UseSessions();
+app.UseAccountLimits();
 
 var api = app.MapApiGroup();
 api.MapStatus();

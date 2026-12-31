@@ -1,23 +1,18 @@
-import { getAccount, logOut, toResult } from "@lights-out/api-client";
+import { logOut } from "@lights-out/api-client";
 import { redirect } from "@sveltejs/kit";
 import { m } from "#lib/paraglide/messages.js";
-import { createRequestClient } from "#lib/server/api.ts";
-import { openErrorPage } from "#lib/server/errors.ts";
+import { loadAccount } from "#lib/server/account.ts";
 import { refuse, sendForm } from "#lib/server/forms.ts";
 import { passSessionOn, removeSession } from "#lib/server/session.ts";
 import type { PageServerLoadEvent, RequestEvent } from "./$types";
 
-export async function load(event: PageServerLoadEvent) {
-  event.setHeaders({ "cache-control": "no-store" });
-
-  const client = createRequestClient(event, 3000);
-  const { data: account, error, reason } = await toResult(getAccount({ client }));
-  if (!error) return { account };
-
-  // Not 307: after a try to log out without JavaScript, the browser would send that form again.
-  if (error.code === "not_logged_in") redirect(303, "/log-in?next=/account");
-  openErrorPage(event.locals.traceId, error, reason);
-}
+export const load = async (event: PageServerLoadEvent) => ({
+  account: await loadAccount(event),
+  /** Whether the player has just changed the password. */
+  passwordChanged: event.url.searchParams.get("done") === "password",
+  /** Whether the player has just saved a display name. */
+  nameChanged: event.url.searchParams.get("done") === "name",
+});
 
 export const actions = {
   /** Logs out. */

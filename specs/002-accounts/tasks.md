@@ -216,4 +216,4 @@ flowchart LR
 3. User Story 2, which makes the account useful.
 4. User Story 3, then the full run and the review.
 
-Nothing is open to the public before 017 adds account deletion, so the order inside this feature does not affect real players.
+Nothing is open to the public before 003 adds account deletion, so the order inside this feature does not affect real players.

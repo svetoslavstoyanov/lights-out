@@ -141,7 +141,7 @@ specs/001-project-setup/
     └── decisions/               # 0001 per-checkout settings, 0002 TypeScript 6; 0003 merge rules
 ```
 
-**Structure Decision**: This is the constitution's structure without `packages/sim` and `packages/engine`, which feature 006 adds (FR-002). API code is grouped by feature in one project. More .NET projects would add layers with nothing to separate yet.
+**Structure Decision**: This is the constitution's structure without `packages/sim` and `packages/engine`, which feature 007 adds (FR-002). API code is grouped by feature in one project. More .NET projects would add layers with nothing to separate yet.
 
 ## Design
 
@@ -337,7 +337,7 @@ This feature writes the GitHub Actions workflow `.github/workflows/checks.yml`. 
 | `web` | Format, lint, colours written directly in components, types, unit tests, build and page size |
 | `api` | Format, analyzer warnings, build, tests with a real database |
 | `browser` | Browser and accessibility tests of the pages, also with a stopped service |
-| `tooling` | Tests of the commands, setup and these checks. They are slow, because they install and start copies of the project, so three runners each take a part: `vp run verify:tooling --shard=1/3` to `3/3`. |
+| `tooling` | Tests of the commands, setup and these checks. They are slow, because they install and start copies of the project, so three runners each take a part: `vp run verify:tooling --shard=1/3` to `3/3`. A test tagged `@alone` measures times, so it runs after the others with no tooling test beside it; it is in part 1. |
 | `generated` | Outdated OpenAPI file, API client, tokens, test language or licence texts, and database model changes without a migration |
 | `secrets` | Secrets, using Gitleaks |
 | `release-source` | A pull request into `main` from any branch except `develop` |

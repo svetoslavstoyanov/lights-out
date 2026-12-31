@@ -63,7 +63,9 @@ export async function check(
   const stacks = ["verify", "verify:browser"].includes(command) ? await reserveStacks() : undefined;
   try {
     const env = checkEnv(clone);
-    return await execute(folder, "vp", ["run", command, ...args], { env, minutes: 15 });
+    // Plain `verify` runs every check. A hanging smaller one is found sooner.
+    const minutes = command === "verify" ? 25 : 15;
+    return await execute(folder, "vp", ["run", command, ...args], { env, minutes });
   } finally {
     stacks?.release();
   }

@@ -30,7 +30,10 @@ public sealed class ApiSettings
     [ConfigurationKeyName("WEB_URL"), Display(Name = "WEB_URL"), Required]
     public string WebUrl { get; init; } = "";
 
-    /// <summary>Login attempts and confirmations from one connection in 15 minutes.</summary>
+    /// <summary>
+    /// Login attempts from one connection in 15 minutes. Passwords that confirm an email address, a change
+    /// of the password or a deletion count too.
+    /// </summary>
     [ConfigurationKeyName("LIMIT_LOGINS"), Display(Name = "LIMIT_LOGINS"), Range(1, int.MaxValue)]
     public int LimitLogins { get; init; } = 30;
 
@@ -52,6 +55,10 @@ public sealed class ApiSettings
     /// </summary>
     [ConfigurationKeyName("LIMIT_OTHER_EMAILS_PER_ADDRESS"), Display(Name = "LIMIT_OTHER_EMAILS_PER_ADDRESS"), Range(1, int.MaxValue)]
     public int LimitOtherEmailsPerAddress { get; init; } = 3;
+
+    /// <summary>Tries to change the display name of one account in one hour.</summary>
+    [ConfigurationKeyName("LIMIT_NAME_CHANGES"), Display(Name = "LIMIT_NAME_CHANGES"), Range(1, int.MaxValue)]
+    public int LimitNameChanges { get; init; } = 10;
 
     /// <summary>
     /// A network, such as 172.16.0.0/12, that may tell the API the visitor's address. This computer

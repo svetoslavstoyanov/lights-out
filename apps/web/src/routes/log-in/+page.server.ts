@@ -15,8 +15,8 @@ export function load({ setHeaders, url }: PageServerLoadEvent) {
     confirmed: done === "confirmed",
     /** Whether the visitor has just set a new password. */
     reset: done === "reset",
-    /** Whether the visitor wanted to see their account. */
-    needed: url.searchParams.get("next") === "/account",
+    /** Whether the visitor wanted to see their account or a page below it. */
+    needed: !!url.searchParams.get("next") && /^\/account(?:[/?]|$)/.test(readReturnAddress(url)),
   };
 }
 

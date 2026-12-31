@@ -28,10 +28,23 @@ export type ApiError = {
     retryAfter?: number;
 };
 
+export type ChangeDisplayNameRequest = {
+    displayName: string;
+};
+
+export type ChangePasswordRequest = {
+    currentPassword: string;
+    newPassword: string;
+};
+
 export type ComponentState = 'ok' | 'unavailable';
 
 export type ConfirmEmailRequest = {
     token: string;
+    password: string;
+};
+
+export type DeleteAccountRequest = {
     password: string;
 };
 
@@ -329,6 +342,117 @@ export type ResetPasswordResponses = {
 };
 
 export type ResetPasswordResponse = ResetPasswordResponses[keyof ResetPasswordResponses];
+
+export type ChangeDisplayNameData = {
+    body: ChangeDisplayNameRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/display-name-changes';
+};
+
+export type ChangeDisplayNameErrors = {
+    /**
+     * validation_failed or bad_request
+     */
+    400: ApiError;
+    /**
+     * not_logged_in
+     */
+    401: ApiError;
+    /**
+     * too_many_requests
+     */
+    429: ApiError;
+    /**
+     * Unexpected failure. Nothing has changed.
+     */
+    500: ApiError;
+};
+
+export type ChangeDisplayNameError = ChangeDisplayNameErrors[keyof ChangeDisplayNameErrors];
+
+export type ChangeDisplayNameResponses = {
+    /**
+     * Changed
+     */
+    204: void;
+};
+
+export type ChangeDisplayNameResponse = ChangeDisplayNameResponses[keyof ChangeDisplayNameResponses];
+
+export type ChangePasswordData = {
+    body: ChangePasswordRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/password-changes';
+};
+
+export type ChangePasswordErrors = {
+    /**
+     * validation_failed, bad_request or wrong_password
+     */
+    400: ApiError;
+    /**
+     * not_logged_in
+     */
+    401: ApiError;
+    /**
+     * login_locked or too_many_requests
+     */
+    429: ApiError;
+    /**
+     * Unexpected failure. Nothing has changed.
+     */
+    500: ApiError;
+};
+
+export type ChangePasswordError = ChangePasswordErrors[keyof ChangePasswordErrors];
+
+export type ChangePasswordResponses = {
+    /**
+     * Changed. The session goes on with a new key, and the old one stops working.
+     */
+    204: void;
+};
+
+export type ChangePasswordResponse = ChangePasswordResponses[keyof ChangePasswordResponses];
+
+export type DeleteAccountData = {
+    body: DeleteAccountRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/account-deletions';
+};
+
+export type DeleteAccountErrors = {
+    /**
+     * validation_failed, bad_request or wrong_password
+     */
+    400: ApiError;
+    /**
+     * not_logged_in
+     */
+    401: ApiError;
+    /**
+     * login_locked or too_many_requests
+     */
+    429: ApiError;
+    /**
+     * Unexpected failure. Nothing has changed.
+     */
+    500: ApiError;
+};
+
+export type DeleteAccountError = DeleteAccountErrors[keyof DeleteAccountErrors];
+
+export type DeleteAccountResponses = {
+    /**
+     * Deleted. All sessions have ended.
+     */
+    204: void;
+};
+
+export type DeleteAccountResponse = DeleteAccountResponses[keyof DeleteAccountResponses];
 
 export type LogInData = {
     body: LogInRequest;

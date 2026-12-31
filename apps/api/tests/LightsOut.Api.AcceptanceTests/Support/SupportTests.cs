@@ -110,6 +110,50 @@ public class SupportTests(TestServices services)
         Assert.Empty(await host.Mail.ToAsync(address));
     }
 
+    [Fact]
+    public async Task AConfirmedPlayerIsLoggedIn()
+    {
+        await using var host = await services.StartHostAsync();
+        var player = await host.ConfirmedPlayerAsync();
+
+        var session = await host.LogInPlayerAsync(player);
+
+        using var response = await host.GetAccountAsync(session.Pair);
+        Assert.Contains(player.DisplayName, await response.Content.ReadAsStringAsync(Cancel), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task APlayerIsLoggedInWithTwoSessions()
+    {
+        await using var host = await services.StartHostAsync();
+        var player = await host.ConfirmedPlayerAsync();
+
+        var first = await host.LogInPlayerAsync(player);
+        var second = await host.LogInPlayerAsync(player);
+
+        Assert.NotEqual(first.Value, second.Value);
+        foreach (var session in new[] { first, second })
+        {
+            using var response = await host.GetAccountAsync(session.Pair);
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        }
+    }
+
+    [Fact]
+    public async Task APlayerIsLoggedInWithStayLoggedIn()
+    {
+        await using var host = await services.StartHostAsync();
+        var player = await host.ConfirmedPlayerAsync();
+
+        var session = await host.LogInPlayerAsync(player, stayLoggedIn: true);
+
+        using var response = await host.GetAccountAsync(session.Pair);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        await using var database = await host.OpenDatabaseAsync();
+        await using var query = new NpgsqlCommand("""SELECT "StayLoggedIn" FROM "Sessions" """, database);
+        Assert.True((bool)(await query.ExecuteScalarAsync(Cancel))!);
+    }
+
     /// <summary>Stands for the API, which cannot send emails yet.</summary>
     private static async Task SendAsync(TestHost host, string to, string text)
     {

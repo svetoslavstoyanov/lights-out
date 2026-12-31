@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using LightsOut.Api.Accounts;
+using LightsOut.Api.Email;
 using LightsOut.Api.Security;
 using LightsOut.Api.Tests.Data;
 using LightsOut.Api.Tests.Email;
@@ -11,6 +12,7 @@ using LightsOut.Api.Tests.Security;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
+using Microsoft.Extensions.DependencyInjection;
 using MimeKit;
 using Npgsql;
 
@@ -67,8 +69,8 @@ public sealed class AccountEmailsTests : IClassFixture<TestDatabase>, IAsyncDisp
             displayName = name,
             language = "en",
             isAtLeast16 = true,
-            termsVersion = "2026-12-25",
-            privacyVersion = "2026-12-25",
+            termsVersion = LegalVersions.Terms,
+            privacyVersion = LegalVersions.Privacy,
         });
         return name;
     }
@@ -341,6 +343,75 @@ public sealed class AccountEmailsTests : IClassFixture<TestDatabase>, IAsyncDisp
         _clock.Advance(TimeSpan.FromSeconds(10));
 
         Assert.Equal("valid", await StateAsync(TokenIn((await EmailsAsync(2))[1]), "resetPassword"));
+    }
+
+    // After a deletion. No account has the address in these tests, as after a real one.
+
+    private void AddAccountDeleted(string language = "en") =>
+        _app.Services.GetRequiredService<AccountEmails>().AddAccountDeleted(_email, language);
+
+    [Fact]
+    public async Task TheFinalEmailNeedsNoAccount()
+    {
+        AddAccountDeleted();
+
+        var email = Assert.Single(await EmailsAsync(1));
+        Assert.Equal(_email, Assert.Single(_server.Accepted).To);
+        Assert.Equal("Your account was deleted", email.Subject);
+        Assert.Equal(
+            """
+            Your Test Product account with this email address was deleted.
+
+            If you asked for this, you do not need to do anything.
+
+            If you did not ask for this, write to us at support@example.com. Someone may know your password. Change it wherever else you use it, and also the password of your email account.
+
+            Test Product
+            localhost
+            Questions or problems? support@example.com
+
+            """.ReplaceLineEndings("\n"),
+            email.Text.ReplaceLineEndings("\n"));
+    }
+
+    [Fact]
+    public async Task TheFinalEmailIsInTheLanguageOfTheAccount()
+    {
+        AddAccountDeleted("en-XA");
+
+        var email = Assert.Single(await EmailsAsync(1));
+        Assert.Equal("Ýööúúŕ ááććööúúńţ ŵááš ďééĺééţééď", email.Subject);
+    }
+
+    [Fact]
+    public async Task TheFinalEmailIsTriedThreeTimesAndNoLogLineHasItsAddress()
+    {
+        _server.Answer = to => $"451 <{to}> is busy";
+
+        AddAccountDeleted();
+        // A stop does not wait between the tries.
+        await StopAsync();
+
+        Assert.Equal([_email, _email, _email], _server.Tries);
+        Assert.Single(_api.Logs.Lines, line => line.Contains("[kind, account_deleted]", StringComparison.Ordinal));
+        Assert.All(_api.Logs.Lines, line => Assert.DoesNotContain(_email, line, StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public async Task TheFinalEmailIsSentOverEveryLimitAndCountsTowardsNone()
+    {
+        var limits = _app.Services.GetRequiredService<EmailLimits>();
+        Limit[] all = [limits.Resets, limits.SignUps, limits.NewLinks];
+        // Of the 3 places of each limit, one is left.
+        Assert.All(all, limit => Assert.True(limit.TryEnter(Normalized, out _) && limit.TryEnter(Normalized, out _)));
+
+        AddAccountDeleted();
+        await EmailsAsync(1);
+        Assert.All(all, limit => Assert.True(limit.TryEnter(Normalized, out _)));
+        Assert.All(all, limit => Assert.False(limit.TryEnter(Normalized, out _)));
+
+        AddAccountDeleted();
+        await EmailsAsync(2);
     }
 
     // Changes while an email is at the mail server

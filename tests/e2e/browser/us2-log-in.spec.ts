@@ -1,24 +1,29 @@
-import { once } from "node:events";
-import { createServer } from "node:http";
-import type { AddressInfo } from "node:net";
 import { type Browser, type BrowserContext, type Page } from "@playwright/test";
 import {
   button,
   confirmWith,
   createAccount,
   type Details,
+  emailInput,
   errorTitle,
+  expectAccountPage,
+  fillLogIn,
   heading,
   link,
+  logIn,
+  logInButton,
+  logInToAccount,
   main,
   newDetails,
   newPassword,
   open,
   pageTitle,
+  passwordInput,
   productDomain,
   sentForms,
   signUp,
   signUpForLink,
+  stayBox,
   text,
 } from "../support/accounts.ts";
 import {
@@ -36,14 +41,8 @@ import {
 } from "../support/checks.ts";
 import { connectionHeaders, expect, test } from "../support/connection.ts";
 import { newEmail } from "../support/mail.ts";
-import {
-  announcement,
-  offlineUrl,
-  productName,
-  shown,
-  supportEmail,
-  value,
-} from "../support/status.ts";
+import { formOf, sendFromOtherWebsite } from "../support/other-website.ts";
+import { announcement, offlineUrl, productName, shown, supportEmail } from "../support/status.ts";
 
 // User story 2 of specs/002-accounts, as a player meets it, with the texts of "Pages of user
 // story 2" in plan.md. The browser cannot move the clock of the app, so 24 hours without activity,
@@ -82,6 +81,8 @@ const english = {
   account_log_out_busy: "Logging out…",
   account_log_out_failed:
     "We could not log you out, so you may still be logged in. Please try again in a moment.",
+  account_delete_link: "Delete account",
+  account_password_link: "Change password",
   show_password: "Show password",
   header_account: "Account",
   validationFailed: "Some details need a change. Please check them and try again.",
@@ -109,19 +110,15 @@ const keys = Object.fromEntries(
   Object.keys(english).map((name) => [name, otherKeys[name as keyof Words] ?? name]),
 ) as Record<keyof Words, string>;
 
+// Not in `english`: the tests in the test language of these pages do not need its translation.
+const nameLink = "Change display name";
+
 const tooManyMessage = /^Too many attempts\. Please try again in \d+ minutes?\.$/;
 const unreachable = "We cannot be reached right now. Please try again in a moment.";
 
 // ---------------------------------------------------------------------------------------------
 // What a player finds
 
-const emailInput = (page: Page, w: Words = english) =>
-  main(page).getByLabel(w.form_email, { exact: true });
-const passwordInput = (page: Page, w: Words = english) =>
-  main(page).getByLabel(w.form_password, { exact: true });
-const stayBox = (page: Page, w: Words = english) =>
-  main(page).getByRole("checkbox", { name: w.log_in_stay, exact: true });
-const logInButton = (page: Page, w: Words = english) => button(page, w.log_in_submit);
 const logOutButton = (page: Page, w: Words = english) => button(page, w.account_log_out);
 const headerAccount = (page: Page, w: Words = english) => bannerLink(page, w.header_account);
 
@@ -139,45 +136,11 @@ async function expectLogInPage(page: Page, w: Words = english): Promise<void> {
   await expect(passwordInput(page, w)).toBeVisible();
 }
 
-async function fillLogIn(
-  page: Page,
-  { email, password }: { email: string; password: string },
-  { stay = false, w = english } = {},
-): Promise<void> {
-  await emailInput(page, w).fill(email);
-  await passwordInput(page, w).fill(password);
-  if (stay) await stayBox(page, w).check();
-}
-
-/** Fills in the login form of the page that is open, and sends it. */
-async function logIn(
-  page: Page,
-  details: { email: string; password: string },
-  options: { stay?: boolean; w?: Words } = {},
-): Promise<void> {
-  await fillLogIn(page, details, options);
-  await logInButton(page, options.w).click();
-}
-
 /** Sends the form and waits for the answer of the server. */
 async function logInAndWait(page: Page, details: { email: string; password: string }) {
   const answered = page.waitForResponse((one) => one.request().method() === "POST");
   await logIn(page, details);
   return answered;
-}
-
-async function expectAccountPage(page: Page, details: Details, w: Words = english): Promise<void> {
-  await expect(heading(page)).toHaveText(w.account_title);
-  expect(new URL(page.url()).pathname).toBe("/account");
-  await expect(value(main(page), w.sign_up_display_name)).toHaveText(details.displayName);
-  await expect(value(main(page), w.form_email)).toHaveText(details.email);
-}
-
-/** From the login page to the account page. */
-async function logInToAccount(page: Page, details: Details, { stay = false } = {}) {
-  await open(page, "/log-in", english.log_in_title);
-  await logIn(page, details, { stay });
-  await expectAccountPage(page, details);
 }
 
 const sessionCookie = async (context: BrowserContext) =>
@@ -461,7 +424,10 @@ for (const javaScript of [true, false]) {
         account.displayName,
         english.form_email,
         account.email,
+        nameLink,
+        english.account_password_link,
         english.account_log_out,
+        english.account_delete_link,
       ]);
       const content = await page.content();
       expect(content).not.toContain(other.email);
@@ -973,55 +939,6 @@ test("US2-AS4 FR-012 no page script, page, address or storage has the session ke
   expect(readable).not.toContain("session=");
 });
 
-const inAttribute = (one: string) => one.replaceAll("&", "&amp;").replaceAll('"', "&quot;");
-
-/** A website of someone else with a form that sends `fields` to `action`. */
-async function withOtherForm(
-  action: string,
-  fields: [string, string][],
-  use: (url: string) => Promise<void>,
-): Promise<void> {
-  const inputs = fields
-    .map(
-      ([name, one]) =>
-        `<input type="hidden" name="${inAttribute(name)}" value="${inAttribute(one)}">`,
-    )
-    .join("");
-  const server = createServer((_request, response) => {
-    response.setHeader("content-type", "text/html");
-    response.end(
-      `<!doctype html><title>Another website</title><form method="post" action="${inAttribute(action)}">${inputs}<button>Win a prize</button></form>`,
-    );
-  });
-  await once(server.listen(0, "127.0.0.1"), "listening");
-  try {
-    await use(`http://localhost:${(server.address() as AddressInfo).port}`);
-  } finally {
-    server.closeAllConnections();
-    server.close();
-  }
-}
-
-/** Where the form of the page goes, and what the browser would send with it. */
-const formOf = (page: Page) =>
-  main(page)
-    .locator("form")
-    .evaluate((form: HTMLFormElement) => ({
-      action: form.action,
-      fields: [...new FormData(form)].map(([name, one]) => [name, String(one)] as [string, string]),
-    }));
-
-async function sendFromOtherWebsite(page: Page, form: Awaited<ReturnType<typeof formOf>>) {
-  let status: number | undefined;
-  await withOtherForm(form.action, form.fields, async (url) => {
-    await page.goto(url);
-    const answered = page.waitForResponse((one) => one.request().method() === "POST");
-    await page.getByRole("button", { name: "Win a prize" }).click();
-    status = (await answered).status();
-  });
-  return status;
-}
-
 test("US2-AS1 a login form sent from another website is refused and starts no session", async ({
   page,
   context,
@@ -1316,6 +1233,8 @@ test("SC-005 the keyboard reaches every control of the account page in order, wi
   await expectTabOrder(page, [
     ["product name", bannerLink(page, productName())],
     ["account link", headerAccount(page)],
+    ["link to change the name", link(page, nameLink)],
+    ["link to change the password", link(page, english.account_password_link)],
     ["log out button", logOutButton(page)],
   ]);
 });

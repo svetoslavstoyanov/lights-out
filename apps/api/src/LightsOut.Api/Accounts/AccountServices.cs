@@ -12,8 +12,13 @@ public static class AccountServices
         services
             .AddSingleton<EmailLinks>()
             .AddSingleton<AccountEmails>()
+            .AddScoped<DisplayNames>()
             .AddScoped<SignUps>()
             .AddScoped<EmailConfirmations>()
             .AddScoped<PasswordResets>()
+            .AddScoped<CurrentPassword>()
+            .AddScoped<DisplayNameChanges>()
+            .AddScoped<PasswordChanges>()
+            .AddScoped<AccountDeletions>()
             .AddSingleton<ILookupNormalizer, UpperInvariantLookupNormalizer>();
 }

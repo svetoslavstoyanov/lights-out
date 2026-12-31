@@ -9,16 +9,17 @@ using Microsoft.OpenApi;
 namespace LightsOut.Api.Security;
 
 /// <summary>The limits for one connection.</summary>
-public sealed class ConnectionLimits(IOptions<ApiSettings> settings, TimeProvider time, SecurityRecorder recorder)
+public sealed class ConnectionLimits(IOptions<ApiSettings> settings, Limits limits)
 {
-    /// <summary>Login attempts, and passwords that confirm an email address.</summary>
-    public Limit Logins { get; } = new(settings.Value.LimitLogins, TimeSpan.FromMinutes(15), time, recorder);
+    /// <summary>
+    /// Login attempts, and passwords that confirm an email address, a change of the password or a deletion.
+    /// </summary>
+    public Limit Logins { get; } = limits.Create(settings.Value.LimitLogins, TimeSpan.FromMinutes(15));
 
-    public Limit SignUps { get; } = new(settings.Value.LimitSignUps, TimeSpan.FromHours(1), time, recorder);
+    public Limit SignUps { get; } = limits.Create(settings.Value.LimitSignUps, TimeSpan.FromHours(1));
 
     /// <summary>Requests for a confirmation or reset email.</summary>
-    public Limit EmailRequests { get; } =
-        new(settings.Value.LimitEmailRequests, TimeSpan.FromHours(1), time, recorder);
+    public Limit EmailRequests { get; } = limits.Create(settings.Value.LimitEmailRequests, TimeSpan.FromHours(1));
 }
 
 public static class ConnectionLimitExtensions
@@ -26,6 +27,7 @@ public static class ConnectionLimitExtensions
     public static void AddConnectionLimits(this IServiceCollection services)
     {
         services.AddSingleton<SecurityRecorder>();
+        services.AddSingleton<Limits>();
         services.AddSingleton<ConnectionLimits>();
     }
 
@@ -36,21 +38,7 @@ public static class ConnectionLimitExtensions
     public static RouteHandlerBuilder LimitEachConnection(
         this RouteHandlerBuilder endpoint, Func<ConnectionLimits, Limit> choose) =>
         endpoint
-            .Produces<ApiError>(StatusCodes.Status429TooManyRequests, MediaTypeNames.Application.ProblemJson)
-            .AddOpenApiOperationTransformer((operation, _, _) =>
-            {
-                var refusal = (OpenApiResponse)operation.Responses!["429"];
-                refusal.Description = "too_many_requests";
-                refusal.Headers = new Dictionary<string, IOpenApiHeader>
-                {
-                    ["Retry-After"] = new OpenApiHeader
-                    {
-                        Description = "Seconds until the next try",
-                        Schema = new OpenApiSchema { Type = JsonSchemaType.String },
-                    },
-                };
-                return Task.CompletedTask;
-            })
+            .DescribeTooManyRequests()
             .AddEndpointFilter(async (context, next) =>
             {
                 var http = context.HttpContext;
@@ -70,6 +58,25 @@ public static class ConnectionLimitExtensions
 
                 await limit.RecordRefusalAsync(key, address);
                 return ApiErrors.TooManyRequests("too_many_requests", wait);
+            });
+
+    /// <summary>Describes the refusal of a limit, for a connection or an account.</summary>
+    internal static RouteHandlerBuilder DescribeTooManyRequests(this RouteHandlerBuilder endpoint) =>
+        endpoint
+            .Produces<ApiError>(StatusCodes.Status429TooManyRequests, MediaTypeNames.Application.ProblemJson)
+            .AddOpenApiOperationTransformer((operation, _, _) =>
+            {
+                var refusal = (OpenApiResponse)operation.Responses!["429"];
+                refusal.Description = "too_many_requests";
+                refusal.Headers = new Dictionary<string, IOpenApiHeader>
+                {
+                    ["Retry-After"] = new OpenApiHeader
+                    {
+                        Description = "Seconds until the next try",
+                        Schema = new OpenApiSchema { Type = JsonSchemaType.String },
+                    },
+                };
+                return Task.CompletedTask;
             });
 
     /// <summary>One home usually has all IPv6 addresses with the same first 64 bits, so they count as one.</summary>

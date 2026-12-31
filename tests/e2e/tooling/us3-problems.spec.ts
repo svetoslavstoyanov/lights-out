@@ -263,6 +263,9 @@ test("US3-AS2 verify:secrets also works in a git worktree and finds a key there"
 });
 
 test("US3-AS3 one run of verify shows every failure, not only the first", async ({ prepared }) => {
+  // It runs all of `vp run verify`, whose own limit is 25 minutes, and prepares problems first.
+  test.setTimeout(30 * 60_000);
+
   // The analyzer warning is left out: it stops the build, so the API's tests could not run.
   const problems: Problem[] = [...Object.values(web), api.formatting, api.test, tooling];
   const token = madeUpToken();

@@ -329,26 +329,36 @@ test("US3-AS3 the three parts of verify:tooling together run every tooling test 
   });
 });
 
-test("US3-AS1 US3-AS3 verify passes on a clean clone, with the browser tests", async ({
-  prepared,
-}) => {
-  test.setTimeout(20 * 60_000);
-  removeReports(prepared);
+// "@alone", because its login tests measure times: `verify:tooling` runs it after the other tooling
+// tests (scripts/verify.ts).
+test(
+  "US3-AS1 US3-AS3 verify passes on a clean clone, with the browser tests",
+  { tag: "@alone" },
+  async ({ prepared }, testInfo) => {
+    test.setTimeout(30 * 60_000);
+    removeReports(prepared);
 
-  await andRestore(prepared, async () => {
-    const { code, output } = await check(prepared, "verify");
+    await andRestore(prepared, async () => {
+      const { code, output } = await check(prepared, "verify");
 
-    // The end alone rarely names the test that failed, so its lines are repeated first.
-    const failures = output
-      .split("\n")
-      .filter((line) => /^\s*(failed \S|\[FAIL\]|✘|× |FAIL )/.test(line))
-      .join("\n");
-    expect(code, `"vp run verify" failed:\n${failures}\nAt the end:\n${output.slice(-6000)}`).toBe(
-      0,
-    );
-    const passed = testsThatRan(prepared).filter(({ status }) => status === "expected");
-    expect([...new Set(passed.map(({ project }) => project))]).toEqual(
-      expect.arrayContaining(["browser", "outage", "tooling"]),
-    );
-  });
-});
+      // The lines and the end below do not say why a test failed, such as the times that it measured.
+      // Playwright's report, which GitHub keeps after a failure, has the whole output.
+      if (code !== 0) {
+        await testInfo.attach("vp run verify", { body: output, contentType: "text/plain" });
+      }
+      // The end alone rarely names the test that failed, so its lines are repeated first.
+      const failures = output
+        .split("\n")
+        .filter((line) => /^\s*(failed \S|\[FAIL\]|✘|× |FAIL )/.test(line))
+        .join("\n");
+      expect(
+        code,
+        `"vp run verify" failed:\n${failures}\nAt the end:\n${output.slice(-6000)}`,
+      ).toBe(0);
+      const passed = testsThatRan(prepared).filter(({ status }) => status === "expected");
+      expect([...new Set(passed.map(({ project }) => project))]).toEqual(
+        expect.arrayContaining(["browser", "outage", "tooling"]),
+      );
+    });
+  },
+);

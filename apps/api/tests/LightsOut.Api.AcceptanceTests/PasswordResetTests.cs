@@ -34,9 +34,9 @@ public class PasswordResetTests(TestServices services)
     public async Task US3AS1SC004EveryAddressGetsTheSameAnswer()
     {
         await using var host = await services.StartHostAsync();
-        var confirmed = await ConfirmedAsync(host);
+        var confirmed = await host.ConfirmedPlayerAsync();
         var unconfirmed = (await UnconfirmedAsync(host)).Details;
-        var locked = await ConfirmedAsync(host);
+        var locked = await host.ConfirmedPlayerAsync();
         await FailLogInAsync(host, locked.Email, 5);
         using var stillLocked = await LogInAsync(host, locked.Email, locked.Password);
         Assert.Equal(HttpStatusCode.TooManyRequests, stillLocked.StatusCode);
@@ -65,7 +65,7 @@ public class PasswordResetTests(TestServices services)
     public async Task FR011TheAnswerDoesNotWaitForTheAccount()
     {
         await using var host = await services.StartHostAsync();
-        var confirmed = await ConfirmedAsync(host);
+        var confirmed = await host.ConfirmedPlayerAsync();
         var unconfirmed = (await UnconfirmedAsync(host)).Details;
         await using var database = await host.OpenDatabaseAsync();
         await using var held = await database.BeginTransactionAsync(Cancel);
@@ -91,8 +91,8 @@ public class PasswordResetTests(TestServices services)
     public async Task US3AS1AConfirmedAccountGetsAResetLink()
     {
         await using var host = await services.StartHostAsync();
-        var player = await ConfirmedAsync(host);
-        var cookie = await StartSessionAsync(host, player);
+        var player = await host.ConfirmedPlayerAsync();
+        var cookie = (await host.LogInPlayerAsync(player)).Pair;
 
         await RequestResetAsync(host, player.Email);
 
@@ -109,7 +109,7 @@ public class PasswordResetTests(TestServices services)
     public async Task US3AS1TheAddressIgnoresCaseAndSpaces()
     {
         await using var host = await services.StartHostAsync();
-        var player = await ConfirmedAsync(host);
+        var player = await host.ConfirmedPlayerAsync();
 
         await RequestResetAsync(host, $" {player.Email.ToUpperInvariant()} ");
 
@@ -137,7 +137,7 @@ public class PasswordResetTests(TestServices services)
     public async Task US3AS2TheNewPasswordReplacesTheOldOne()
     {
         await using var host = await services.StartHostAsync();
-        var player = await ConfirmedAsync(host);
+        var player = await host.ConfirmedPlayerAsync();
         var token = await ResetTokenAsync(host, player.Email);
         var password = NewPassword();
 
@@ -157,7 +157,7 @@ public class PasswordResetTests(TestServices services)
     {
         password = password.Replace("{128}", new string('k', 128), StringComparison.Ordinal);
         await using var host = await services.StartHostAsync();
-        var player = await ConfirmedAsync(host);
+        var player = await host.ConfirmedPlayerAsync();
         var token = await ResetTokenAsync(host, player.Email);
 
         using var response = await ResetAsync(host, token, password);
@@ -170,11 +170,11 @@ public class PasswordResetTests(TestServices services)
     public async Task US3AS2AllSessionsOfTheAccountEnd()
     {
         await using var host = await services.StartHostAsync();
-        var player = await ConfirmedAsync(host);
-        var other = await ConfirmedAsync(host);
-        var first = await StartSessionAsync(host, player);
-        var second = await StartSessionAsync(host, player, stayLoggedIn: true);
-        var others = await StartSessionAsync(host, other);
+        var player = await host.ConfirmedPlayerAsync();
+        var other = await host.ConfirmedPlayerAsync();
+        var first = (await host.LogInPlayerAsync(player)).Pair;
+        var second = (await host.LogInPlayerAsync(player, stayLoggedIn: true)).Pair;
+        var others = (await host.LogInPlayerAsync(other)).Pair;
         await AssertSessionAsync(host, first, HttpStatusCode.OK);
         await AssertSessionAsync(host, second, HttpStatusCode.OK);
         var token = await ResetTokenAsync(host, player.Email);
@@ -192,7 +192,7 @@ public class PasswordResetTests(TestServices services)
     public async Task US3AS2ALoginAtTheSameMomentKeepsNoSession()
     {
         await using var host = await services.StartHostAsync();
-        var player = await ConfirmedAsync(host);
+        var player = await host.ConfirmedPlayerAsync();
         var token = await ResetTokenAsync(host, player.Email);
         var password = NewPassword();
 
@@ -207,7 +207,7 @@ public class PasswordResetTests(TestServices services)
             {
                 if (answer.StatusCode == HttpStatusCode.NoContent)
                 {
-                    await AssertSessionAsync(host, CookieOf(answer), HttpStatusCode.Unauthorized);
+                    await AssertSessionAsync(host, answer.SessionCookie().CookiePair(), HttpStatusCode.Unauthorized);
                 }
             }
         }
@@ -219,7 +219,7 @@ public class PasswordResetTests(TestServices services)
     public async Task US3AS2AResetEndsTheLock()
     {
         await using var host = await services.StartHostAsync();
-        var player = await ConfirmedAsync(host);
+        var player = await host.ConfirmedPlayerAsync();
         await FailLogInAsync(host, player.Email, 5);
         using var locked = await LogInAsync(host, player.Email, player.Password);
         await AssertErrorAsync(locked, 429, "login_locked");
@@ -237,7 +237,7 @@ public class PasswordResetTests(TestServices services)
     public async Task US3AS2AResetForgetsTheFailedLogins()
     {
         await using var host = await services.StartHostAsync();
-        var player = await ConfirmedAsync(host);
+        var player = await host.ConfirmedPlayerAsync();
         await FailLogInAsync(host, player.Email, 4);
         var token = await ResetTokenAsync(host, player.Email);
         var password = NewPassword();
@@ -262,8 +262,8 @@ public class PasswordResetTests(TestServices services)
     {
         refused = refused.Replace("{129}", new string('k', 129), StringComparison.Ordinal);
         await using var host = await services.StartHostAsync();
-        var player = await ConfirmedAsync(host);
-        var cookie = await StartSessionAsync(host, player);
+        var player = await host.ConfirmedPlayerAsync();
+        var cookie = (await host.LogInPlayerAsync(player)).Pair;
         var token = await ResetTokenAsync(host, player.Email);
 
         using var response = await ResetAsync(host, token, refused);
@@ -313,12 +313,12 @@ public class PasswordResetTests(TestServices services)
     public async Task US3AS2AUsedLinkSaysThatItIsUsed(bool afterItsTime)
     {
         await using var host = await services.StartHostAsync();
-        var player = await ConfirmedAsync(host);
+        var player = await host.ConfirmedPlayerAsync();
         var token = await ResetTokenAsync(host, player.Email);
         var password = NewPassword();
         using var first = await ResetAsync(host, token, password);
         await AssertResetAsync(first);
-        var cookie = await StartSessionAsync(host, player with { Password = password });
+        var cookie = (await host.LogInPlayerAsync(player with { Password = password })).Pair;
         if (afterItsTime)
         {
             host.Clock.Advance(LinkLifetime + TimeSpan.FromMinutes(1));
@@ -336,7 +336,7 @@ public class PasswordResetTests(TestServices services)
     public async Task US3AS2OfTwoResetsAtTheSameMomentOnlyOneSucceeds()
     {
         await using var host = await services.StartHostAsync();
-        var player = await ConfirmedAsync(host);
+        var player = await host.ConfirmedPlayerAsync();
         var token = await ResetTokenAsync(host, player.Email);
         string[] passwords = [NewPassword(), NewPassword()];
 
@@ -358,7 +358,7 @@ public class PasswordResetTests(TestServices services)
     public async Task US3AS2OnlyTheNewestLinkWorks(bool afterItsTime)
     {
         await using var host = await services.StartHostAsync();
-        var player = await ConfirmedAsync(host);
+        var player = await host.ConfirmedPlayerAsync();
         var older = await ResetTokenAsync(host, player.Email);
         var newest = await ResetTokenAsync(host, player.Email, older);
         await WaitForStateAsync(host, older, "replaced");
@@ -384,7 +384,7 @@ public class PasswordResetTests(TestServices services)
     public async Task US3AS2ALinkOnItsWayDoesNotWorkAfterAReset()
     {
         await using var host = await services.StartHostAsync();
-        var player = await ConfirmedAsync(host);
+        var player = await host.ConfirmedPlayerAsync();
         var token = await ResetTokenAsync(host, player.Email);
         // The mail server accepts the connection and says nothing, for the 10 seconds that a try may take.
         host.MailServer.Behaviour = MailServer.State.Silent;
@@ -404,7 +404,7 @@ public class PasswordResetTests(TestServices services)
     public async Task US3AS2ALinkWorksForAnHour()
     {
         await using var host = await services.StartHostAsync();
-        var player = await ConfirmedAsync(host);
+        var player = await host.ConfirmedPlayerAsync();
         var token = await ResetTokenAsync(host, player.Email);
         host.Clock.Advance(LinkLifetime - TimeSpan.FromMinutes(1));
         Assert.Equal("valid", await StateOfAsync(host, token));
@@ -418,8 +418,8 @@ public class PasswordResetTests(TestServices services)
     public async Task US3AS2ALinkExpiresAfterAnHour()
     {
         await using var host = await services.StartHostAsync();
-        var player = await ConfirmedAsync(host);
-        var cookie = await StartSessionAsync(host, player);
+        var player = await host.ConfirmedPlayerAsync();
+        var cookie = (await host.LogInPlayerAsync(player)).Pair;
         var token = await ResetTokenAsync(host, player.Email);
         host.Clock.Advance(LinkLifetime + TimeSpan.FromSeconds(1));
         Assert.Equal("expired", await StateOfAsync(host, token));
@@ -438,7 +438,7 @@ public class PasswordResetTests(TestServices services)
     public async Task US3AS2AnUnknownLinkSaysSo(string kind)
     {
         await using var host = await services.StartHostAsync();
-        var player = await ConfirmedAsync(host);
+        var player = await host.ConfirmedPlayerAsync();
         var token = await ResetTokenAsync(host, player.Email);
         var other = kind switch
         {
@@ -458,7 +458,7 @@ public class PasswordResetTests(TestServices services)
     public async Task US3AS2ALinkWorksOnlyForItsOwnPurpose()
     {
         await using var host = await services.StartHostAsync();
-        var player = await ConfirmedAsync(host);
+        var player = await host.ConfirmedPlayerAsync();
         var reset = await ResetTokenAsync(host, player.Email);
         var unconfirmed = await UnconfirmedAsync(host);
 
@@ -477,7 +477,7 @@ public class PasswordResetTests(TestServices services)
     public async Task US3AS2CheckingALinkDoesNotUseIt()
     {
         await using var host = await services.StartHostAsync();
-        var player = await ConfirmedAsync(host);
+        var player = await host.ConfirmedPlayerAsync();
         var token = await ResetTokenAsync(host, player.Email);
 
         // As often as an email program may open it.
@@ -495,7 +495,7 @@ public class PasswordResetTests(TestServices services)
     public async Task US3AS2ASignUpOfSomeoneElseKeepsTheLink()
     {
         await using var host = await services.StartHostAsync();
-        var player = await ConfirmedAsync(host);
+        var player = await host.ConfirmedPlayerAsync();
         var token = await ResetTokenAsync(host, player.Email);
         using var client = host.Connect();
         using var signUp = await client.SignUpAsync(SignUpDetails.New(player.Email));
@@ -513,7 +513,7 @@ public class PasswordResetTests(TestServices services)
     public async Task US3AS2AnOlderLinkKeepsWorkingWhenTheNewerEmailCannotBeSent()
     {
         await using var host = await services.StartHostAsync();
-        var player = await ConfirmedAsync(host);
+        var player = await host.ConfirmedPlayerAsync();
         var token = await ResetTokenAsync(host, player.Email);
         var links = await CountAsync(host, "EmailLinks");
         host.MailServer.Behaviour = MailServer.State.Refusing;
@@ -538,7 +538,7 @@ public class PasswordResetTests(TestServices services)
     {
         await using var host = await services.StartHostAsync(
             new Dictionary<string, string> { ["LIMIT_RESET_EMAILS_PER_ADDRESS"] = "1" });
-        var player = await ConfirmedAsync(host);
+        var player = await host.ConfirmedPlayerAsync();
         host.MailServer.Behaviour = MailServer.State.Refusing;
         var before = host.MailServer.Connections;
         await RequestResetAsync(host, player.Email);
@@ -558,7 +558,7 @@ public class PasswordResetTests(TestServices services)
     public async Task US3AS3TheNoticeFollowsAReset()
     {
         await using var host = await services.StartHostAsync();
-        var player = await ConfirmedAsync(host);
+        var player = await host.ConfirmedPlayerAsync();
         var token = await ResetTokenAsync(host, player.Email);
         var password = NewPassword();
 
@@ -566,7 +566,8 @@ public class PasswordResetTests(TestServices services)
 
         await AssertResetAsync(response);
         var notice = await WaitForNoticesAsync(host, player.Email, 1);
-        Assert.Equal($"{TestHost.WebUrl}{ForgotPasswordPage}", Assert.Single(notice.Links).AbsoluteUri);
+        // specs/003 gives the notice a wording that is true after a reset and after a change.
+        PasswordChangedNotice.AssertText(notice);
         AssertFromTheProduct(notice);
         Assert.DoesNotContain(password, notice.Text, StringComparison.Ordinal);
         Assert.DoesNotContain(token, notice.Text, StringComparison.Ordinal);
@@ -576,7 +577,7 @@ public class PasswordResetTests(TestServices services)
     public async Task US3AS3NoNoticeWithoutAReset()
     {
         await using var host = await services.StartHostAsync();
-        var player = await ConfirmedAsync(host);
+        var player = await host.ConfirmedPlayerAsync();
         var token = await ResetTokenAsync(host, player.Email);
         host.Clock.Advance(LinkLifetime + TimeSpan.FromMinutes(1));
 
@@ -591,7 +592,7 @@ public class PasswordResetTests(TestServices services)
     public async Task US3AS3TheNoticeIsSentOverEveryLimit()
     {
         await using var host = await services.StartHostAsync();
-        var player = await ConfirmedAsync(host);
+        var player = await host.ConfirmedPlayerAsync();
         // The sign-ups of the address are used up: that of the account and two more.
         await SignUpAgainAsync(host, player.Email, 2);
         await host.Mail.WaitForAsync(player.Email, 3);
@@ -610,7 +611,7 @@ public class PasswordResetTests(TestServices services)
     public async Task US3AS3TheNoticeDoesNotCount()
     {
         await using var host = await services.StartHostAsync();
-        var player = await ConfirmedAsync(host);
+        var player = await host.ConfirmedPlayerAsync();
         var known = new List<string>();
 
         for (var reset = 1; reset <= 3; reset++)
@@ -655,7 +656,7 @@ public class PasswordResetTests(TestServices services)
     public async Task FR010OneAddressGetsAtMost3ResetEmails(bool confirmed)
     {
         await using var host = await services.StartHostAsync();
-        var player = confirmed ? await ConfirmedAsync(host) : (await UnconfirmedAsync(host)).Details;
+        var player = confirmed ? await host.ConfirmedPlayerAsync() : (await UnconfirmedAsync(host)).Details;
         var newest = "";
         for (var request = 1; request <= 3; request++)
         {
@@ -687,7 +688,7 @@ public class PasswordResetTests(TestServices services)
     {
         await using var host = await services.StartHostAsync(
             new Dictionary<string, string> { ["LIMIT_RESET_EMAILS_PER_ADDRESS"] = "1" });
-        var player = await ConfirmedAsync(host);
+        var player = await host.ConfirmedPlayerAsync();
         var token = await ResetTokenAsync(host, player.Email);
 
         await RequestResetAsync(host, player.Email);
@@ -704,7 +705,7 @@ public class PasswordResetTests(TestServices services)
     public async Task FR010OtherEmailsDoNotUseUpResetEmails(bool confirmed)
     {
         await using var host = await services.StartHostAsync();
-        var player = confirmed ? await ConfirmedAsync(host) : (await UnconfirmedAsync(host)).Details;
+        var player = confirmed ? await host.ConfirmedPlayerAsync() : (await UnconfirmedAsync(host)).Details;
         // More sign-ups and new links than the limits of an address allow.
         await SignUpAgainAsync(host, player.Email, 4);
         for (var request = 0; request < 4; request++)
@@ -781,7 +782,7 @@ public class PasswordResetTests(TestServices services)
     {
         await using var host = await services.StartHostAsync(
             setting is null ? null : new Dictionary<string, string> { ["LIMIT_EMAIL_REQUESTS"] = setting });
-        var player = await ConfirmedAsync(host);
+        var player = await host.ConfirmedPlayerAsync();
         using var client = host.Connect();
         for (var request = 0; request < allowed; request++)
         {
@@ -809,7 +810,7 @@ public class PasswordResetTests(TestServices services)
     public async Task FR020AResetIsRecorded()
     {
         await using var host = await services.StartHostAsync();
-        var player = await ConfirmedAsync(host);
+        var player = await host.ConfirmedPlayerAsync();
         var token = await ResetTokenAsync(host, player.Email);
         var password = NewPassword();
         var before = host.Clock.GetUtcNow().UtcDateTime.AddSeconds(-1);
@@ -837,7 +838,7 @@ public class PasswordResetTests(TestServices services)
     {
         await using var host = await services.StartHostAsync(
             new Dictionary<string, string> { ["LIMIT_RESET_EMAILS_PER_ADDRESS"] = "1" });
-        var player = await ConfirmedAsync(host);
+        var player = await host.ConfirmedPlayerAsync();
         await ResetTokenAsync(host, player.Email);
         Assert.Empty(await host.LimitRecordsAsync());
 
@@ -858,16 +859,6 @@ public class PasswordResetTests(TestServices services)
         var details = SignUpDetails.New();
         var email = await host.SignUpAndWaitForEmailAsync(details);
         return (details, email.TokenFor(AccountRequests.ConfirmEmailPage));
-    }
-
-    /// <summary>A player with a confirmed account, who has got one email.</summary>
-    private static async Task<SignUpDetails> ConfirmedAsync(TestHost host)
-    {
-        var (details, token) = await UnconfirmedAsync(host);
-        using var client = host.Connect();
-        using var response = await client.ConfirmEmailAsync(token, details.Password);
-        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
-        return details;
     }
 
     private static async Task SignUpAgainAsync(TestHost host, string email, int times)
@@ -969,8 +960,7 @@ public class PasswordResetTests(TestServices services)
         TestHost host, string email, string password, bool stayLoggedIn = false)
     {
         using var client = host.Connect();
-        return await client.PostAsJsonAsync(
-            new Uri("/api/v1/sessions", UriKind.Relative), new { email, password, stayLoggedIn }, Cancel);
+        return await client.LogInAsync(email, password, stayLoggedIn);
     }
 
     private static async Task AssertLogsInAsync(TestHost host, string email, string password)
@@ -988,26 +978,9 @@ public class PasswordResetTests(TestServices services)
         }
     }
 
-    /// <summary>The cookie of a new session, as a browser sends it back.</summary>
-    private static async Task<string> StartSessionAsync(TestHost host, SignUpDetails player, bool stayLoggedIn = false)
-    {
-        using var response = await LogInAsync(host, player.Email, player.Password, stayLoggedIn);
-        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
-        return CookieOf(response);
-    }
-
-    private static string CookieOf(HttpResponseMessage response)
-    {
-        Assert.True(response.Headers.TryGetValues("Set-Cookie", out var cookies), "the answer sets no cookie");
-        return Assert.Single(cookies).Split(';')[0];
-    }
-
     private static async Task AssertSessionAsync(TestHost host, string cookie, HttpStatusCode expected)
     {
-        using var client = host.Connect();
-        using var request = new HttpRequestMessage(HttpMethod.Get, new Uri("/api/v1/account", UriKind.Relative));
-        request.Headers.Add("Cookie", cookie);
-        using var response = await client.SendAsync(request, Cancel);
+        using var response = await host.GetAccountAsync(cookie);
         Assert.Equal(expected, response.StatusCode);
     }
 

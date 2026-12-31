@@ -79,3 +79,34 @@ public sealed class Mailbox
         }
     }
 }
+
+/// <summary>
+/// The notice of a changed password, which follows a reset and a change from the account page. The
+/// words are those of "Pages of user story 2" in the plan of specs/003.
+/// </summary>
+public static class PasswordChangedNotice
+{
+    public const string Subject = "Your password was changed";
+
+    /// <summary>Checks the whole text before the footer, and that its one link leads to /forgot-password.</summary>
+    public static void AssertText(Email notice)
+    {
+        Assert.Equal(Subject, notice.Subject);
+        var link = $"{TestHost.WebUrl}/forgot-password";
+        Assert.Equal(link, Assert.Single(notice.Links).AbsoluteUri);
+        Assert.StartsWith(
+            $"""
+            The password of your {TestHost.ProductName} account was changed. Your account was logged out on all other devices.
+
+            If this was you, you do not need to do anything.
+
+            If this was not you, set a new password now:
+
+            {link}
+
+            Also change the password of your email account, because someone else may be able to read your emails.
+            """.ReplaceLineEndings("\n"),
+            notice.Text.ReplaceLineEndings("\n"),
+            StringComparison.Ordinal);
+    }
+}

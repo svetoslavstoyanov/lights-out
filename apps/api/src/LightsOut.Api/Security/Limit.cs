@@ -21,4 +21,11 @@ public sealed class Limit(int number, TimeSpan window, TimeProvider time, Securi
     /// </summary>
     public Task RecordRefusalAsync(string key, IPAddress ipAddress, Guid? accountId = null) =>
         _records.TryEnter(key, out _) ? recorder.SaveLimitReachedAsync(ipAddress, accountId) : Task.CompletedTask;
+
+    /// <inheritdoc cref="SlidingWindow.RemoveOld()"/>
+    public void RemoveOld()
+    {
+        _requests.RemoveOld();
+        _records.RemoveOld();
+    }
 }

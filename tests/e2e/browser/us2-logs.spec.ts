@@ -1,6 +1,21 @@
 import { randomUUID } from "node:crypto";
 import { setTimeout as sleep } from "node:timers/promises";
-import { expect } from "@playwright/test";
+import { type Browser, expect, type Page } from "@playwright/test";
+import {
+  button,
+  confirmWith,
+  heading,
+  logIn,
+  logInToAccount,
+  main,
+  nameField,
+  newDetails,
+  newName,
+  newPassword,
+  open,
+  passwordField,
+  signUpForLink,
+} from "../support/accounts.ts";
 import { reserveStacks, startApp, type App } from "../support/app.ts";
 import { connectionHeaders } from "../support/connection.ts";
 import { port } from "../support/instance.ts";
@@ -158,7 +173,136 @@ test("US2 FR-013 a password, token and cookie appear in neither log", async ({ p
   });
 });
 
-test("US3 FR-013 a password and token of a failed reset appear in neither log", async ({
+/** A confirmed player who is logged in on this page, and the token of the confirmation link. */
+async function signUpAndLogIn(page: Page) {
+  const details = newDetails();
+  const confirmation = await signUpForLink(page, details);
+  await page.goto(confirmation, { waitUntil: "networkidle" });
+  await confirmWith(page, details.password);
+  await logInToAccount(page, details);
+  return { details, token: new URL(confirmation).searchParams.get("token")! };
+}
+
+/**
+ * Makes accounts and uses all of specs/003 on one of them, with forms that work and forms that
+ * fail, also against the web server whose API has nothing listening. Returns what no log may have.
+ */
+async function useAnAccount(browser: Browser, app: App, offline: string) {
+  const visit = async () => {
+    const context = await browser.newContext({
+      baseURL: app.url,
+      extraHTTPHeaders: connectionHeaders(),
+    });
+    return { context, page: await context.newPage() };
+  };
+  const taken = await visit();
+  const other = await signUpAndLogIn(taken.page);
+  await taken.context.close();
+
+  const { context, page } = await visit();
+  const { details, token } = await signUpAndLogIn(page);
+  const renamed = newName();
+  const changed = newPassword();
+  const wrong = newPassword();
+  const short = made("pw").slice(0, 11);
+  const invalid = `${newName().slice(0, 12)} !`;
+  // Only the long values are keys. The language cookie, for one, says "en".
+  const keys: string[] = [];
+  const keepKey = async () => {
+    const long = (await context.cookies()).filter(({ value }) => value.length >= 20);
+    expect(long, "the session cookie").toHaveLength(1);
+    keys.push(long[0].value);
+  };
+  await keepKey();
+
+  const saveName = async (name: string) => {
+    await open(page, "/account/display-name", "Change your display name");
+    await nameField(page).fill(name);
+    await button(page, "Save new name").click();
+  };
+  const savePassword = async (current: string, next: string) => {
+    await open(page, "/account/password", "Change your password");
+    await main(page).getByLabel("Current password", { exact: true }).fill(current);
+    await main(page).getByLabel("New password", { exact: true }).fill(next);
+    await button(page, "Save new password").click();
+  };
+  const confirmDeletion = async (password: string) => {
+    await open(page, "/account/delete", "Delete your account");
+    await passwordField(page).fill(password);
+    await button(page, "Delete my account").click();
+  };
+  const toShow = (message: string) => expect(main(page)).toContainText(message);
+
+  await saveName(other.details.displayName);
+  await toShow("This display name is already taken.");
+  await saveName(invalid);
+  await toShow("Please use only the letters");
+  for (const name of [renamed, renamed.toUpperCase()]) {
+    await saveName(name);
+    await expect(page).toHaveURL(/\/account\?done=name$/);
+  }
+
+  await savePassword(wrong, changed);
+  await toShow("This is not your current password.");
+  await savePassword(details.password, short);
+  await toShow("Please use at least 12 characters.");
+  await savePassword(details.password, changed);
+  await expect(page).toHaveURL(/\/account\?done=password$/);
+  await keepKey();
+
+  // What the web server writes down when it cannot reach the API.
+  const unanswered = async (path: string, form: Record<string, string>) => {
+    const response = await page.request.post(`${offline}${path}`, {
+      form,
+      headers: { origin: offline, accept: "text/html" },
+    });
+    expect(response.status(), `status of ${path} without the API`).toBe(503);
+  };
+  await unanswered("/account/display-name", { displayName: renamed });
+  await unanswered("/account/password", { currentPassword: changed, newPassword: wrong });
+  await unanswered("/account/delete", { password: changed });
+  await unanswered("/log-in", { email: details.email, password: changed });
+
+  await confirmDeletion(wrong);
+  await toShow("This is not your password.");
+  await confirmDeletion(changed);
+  await expect(heading(page)).toHaveText("Your account was deleted");
+
+  await open(page, "/log-in", "Log in");
+  await logIn(page, { email: details.email, password: changed });
+  await toShow("The email address or password is wrong");
+  await context.close();
+
+  return {
+    "email address": details.email,
+    "email address as sent in a form": encodeURIComponent(details.email),
+    "old display name": details.displayName,
+    "new display name": renamed,
+    "invalid display name": invalid,
+    "name of the other player": other.details.displayName,
+    "first password": details.password,
+    "new password": changed,
+    "wrong password": wrong,
+    "short password": short,
+    "token of the confirmation link": token,
+    "first session key": keys[0],
+    "session key after the password change": keys[1],
+  };
+}
+
+/** The lines of the web server, which has its routes with a slash in front, as objects. */
+const webLines = (output: string): Record<string, unknown>[] =>
+  output.split("\n").flatMap((line) => {
+    if (!line.startsWith("{")) return [];
+    try {
+      return [JSON.parse(line)];
+    } catch {
+      return [];
+    }
+  });
+
+test("US3 FR-013 and 003 SC-002 no password, token, address or name appears in either log", async ({
+  browser,
   prepared,
 }) => {
   test.setTimeout(10 * 60_000);
@@ -185,13 +329,43 @@ test("US3 FR-013 a password and token of a failed reset appear in neither log", 
     expect(await send(offline, reset, { password })).toBe(503);
     expect(await send(offline, "/forgot-password", { email })).toBe(503);
 
+    // specs/003: the whole life of an account. The test copy has a mailbox of its own.
+    const mail = /emails at (http:\/\/\S+)/.exec(app.program.output())?.[1];
+    expect(mail, "the address of the mailbox of the test copy").toBeDefined();
+    const before = process.env.TEST_MAIL_URL;
+    process.env.TEST_MAIL_URL = mail;
+    let account: Record<string, string>;
+    try {
+      account = await useAnAccount(browser, app, offline);
+    } finally {
+      process.env.TEST_MAIL_URL = before;
+    }
+
     // Without log lines, finding nothing would prove nothing.
     expect(await get(`${app.url}/status`)).toBe(200);
     await logsSince(app, from);
     const output = app.program.output();
-    for (const [kind, secret] of Object.entries({ password, token, email })) {
-      const lines = output.split("\n").filter((line) => line.includes(secret));
-      expect.soft(lines, `log lines with the made-up ${kind}`).toEqual([]);
+
+    // The same output has the lines of the requests above, those of the web server among them.
+    const lines = webLines(output);
+    for (const route of ["/account/display-name", "/account/password", "/account/delete"]) {
+      const done = lines.filter(
+        // 200 for a form that the page sends with JavaScript.
+        (line) => line.route === route && line.method === "POST" && line.status === 200,
+      );
+      expect(done.length, `lines of the web server for a form of ${route}`).toBeGreaterThan(0);
+      expect(done[0].traceId, `trace ID in the line of ${route}`).toMatch(/^[0-9a-f]{32}$/);
+    }
+    expect(
+      lines.filter((line) => "errors" in line && "traceId" in line).length,
+      "error lines of the web server without the API",
+    ).toBeGreaterThan(0);
+
+    // Names and addresses are also stored in upper case.
+    const lower = output.toLowerCase().split("\n");
+    for (const [kind, secret] of Object.entries({ password, token, email, ...account })) {
+      const found = lower.filter((line) => line.includes(secret.toLowerCase()));
+      expect.soft(found, `log lines with the made-up ${kind}`).toEqual([]);
     }
   });
 });

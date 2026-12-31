@@ -54,8 +54,8 @@ public sealed class TestDatabase : IAsyncLifetime
             Language = "en",
             SignedUpAt = DateTimeOffset.UtcNow,
             TermsAcceptedAt = DateTimeOffset.UtcNow,
-            TermsVersion = "2026-12-25",
-            PrivacyVersion = "2026-12-25",
+            TermsVersion = LegalVersions.Terms,
+            PrivacyVersion = LegalVersions.Privacy,
         };
     }
 

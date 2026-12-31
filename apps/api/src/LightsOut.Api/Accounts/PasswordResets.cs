@@ -41,7 +41,7 @@ public sealed class PasswordResets(
         }
 
         // Only now, so that a reset that was not saved sends nothing.
-        emails.AddPasswordChanged(email, visitor);
+        emails.AddPasswordChanged(link!.AccountId, visitor);
         return null;
     }
 
