@@ -6,6 +6,7 @@ A browser racing game about open-wheel racing. SvelteKit and Three.js in the bro
 
 - `.specify/memory/constitution.md`: the rules for everything
 - `docs/roadmap.md`: the order of features
+- `docs/decisions/0007-api-structure.md`: how the API is built, before you change it
 - `specs/<current feature>/`: the spec, plan and tasks being worked on
 
 This file only adds working instructions. It does not repeat the constitution.
