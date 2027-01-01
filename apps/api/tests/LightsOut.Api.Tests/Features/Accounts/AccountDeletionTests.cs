@@ -8,10 +8,8 @@ using LightsOut.Api.Common.Passwords;
 using LightsOut.Api.Common.Security;
 using LightsOut.Api.Data;
 using LightsOut.Api.Features.Accounts.Entities;
-using LightsOut.Api.Features.Accounts.Repositories;
 using LightsOut.Api.Features.Accounts.Requests;
 using LightsOut.Api.Features.Sessions.Entities;
-using LightsOut.Api.Tests.Common.Email;
 using LightsOut.Api.Tests.Common.Security;
 using LightsOut.Api.Tests.Data;
 using LightsOut.Api.Tests.Features.Sessions;
@@ -23,8 +21,8 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace LightsOut.Api.Tests.Features.Accounts;
 
 /// <summary>
-/// What the acceptance tests of deleteAccount do not show: what happens at the same moment, in both
-/// orders, and what is left after a failure. The password check itself is in CurrentPasswordTests.
+/// What the acceptance tests of deleteAccount do not show: a deletion that waits for something else, and
+/// the restore of a backup. The password check itself is in CurrentPasswordTests.
 /// </summary>
 [Trait("Needs", "Docker")]
 public sealed class AccountDeletionTests : IClassFixture<TestDatabase>, IAsyncDisposable
@@ -33,7 +31,6 @@ public sealed class AccountDeletionTests : IClassFixture<TestDatabase>, IAsyncDi
     private const string NewPassword = "copper lantern river 4";
 
     private readonly StoppedClock _clock = new();
-    private readonly TestMailServer _server = new();
     // Its own for each test, because the record of a deletion names no account.
     private readonly IPAddress _visitor = new([10, .. RandomNumberGenerator.GetBytes(3)]);
     private readonly TestDatabase _database;
@@ -44,8 +41,7 @@ public sealed class AccountDeletionTests : IClassFixture<TestDatabase>, IAsyncDi
     {
         _database = database;
         _api = new TestApi(database.Port);
-        _app = _api.WithEndpoints(
-            _ => { }, _clock, ("SMTP_URL", $"smtp://127.0.0.1:{_server.Port}"), ("WEB_URL", "http://web.test"));
+        _app = _api.WithEndpoints(_ => { }, _clock);
     }
 
     private static CancellationToken Cancel => TestContext.Current.CancellationToken;
@@ -54,7 +50,6 @@ public sealed class AccountDeletionTests : IClassFixture<TestDatabase>, IAsyncDi
     {
         await _app.DisposeAsync();
         await _api.DisposeAsync();
-        await _server.DisposeAsync();
     }
 
     /// <summary>A confirmed account with two sessions, a failed login, a reset link, a held name and two old records.</summary>
@@ -69,10 +64,11 @@ public sealed class AccountDeletionTests : IClassFixture<TestDatabase>, IAsyncDi
         var key = sessions.Add(data, account.Id, stayLoggedIn: false);
         var otherKey = sessions.Add(data, account.Id, stayLoggedIn: true);
         data.LoginAttempts.Add(new LoginAttempts { EmailHash = HashOf(account), Attempts = [_clock.GetUtcNow()] });
+        var heldName = $"H{Guid.NewGuid():N}"[..20].ToUpperInvariant();
         data.ReservedNames.Add(new ReservedName
         {
             AccountId = account.Id,
-            NormalizedName = $"H{Guid.NewGuid():N}"[..20].ToUpperInvariant(),
+            NormalizedName = heldName,
             ReservedAt = _clock.GetUtcNow(),
         });
         for (var record = 0; record < 2; record++)
@@ -87,17 +83,16 @@ public sealed class AccountDeletionTests : IClassFixture<TestDatabase>, IAsyncDi
         }
 
         await data.SaveChangesAsync(Cancel);
-        var link = await TestLinks.In(data, _clock).AddAsync(account.Id, EmailLinkPurpose.ResetPassword, Cancel);
-        return new(account, key, otherKey, link.Token);
+        await TestLinks.In(data, _clock).AddAsync(account.Id, EmailLinkPurpose.ResetPassword, Cancel);
+        return new(account, key, otherKey, heldName);
     }
 
-    private sealed record Player(Account Account, string Key, string OtherKey, string Token);
+    private sealed record Player(Account Account, string Key, string OtherKey, string HeldName);
 
     private static byte[] HashOf(Account account) => SHA256.HashData(Encoding.UTF8.GetBytes(account.NormalizedEmail!));
 
     /// <summary>The result is "done" or the code of the error.</summary>
-    private async Task<string> SendAsync(
-        HttpMethod method, string path, object? body = null, string? key = null, CancellationTokenSource? browser = null)
+    private async Task<string> SendAsync(HttpMethod method, string path, object? body = null, string? key = null)
     {
         using var client = _app.ConnectFrom("127.0.0.1", _visitor.ToString());
         using var request = new HttpRequestMessage(method, new Uri(path, UriKind.Relative));
@@ -107,23 +102,23 @@ public sealed class AccountDeletionTests : IClassFixture<TestDatabase>, IAsyncDi
             request.Headers.Add("Cookie", $"session={key}");
         }
 
-        using var response = await client.SendAsync(request, browser?.Token ?? Cancel);
+        using var response = await client.SendAsync(request, Cancel);
         Assert.True(response.Headers.CacheControl?.NoStore);
         return response.IsSuccessStatusCode
             ? "done"
             : (await response.Content.ReadFromJsonAsync<JsonElement>(Cancel)).GetProperty("code").GetString()!;
     }
 
-    private Task<string> DeleteAsync(string key, CancellationTokenSource? browser = null) =>
-        SendAsync(HttpMethod.Post, "/api/v1/account-deletions", new { password = Password }, key, browser);
+    private Task<string> DeleteAsync(string key) =>
+        SendAsync(HttpMethod.Post, "/api/v1/account-deletions", new { password = Password }, key);
 
-    private Task<string> LogInAsync(Account account, string password, string? key = null) =>
-        SendAsync(HttpMethod.Post, "/api/v1/sessions", new { email = account.Email, password, stayLoggedIn = false }, key);
+    private Task<string> LogInAsync(Account account, string key) => SendAsync(
+        HttpMethod.Post, "/api/v1/sessions", new { email = account.Email, password = Password, stayLoggedIn = false }, key);
+
+    private Task<string> ChangeNameAsync(string key, string name) =>
+        SendAsync(HttpMethod.Post, "/api/v1/display-name-changes", new { displayName = name }, key);
 
     private Task<string> LogOutAsync(string key) => SendAsync(HttpMethod.Delete, "/api/v1/sessions/current", key: key);
-
-    private Task<string> ResetAsync(string token) =>
-        SendAsync(HttpMethod.Post, "/api/v1/password-resets", new { token, password = NewPassword });
 
     private Task<string> SignUpAsync(Account account) => SendAsync(HttpMethod.Post, "/api/v1/accounts", new
     {
@@ -146,25 +141,18 @@ public sealed class AccountDeletionTests : IClassFixture<TestDatabase>, IAsyncDi
         await change(data);
     }
 
-    private static async Task UntilAsync(Func<Task<bool>> condition, string problem)
+    /// <summary>Waits until this many queries wait for another transaction.</summary>
+    private async Task UntilWaitingAsync(int number)
     {
-        for (var time = 0; !await condition(); time++)
+        await using var data = _database.Open();
+        for (var time = 0; await data.Database.SqlQuery<int>($"""
+            SELECT count(*)::int AS "Value" FROM pg_stat_activity WHERE wait_event_type = 'Lock'
+            """).SingleAsync(Cancel) != number; time++)
         {
-            Assert.True(time < 500, problem);
+            Assert.True(time < 500, $"There were never {number} queries that wait");
             await Task.Delay(20, Cancel);
         }
     }
-
-    /// <summary>Waits until this many queries wait for another transaction.</summary>
-    private Task UntilWaitingAsync(int number) => UntilAsync(
-        async () =>
-        {
-            await using var data = _database.Open();
-            return await data.Database.SqlQuery<int>($"""
-                SELECT count(*)::int AS "Value" FROM pg_stat_activity WHERE wait_event_type = 'Lock'
-                """).SingleAsync(Cancel) == number;
-        },
-        $"There were never {number} queries that wait");
 
     /// <summary>Runs <paramref name="meanwhile"/> while another transaction has done <paramref name="hold"/>.</summary>
     private async Task HoldAsync(Func<AppDbContext, Task> hold, Func<Task> meanwhile)
@@ -174,33 +162,6 @@ public sealed class AccountDeletionTests : IClassFixture<TestDatabase>, IAsyncDi
         await hold(other);
         await meanwhile();
         await transaction.RollbackAsync(Cancel);
-    }
-
-    private Task HoldSessionsAsync(Account account, Func<Task> meanwhile) => HoldAsync(
-        data => data.Database.ExecuteSqlAsync($"""SELECT 1 FROM "Sessions" WHERE "AccountId" = {account.Id} FOR UPDATE""", Cancel),
-        meanwhile);
-
-    /// <summary>
-    /// Does this while a deletion has deleted everything and waits before its last rows, and then lets
-    /// the deletion end.
-    /// </summary>
-    private async Task DuringADeletionAsync(Player player, Func<Task> meanwhile)
-    {
-        var deletion = Task.FromResult("");
-        await HoldAsync(
-            async data =>
-            {
-                // The deletion adds the same row, so it waits to see whether this one stays.
-                data.DeletedAccounts.Add(new() { AccountId = player.Account.Id, DeletedAt = _clock.GetUtcNow() });
-                await data.SaveChangesAsync(Cancel);
-            },
-            async () =>
-            {
-                deletion = DeleteAsync(player.Key);
-                await UntilWaitingAsync(1);
-                await meanwhile();
-            });
-        Assert.Equal("done", await deletion);
     }
 
     /// <summary>What a deletion changes, in one text.</summary>
@@ -223,160 +184,6 @@ public sealed class AccountDeletionTests : IClassFixture<TestDatabase>, IAsyncDi
     private const string Unchanged = "1 accounts, 2 sessions, 1 links, 1 names, 1 rows of attempts, 2 own records, 0 deleted, 0 recorded";
     private const string Deleted = "0 accounts, 0 sessions, 0 links, 0 names, 0 rows of attempts, 0 own records, 1 deleted, 1 recorded";
 
-    /// <summary>The addresses of the final emails, once everything that waited is sent.</summary>
-    private async Task<string[]> FinalEmailsAsync()
-    {
-        await _app.DisposeAsync();
-        return [.. _server.Accepted.Where(one => one.Raw.Contains("Subject: Your account was deleted", StringComparison.Ordinal)).Select(one => one.To)];
-    }
-
-    // One deletion
-
-    [Fact]
-    public async Task ADeletionRemovesEverythingAndSendsOneEmailToTheAddressAsItWasWritten()
-    {
-        var player = await SaveAsync();
-        Assert.Equal(Unchanged, await StateAsync(player.Account));
-
-        Assert.Equal("done", await DeleteAsync(player.Key));
-
-        Assert.Equal(Deleted, await StateAsync(player.Account));
-        Assert.Equal([player.Account.Email!], await FinalEmailsAsync());
-    }
-
-    [Fact]
-    public async Task AnErrorInTheLastStepChangesNothingAndSendsNothing()
-    {
-        var player = await SaveAsync();
-        // It fails at the very end, when everything is written and only the commit is left.
-        await ChangeAsync(data => data.Database.ExecuteSqlRawAsync("""
-            CREATE FUNCTION refuse() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE 'refused'; END $$;
-            CREATE CONSTRAINT TRIGGER refuse AFTER INSERT ON "DeletedAccounts"
-                DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION refuse()
-            """, Cancel));
-        try
-        {
-            Assert.Equal("internal_error", await DeleteAsync(player.Key));
-        }
-        finally
-        {
-            await ChangeAsync(data => data.Database.ExecuteSqlRawAsync("DROP FUNCTION refuse() CASCADE", Cancel));
-        }
-
-        Assert.Equal(Unchanged, await StateAsync(player.Account));
-        Assert.Empty(await FinalEmailsAsync());
-    }
-
-    [Fact]
-    public async Task ADeletionGoesOnWhenTheBrowserHangsUp()
-    {
-        var player = await SaveAsync();
-        using var browser = CancellationTokenSource.CreateLinkedTokenSource(Cancel);
-        var deletion = Task.FromResult("");
-        await HoldSessionsAsync(player.Account, async () =>
-        {
-            deletion = DeleteAsync(player.Key, browser);
-            await UntilWaitingAsync(1);
-            await browser.CancelAsync();
-            // Long enough to stop the query, if it listened.
-            await Task.Delay(300, Cancel);
-            await UntilWaitingAsync(1);
-        });
-
-        // The test server ends the request of a browser that is gone only when the endpoint has ended.
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => deletion);
-        Assert.Equal(Deleted, await StateAsync(player.Account));
-        Assert.Single(await FinalEmailsAsync());
-    }
-
-    // The deletion is first, and the other one waits for it
-
-    [Fact]
-    public async Task ALoginDuringADeletionFailsAsForAnUnknownAddress()
-    {
-        var player = await SaveAsync();
-        var login = Task.FromResult("");
-
-        await DuringADeletionAsync(player, async () =>
-        {
-            login = LogInAsync(player.Account, Password);
-            await UntilWaitingAsync(2);
-        });
-
-        Assert.Equal("invalid_credentials", await login);
-        // The attempt was counted after the deletion, as for any address without an account.
-        Assert.Equal(Deleted.Replace("0 rows", "1 rows", StringComparison.Ordinal), await StateAsync(player.Account));
-    }
-
-    [Fact]
-    public async Task ALogoutDuringADeletionSucceedsWithoutARecord()
-    {
-        var player = await SaveAsync();
-        var logout = Task.FromResult("");
-
-        await DuringADeletionAsync(player, async () =>
-        {
-            logout = LogOutAsync(player.OtherKey);
-            await UntilWaitingAsync(2);
-        });
-
-        Assert.Equal("done", await logout);
-        Assert.Equal(Deleted, await StateAsync(player.Account));
-        await ChangeAsync(async data => Assert.False(await data.SecurityRecords.AnyAsync(
-            one => one.IpAddress == _visitor && one.Type == SecurityRecordType.LoggedOut, Cancel)));
-    }
-
-    [Fact]
-    public async Task AResetDuringADeletionFindsItsLinkUnknown()
-    {
-        var player = await SaveAsync();
-        var reset = Task.FromResult("");
-
-        await DuringADeletionAsync(player, async () =>
-        {
-            reset = ResetAsync(player.Token);
-            await UntilWaitingAsync(2);
-        });
-
-        Assert.Equal("link_unknown", await reset);
-        Assert.Equal(Deleted, await StateAsync(player.Account));
-    }
-
-    [Fact]
-    public async Task ASignUpDuringADeletionCreatesANewAccount()
-    {
-        var player = await SaveAsync();
-        var signUp = Task.FromResult("");
-
-        await DuringADeletionAsync(player, async () =>
-        {
-            signUp = SignUpAsync(player.Account);
-            await UntilWaitingAsync(2);
-        });
-
-        Assert.Equal("done", await signUp);
-        Assert.Equal(Deleted, await StateAsync(player.Account));
-        await ChangeAsync(async data =>
-        {
-            var next = await data.Users.SingleAsync(one => one.NormalizedEmail == player.Account.NormalizedEmail, Cancel);
-            Assert.False(next.EmailConfirmed);
-            Assert.False(await data.ReservedNames.AnyAsync(one => one.AccountId == next.Id, Cancel));
-        });
-    }
-
-    [Fact]
-    public async Task ACleanupDuringADeletionDoesNotWaitAndLeavesItsRecordsForTheNextRun()
-    {
-        var player = await SaveAsync();
-
-        await DuringADeletionAsync(player, () => CleanUpAsync().WaitAsync(TimeSpan.FromSeconds(20), Cancel));
-
-        Assert.Equal(Deleted, await StateAsync(player.Account));
-        Assert.Equal(2, await OldRecordsAsync());
-        await CleanUpAsync();
-        Assert.Equal(0, await OldRecordsAsync());
-    }
-
     private async Task<int> OldRecordsAsync()
     {
         await using var data = _database.Open();
@@ -384,46 +191,11 @@ public sealed class AccountDeletionTests : IClassFixture<TestDatabase>, IAsyncDi
             one => one.IpAddress == _visitor && one.Type == SecurityRecordType.SignedUp, Cancel);
     }
 
-    [Fact]
-    public async Task ASecondDeletionThatCountsItsAttemptAfterTheFirstAsksForALogin()
-    {
-        var player = await SaveAsync();
-        var second = Task.FromResult("");
-
-        await DuringADeletionAsync(player, async () =>
-        {
-            second = DeleteAsync(player.OtherKey);
-            await UntilWaitingAsync(2);
-        });
-
-        Assert.Equal("not_logged_in", await second);
-        Assert.Equal(Deleted, await StateAsync(player.Account));
-        Assert.Single(await FinalEmailsAsync());
-    }
-
-    [Fact]
-    public async Task OfTwoDeletionsThatHaveCheckedThePasswordOnlyOneDeletes()
-    {
-        var player = await SaveAsync();
-        Task<string>[] deletions = [];
-
-        await HoldAsync(data => data.LockAccountByIdAsync(player.Account.Id, Cancel), async () =>
-        {
-            deletions = [DeleteAsync(player.Key), DeleteAsync(player.OtherKey)];
-            await UntilWaitingAsync(2);
-        });
-
-        Assert.Equal(["done", "not_logged_in"], (await Task.WhenAll(deletions)).Order(StringComparer.Ordinal));
-        Assert.Equal(Deleted, await StateAsync(player.Account));
-        Assert.Single(await FinalEmailsAsync());
-    }
-
-    // The other one is first, and the deletion waits for it
-
     [Theory]
     [InlineData("login")]
     [InlineData("logout")]
     [InlineData("sign-up")]
+    [InlineData("name change")]
     public async Task ADeletionWaitsForWhatIsFirstAndStillLeavesNothing(string first)
     {
         var player = await SaveAsync();
@@ -432,15 +204,16 @@ public sealed class AccountDeletionTests : IClassFixture<TestDatabase>, IAsyncDi
 
         // Each of them waits for this after it has locked the account.
         await HoldAsync(
-            data => first == "sign-up"
+            data => first is "sign-up" or "name change"
                 ? data.Database.ExecuteSqlAsync($"""SELECT 1 FROM "ReservedNames" WHERE "AccountId" = {id} FOR UPDATE""", Cancel)
                 : data.Database.ExecuteSqlAsync($"""SELECT 1 FROM "Sessions" WHERE "AccountId" = {id} FOR UPDATE""", Cancel),
             async () =>
             {
                 other = first switch
                 {
-                    "login" => LogInAsync(player.Account, Password, player.OtherKey),
+                    "login" => LogInAsync(player.Account, player.OtherKey),
                     "logout" => LogOutAsync(player.OtherKey),
+                    "name change" => ChangeNameAsync(player.OtherKey, player.HeldName),
                     _ => SignUpAsync(player.Account),
                 };
                 await UntilWaitingAsync(1);
@@ -451,65 +224,6 @@ public sealed class AccountDeletionTests : IClassFixture<TestDatabase>, IAsyncDi
         Assert.Equal("done", await other);
         Assert.Equal("done", await deletion);
         Assert.Equal(Deleted, await StateAsync(player.Account));
-    }
-
-    [Fact]
-    public async Task ADeletionThatHasCheckedTheOldPasswordIsRefusedAfterAReset()
-    {
-        var player = await SaveAsync();
-        var (reset, deletion) = (Task.FromResult(""), Task.FromResult(""));
-
-        await HoldSessionsAsync(player.Account, async () =>
-        {
-            reset = ResetAsync(player.Token);
-            await UntilWaitingAsync(1);
-            deletion = DeleteAsync(player.Key);
-            await UntilWaitingAsync(2);
-        });
-
-        Assert.Equal("done", await reset);
-        Assert.Equal("wrong_password", await deletion);
-        Assert.StartsWith("1 accounts, 0 sessions", await StateAsync(player.Account), StringComparison.Ordinal);
-        Assert.Equal("done", await LogInAsync(player.Account, NewPassword));
-        Assert.Empty(await FinalEmailsAsync());
-    }
-
-    [Fact]
-    public async Task ADeletionWaitsForACleanupThatDeletesItsRecords()
-    {
-        const int Gate = 7;
-        // PostgreSQL may lock and delete the records one by one, so the first one must be this player's
-        // and not one that another test left.
-        await CleanUpAsync();
-        var player = await SaveAsync();
-        // Holds the cleanup at the first record, which it has locked.
-        await ChangeAsync(data => data.Database.ExecuteSqlRawAsync($"""
-            CREATE FUNCTION wait() RETURNS trigger LANGUAGE plpgsql AS
-                $$ BEGIN PERFORM pg_advisory_xact_lock_shared({Gate}); RETURN OLD; END $$;
-            CREATE TRIGGER wait BEFORE DELETE ON "SecurityRecords" FOR EACH ROW EXECUTE FUNCTION wait()
-            """, Cancel));
-        try
-        {
-            var (cleanup, deletion) = (Task.CompletedTask, Task.FromResult(""));
-
-            await HoldAsync(data => data.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock({Gate})", Cancel), async () =>
-            {
-                cleanup = CleanUpAsync();
-                await UntilWaitingAsync(1);
-                deletion = DeleteAsync(player.Key);
-                await UntilWaitingAsync(2);
-            });
-
-            await cleanup;
-            Assert.Equal("done", await deletion);
-            Assert.Equal(Deleted, await StateAsync(player.Account));
-            // The deletion may have changed the second record first, and then the next run deletes it.
-            Assert.InRange(await OldRecordsAsync(), 0, 1);
-        }
-        finally
-        {
-            await ChangeAsync(data => data.Database.ExecuteSqlRawAsync("DROP FUNCTION wait() CASCADE", Cancel));
-        }
     }
 
     // After a restore

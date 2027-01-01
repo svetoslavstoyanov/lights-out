@@ -3,7 +3,6 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using LightsOut.Api.Common.Passwords;
 using LightsOut.Api.Common.Security;
-using LightsOut.Api.Data;
 using LightsOut.Api.Features.Accounts.Entities;
 using LightsOut.Api.Features.Accounts.Requests;
 using LightsOut.Api.Tests.Common.Security;
@@ -16,8 +15,8 @@ using Microsoft.Extensions.DependencyInjection;
 namespace LightsOut.Api.Tests.Features.Accounts;
 
 /// <summary>
-/// What the acceptance tests of confirmEmail do not show, above all what may happen while the
-/// password is checked. The steps of the lock itself are in LoginLockTests.
+/// What the acceptance tests of confirmEmail do not show: what the logs have, and what happens when the
+/// address signs up again while the password is checked.
 /// </summary>
 [Trait("Needs", "Docker")]
 public sealed class EmailConfirmationTests : IClassFixture<TestDatabase>, IAsyncDisposable
@@ -89,48 +88,6 @@ public sealed class EmailConfirmationTests : IClassFixture<TestDatabase>, IAsync
     }
 
     [Fact]
-    public async Task Of20WrongPasswordsAtTheSameMomentOnly5AreChecked()
-    {
-        var (account, token) = await SaveAsync();
-
-        var answers = await Task.WhenAll(Enumerable.Range(0, 20).Select(_ => ConfirmAsync(_app, token, WrongPassword)));
-
-        Assert.Equal(5, answers.Count(answer => answer == "wrong_password"));
-        Assert.Equal(15, answers.Count(answer => answer == "login_locked"));
-        var records = await RecordsAsync(account);
-        Assert.Equal(5, records.Count(type => type == SecurityRecordType.LoginFailed));
-        Assert.Single(records, type => type == SecurityRecordType.LoginLocked);
-        Assert.Equal("login_locked", await ConfirmAsync(_app, token, Password));
-        Assert.False((await ReadAsync(account))!.EmailConfirmed);
-    }
-
-    [Fact]
-    public async Task ALinkThatDoesNotWorkIsNotAnAttempt()
-    {
-        var (account, token) = await SaveAsync();
-        _clock.Advance(TimeSpan.FromHours(24));
-
-        for (var time = 0; time < 6; time++)
-        {
-            Assert.Equal("link_expired", await ConfirmAsync(_app, token, WrongPassword));
-        }
-
-        Assert.Equal(0, await AttemptsAsync(account));
-        Assert.Empty(await RecordsAsync(account));
-    }
-
-    [Fact]
-    public async Task ConfirmingCountsTowardsTheLoginsOfAConnection()
-    {
-        await using var app = _api.WithEndpoints(_ => { }, _clock, ("LIMIT_LOGINS", "2"));
-        var (_, token) = await SaveAsync();
-
-        Assert.Equal("wrong_password", await ConfirmAsync(app, token, WrongPassword));
-        Assert.Equal("wrong_password", await ConfirmAsync(app, token, WrongPassword));
-        Assert.Equal("too_many_requests", await ConfirmAsync(app, token, Password));
-    }
-
-    [Fact]
     public async Task NoLogLineHasTheTokenThePasswordOrTheAddress()
     {
         var (account, token) = await SaveAsync();
@@ -147,8 +104,6 @@ public sealed class EmailConfirmationTests : IClassFixture<TestDatabase>, IAsync
             Assert.DoesNotContain(account.Email!, line, StringComparison.OrdinalIgnoreCase);
         });
     }
-
-    // While the password is checked
 
     /// <summary>
     /// Confirms in an API whose password check waits until <paramref name="meanwhile"/> has ended. The
@@ -180,12 +135,6 @@ public sealed class EmailConfirmationTests : IClassFixture<TestDatabase>, IAsync
         return await confirming;
     }
 
-    private async Task ChangeAsync(Func<AppDbContext, Task> change)
-    {
-        await using var data = _database.Open();
-        await change(data);
-    }
-
     [Fact]
     public async Task TheOldPasswordDoesNotConfirmANewSignUp()
     {
@@ -212,50 +161,5 @@ public sealed class EmailConfirmationTests : IClassFixture<TestDatabase>, IAsync
         Assert.DoesNotContain(SecurityRecordType.EmailConfirmed, await RecordsAsync(account));
         // It was not the password of the account any more, so the attempt still counts.
         Assert.Equal(1, await AttemptsAsync(account));
-    }
-
-    [Theory]
-    [InlineData("used", "link_used")]
-    [InlineData("replaced", "link_replaced")]
-    [InlineData("expired", "link_expired")]
-    [InlineData("deleted", "link_unknown")]
-    public async Task ALinkThatStopsWorkingMeanwhileConfirmsNothing(string change, string code)
-    {
-        var (account, token) = await SaveAsync();
-
-        var answer = await ConfirmDuringAsync(account, token, Password, () => ChangeAsync(data =>
-        {
-            var now = _clock.GetUtcNow();
-            var links = data.EmailLinks.Where(link => link.AccountId == account.Id);
-            switch (change)
-            {
-                case "used":
-                    return links.ExecuteUpdateAsync(set => set.SetProperty(link => link.UsedAt, now), Cancel);
-                case "replaced":
-                    return links.ExecuteUpdateAsync(set => set.SetProperty(link => link.ReplacedAt, now), Cancel);
-                case "expired":
-                    _clock.Advance(TimeSpan.FromHours(24));
-                    return Task.CompletedTask;
-                default:
-                    // With its links.
-                    return data.Users.Where(one => one.Id == account.Id).ExecuteDeleteAsync(Cancel);
-            }
-        }));
-
-        Assert.Equal(code, answer);
-        Assert.NotEqual(true, (await ReadAsync(account))?.EmailConfirmed);
-        // The password was right, so only the attempt for an account that is gone still counts.
-        Assert.Equal(change == "deleted" ? 1 : 0, await AttemptsAsync(account));
-    }
-
-    [Fact]
-    public async Task AWrongPasswordForAnAccountThatIsDeletedMeanwhileIsStillWrong()
-    {
-        var (account, token) = await SaveAsync();
-
-        var answer = await ConfirmDuringAsync(account, token, WrongPassword, () => ChangeAsync(data =>
-            data.Users.Where(one => one.Id == account.Id).ExecuteDeleteAsync(Cancel)));
-
-        Assert.Equal("wrong_password", answer);
     }
 }

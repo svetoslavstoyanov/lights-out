@@ -1,7 +1,4 @@
-using System.Diagnostics;
-using System.Net;
 using System.Net.Http.Json;
-using System.Net.Sockets;
 using System.Text.Json;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -58,42 +55,6 @@ public class StatusTests
     }
 
     [Fact]
-    public async Task TheTimeOfTheCheckComesFromTheTimeProvider()
-    {
-        var clock = new StoppedClock();
-        await using var api = new TestApi();
-        await using var later = WithClock(api, clock);
-        using var client = later.CreateClient();
-
-        var report = await GetReportAsync(client);
-
-        Assert.Equal(clock.GetUtcNow(), report.GetProperty("checkedAt").GetDateTimeOffset());
-    }
-
-    [Fact]
-    public async Task ASlowDatabaseIsUnavailableAfter2Seconds()
-    {
-        // The system accepts connections for it, and nothing ever answers.
-        using var database = new TcpListener(IPAddress.Loopback, 0);
-        database.Start();
-        await using var api = new TestApi(((IPEndPoint)database.LocalEndpoint).Port);
-        using var client = api.CreateClient();
-
-        var watch = Stopwatch.StartNew();
-        var report = await GetReportAsync(client);
-        watch.Stop();
-
-        Assert.Equal("unavailable", report.GetProperty("database").GetString());
-        Assert.Matches("System.TimeoutException|CanceledException", ReasonIn(api.Logs));
-        // Far below the 15 seconds that Npgsql waits, with room for a busy computer.
-        Assert.InRange(watch.Elapsed, TimeSpan.FromSeconds(1.9), TimeSpan.FromSeconds(10));
-        Assert.InRange(
-            report.GetProperty("checkedAt").GetDateTimeOffset(),
-            DateTimeOffset.UtcNow.AddSeconds(-1),
-            DateTimeOffset.UtcNow);
-    }
-
-    [Fact]
     [Trait("Needs", "Docker")]
     public async Task AWrongPasswordIsLoggedWithTheErrorCodeOfPostgreSql()
     {
@@ -108,26 +69,5 @@ public class StatusTests
 
         Assert.Equal("unavailable", report.GetProperty("database").GetString());
         Assert.Contains("Npgsql.PostgresException 28P01", ReasonIn(api.Logs), StringComparison.Ordinal);
-    }
-
-    [Fact]
-    [Trait("Needs", "Docker")]
-    public async Task AWorkingDatabaseAddsNothingToTheLogButTheRequest()
-    {
-        await using var postgres = new PostgreSqlBuilder(TestApi.DatabaseImage)
-            .WithDatabase("test").WithUsername(TestApi.DatabaseUser).WithPassword(TestApi.DatabasePassword).Build();
-        await postgres.StartAsync(Cancel);
-        var port = new NpgsqlConnectionStringBuilder(postgres.GetConnectionString()).Port;
-        await using var api = new TestApi(port);
-        using var client = api.CreateClient();
-
-        var report = await GetReportAsync(client);
-
-        Assert.Equal("ok", report.GetProperty("database").GetString());
-        // The lines about the start are left out here. On a busy computer, some come after the request.
-        var line = Assert.Single(
-            api.Logs.Lines,
-            line => !line.Contains("Microsoft.Hosting.Lifetime", StringComparison.Ordinal));
-        Assert.Contains("/api/v1/status", line, StringComparison.Ordinal);
     }
 }

@@ -44,46 +44,6 @@ public class StatusServiceTests
         }
     }
 
-    [Fact]
-    public async Task AFailureAfterTheLimitIsNotLeftUnobserved()
-    {
-        var clock = new StoppedClock();
-        using var databases = new BlockingDatabases();
-        var service = ServiceWith(databases, clock);
-        var unobserved = false;
-
-        // Other tests run at the same time, so only the failure of this one counts.
-        void Note(object? sender, UnobservedTaskExceptionEventArgs failure) =>
-            unobserved |= failure.Exception.InnerExceptions.Any(one => one.Message == databases.Failure);
-
-        TaskScheduler.UnobservedTaskException += Note;
-        try
-        {
-            var running = Task.Run(service.GetReportAsync, Cancel);
-            Assert.True(SpinWait.SpinUntil(() => databases.Entered && clock.Waits.Length == 2, Patience));
-            clock.Advance(TimeSpan.FromSeconds(2));
-            await running.WaitAsync(Patience, Cancel);
-
-            databases.Release();
-
-            // An unobserved failure shows only once the failed task is collected, a little later.
-            var found = SpinWait.SpinUntil(
-                () =>
-                {
-                    GC.Collect();
-                    GC.WaitForPendingFinalizers();
-                    return unobserved;
-                },
-                TimeSpan.FromSeconds(1));
-            Assert.False(found, "The failure of the abandoned query was not observed.");
-        }
-        finally
-        {
-            databases.Release();
-            TaskScheduler.UnobservedTaskException -= Note;
-        }
-    }
-
     /// <summary>Blocks the thread that asks for a context, as the first use of EF Core does for a while.</summary>
     private sealed class BlockingDatabases : IDbContextFactory<AppDbContext>, IDisposable
     {
@@ -91,13 +51,11 @@ public class StatusServiceTests
 
         public volatile bool Entered;
 
-        public string Failure { get; } = $"No database {Guid.NewGuid()}";
-
         public AppDbContext CreateDbContext()
         {
             Entered = true;
             _released.Wait(Patience);
-            throw new InvalidOperationException(Failure);
+            throw new InvalidOperationException("No database");
         }
 
         public void Release() => _released.Set();

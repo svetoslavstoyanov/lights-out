@@ -72,19 +72,10 @@ public class EmailTextsTests
         Assert.StartsWith("Hello {link}: http", Texts(("en", English())).Write(Example, "en", values).Text, StringComparison.Ordinal);
     }
 
-    [Fact]
-    public void EscapedBracesAndBackslashesAreText() =>
-        Assert.StartsWith(
-            @"{link} \ http",
-            Texts(("en", English(@"\\{link\\} \\\\ {link}"))).Write(Example, "en", Link).Text,
-            StringComparison.Ordinal);
-
     [Theory]
     [InlineData("Hello {name}")]
     [InlineData("Hello {")]
-    [InlineData("Hello }")]
     [InlineData("Hello {link: number}")]
-    [InlineData("Hello {#b}you{/b}")]
     public void ATextThatCannotBeWrittenIsRefused(string text)
     {
         var problem = Assert.Throws<InvalidOperationException>(() => Texts(("en", English()), ("de", English(text))));

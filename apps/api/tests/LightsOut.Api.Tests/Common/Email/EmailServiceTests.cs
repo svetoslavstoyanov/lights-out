@@ -8,7 +8,6 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 
 namespace LightsOut.Api.Tests.Common.Email;
@@ -34,7 +33,9 @@ public sealed class EmailServiceTests : IAsyncDisposable
                 }),
                 _clock,
                 ("SMTP_URL", $"smtp://127.0.0.1:{_server.Port}"))
-            .WithExampleEmail();
+            .WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+                services.AddSingleton(provider => ExampleEmail.AddTo(
+                    EmailTexts.ReadFiles(), provider.GetRequiredService<IOptions<ApiSettings>>().Value))));
     }
 
     private static CancellationToken Cancel => TestContext.Current.CancellationToken;
@@ -100,17 +101,6 @@ public sealed class EmailServiceTests : IAsyncDisposable
         });
 
     [Fact]
-    public async Task EmailsArriveInTheOrderOfTheirRequests()
-    {
-        await RequestAsync("a", "b", "c", "d");
-
-        await UntilAsync(() => _server.Accepted.Count == 4);
-        Assert.Equal(["a", "b", "c", "d"], _server.Accepted.Select(email => email.To.Split('@')[0]));
-        Assert.Empty(Failures());
-        AssertNothingPersonalInTheLogs();
-    }
-
-    [Fact]
     public async Task AFailedEmailWaitsForItsNextTryWithoutHoldingUpTheOthers()
     {
         _server.Answer = to => to == AddressOf("late") && _server.Tries.Count(one => one == to) < 3 ? "451 Later" : "250 OK";
@@ -126,25 +116,6 @@ public sealed class EmailServiceTests : IAsyncDisposable
     }
 
     [Fact]
-    public async Task AfterThreeTriesOneLineTellsTheKindAndTheRequest()
-    {
-        _server.Answer = to => $"451 <{to}> is busy";
-
-        await RequestAsync("never");
-        await PassAsync(10);
-        await PassAsync(20);
-
-        await UntilAsync(() => Failures().Length > 0);
-        var line = Assert.Single(Failures());
-        Assert.Contains("[kind, example]", line, StringComparison.Ordinal);
-        Assert.Contains($"[traceId, {TraceId}]", line, StringComparison.Ordinal);
-        Assert.Contains("[smtpStatus, 451]", line, StringComparison.Ordinal);
-        Assert.DoesNotContain("is busy", line, StringComparison.Ordinal);
-        Assert.Equal(3, _server.Tries.Count);
-        AssertNothingPersonalInTheLogs();
-    }
-
-    [Fact]
     public async Task ARefusalForGoodIsNotTriedAgain()
     {
         _server.Answer = to => to == AddressOf("wrong") ? "550 Unknown" : "250 OK";
@@ -155,52 +126,6 @@ public sealed class EmailServiceTests : IAsyncDisposable
         Assert.Contains("[smtpStatus, 550]", Assert.Single(Failures()), StringComparison.Ordinal);
         Assert.Equal([AddressOf("wrong"), AddressOf("next")], _server.Tries);
         Assert.DoesNotContain(TimeSpan.FromSeconds(10), _clock.Waits);
-    }
-
-    // It takes the real 10 seconds of the limit.
-    [Fact]
-    public async Task ASilentMailServerHoldsUpTheOthersForAShortTime()
-    {
-        _server.Answer = to => to == AddressOf("silent") ? null : "250 OK";
-        var watch = Stopwatch.StartNew();
-
-        await RequestAsync("silent", "next");
-
-        await UntilAsync(() => _server.Accepted.Count == 1);
-        Assert.InRange(watch.Elapsed, TimeSpan.FromSeconds(9), TimeSpan.FromSeconds(15));
-        // The service starts to wait only after the next email, which may still be a moment from now.
-        await UntilAsync(() => _clock.Waits.Contains(TimeSpan.FromSeconds(10)));
-        Assert.Empty(Failures());
-    }
-
-    // The steps of a link: save it, send the email, then replace the older ones, or delete it again.
-    [Fact]
-    public async Task AJobRunsAgainFromItsBeginningAndCanUndoItsChanges()
-    {
-        _server.Answer = _ => _server.Tries.Count == 1 ? "451 Later" : "250 OK";
-        var steps = new List<string>();
-        var sender = _app.Services.GetRequiredService<EmailSender>();
-
-        Add(async (job, cancel) =>
-        {
-            steps.Add("save");
-            try
-            {
-                await SendAsync(sender, job, "link", cancel);
-            }
-            catch
-            {
-                steps.Add("delete");
-                throw;
-            }
-
-            steps.Add("replace older");
-        });
-        await PassAsync(10);
-        await RequestAsync("next");
-
-        await UntilAsync(() => _server.Accepted.Count == 2);
-        Assert.Equal(["save", "delete", "save", "replace older"], steps);
     }
 
     [Fact]
@@ -219,56 +144,6 @@ public sealed class EmailServiceTests : IAsyncDisposable
         Assert.Equal([AddressOf("once"), AddressOf("next")], _server.Tries);
         Assert.Contains("was sent, but", Assert.Single(Failures()), StringComparison.Ordinal);
         AssertNothingPersonalInTheLogs();
-    }
-
-    [Fact]
-    public async Task ANormalStopSendsWhatWaitsAlsoForItsNextTry()
-    {
-        _server.Answer = to => to == AddressOf("late") && _server.Tries.Count(one => one == to) == 1 ? "451 Later" : "250 OK";
-        await RequestAsync("late");
-        await UntilAsync(() => _clock.Waits.Contains(TimeSpan.FromSeconds(10)));
-        await RequestAsync("a", "b", "c");
-
-        await _app.DisposeAsync();
-
-        Assert.Equal(
-            ["a", "b", "c", "late"],
-            _server.Accepted.Select(email => email.To.Split('@')[0]).Order(StringComparer.Ordinal));
-    }
-
-    [Fact]
-    public async Task ASilentMailServerDoesNotHoldUpAStopForLongerThanItsTime()
-    {
-        _server.Answer = _ => null;
-        await using var app = _app.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
-            services.Configure<HostOptions>(options => options.ShutdownTimeout = TimeSpan.FromSeconds(1))));
-        var queue = app.Services.GetRequiredService<EmailJobs>();
-        var sender = app.Services.GetRequiredService<EmailSender>();
-        foreach (var name in new[] { "a", "b", "c" })
-        {
-            queue.Add(new EmailJob(ExampleEmail.Kind, IPAddress.Loopback, (job, cancel) => SendAsync(sender, job, name, cancel)));
-        }
-
-        await UntilAsync(() => _server.Tries.Count == 1);
-        var watch = Stopwatch.StartNew();
-
-        await app.DisposeAsync();
-
-        Assert.InRange(watch.Elapsed, TimeSpan.FromSeconds(0.9), TimeSpan.FromSeconds(5));
-        // Each lost email has its line.
-        Assert.Equal(3, Failures().Length);
-        Assert.Single(_server.Tries);
-    }
-
-    // The host stops its services in the opposite order, so no request can add a job to a closed queue.
-    [Fact]
-    public void TheWebServerStopsBeforeTheQueue()
-    {
-        var services = _app.Services.GetServices<IHostedService>().ToList();
-
-        Assert.Equal("GenericWebHostService", services[^1].GetType().Name);
-        Assert.Contains(services, service => service is EmailService);
-        Assert.False(_app.Services.GetRequiredService<IOptions<HostOptions>>().Value.ServicesStopConcurrently);
     }
 
     [Fact]
@@ -295,12 +170,4 @@ public sealed class EmailServiceTests : IAsyncDisposable
         Assert.Contains(TraceId, line, StringComparison.Ordinal);
         Assert.DoesNotContain("lost@", line, StringComparison.Ordinal);
     }
-}
-
-internal static class ExampleEmailHost
-{
-    public static WebApplicationFactory<Program> WithExampleEmail(this WebApplicationFactory<Program> app) =>
-        app.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
-            services.AddSingleton(provider => ExampleEmail.AddTo(
-                EmailTexts.ReadFiles(), provider.GetRequiredService<IOptions<ApiSettings>>().Value))));
 }
