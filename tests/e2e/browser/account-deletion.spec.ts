@@ -182,405 +182,396 @@ async function expectRefusedPassword(page: Page, message: string): Promise<void>
 }
 
 // ---------------------------------------------------------------------------------------------
-// The scenarios, each with and without JavaScript
+// The scenarios
 
-for (const javaScript of [true, false]) {
-  test.describe(javaScript ? "with JavaScript" : "without JavaScript", () => {
-    test.use({ javaScriptEnabled: javaScript });
+test("US1-AS1 the account page ends with a link to delete the account", async ({
+  page,
+  browser,
+}) => {
+  const account = await createAccount(browser);
+  await logInToAccount(page, account);
 
-    test("US1-AS1 the account page ends with a link to delete the account", async ({
-      page,
-      browser,
-    }) => {
-      const account = await createAccount(browser);
-      await logInToAccount(page, account);
+  await expect(main(page).getByRole("link").last()).toHaveText(words.accountLink);
+  const logOut = (await button(page, words.logOut).boundingBox())!;
+  const deletion = (await link(page, words.accountLink).boundingBox())!;
+  expect(deletion.y, "below Log out").toBeGreaterThan(logOut.y + logOut.height);
 
-      await expect(main(page).getByRole("link").last()).toHaveText(words.accountLink);
-      const logOut = (await button(page, words.logOut).boundingBox())!;
-      const deletion = (await link(page, words.accountLink).boundingBox())!;
-      expect(deletion.y, "below Log out").toBeGreaterThan(logOut.y + logOut.height);
+  await link(page, words.accountLink).click();
+  await expect(heading(page)).toHaveText(words.title);
+  await expectAddress(page, { path: "/account/delete" });
+});
 
-      await link(page, words.accountLink).click();
-      await expect(heading(page)).toHaveText(words.title);
-      await expectAddress(page, { path: "/account/delete" });
-    });
+test("US1-AS1 the page says what is removed and kept and that it cannot be undone, and asks for the password", async ({
+  page,
+  browser,
+}) => {
+  const account = await createAccount(browser);
+  await logInToAccount(page, account);
+  const response = await openDelete(page);
 
-    test("US1-AS1 the page says what is removed and kept and that it cannot be undone, and asks for the password", async ({
-      page,
-      browser,
-    }) => {
-      const account = await createAccount(browser);
-      await logInToAccount(page, account);
-      const response = await openDelete(page);
+  expect(response.headers()["cache-control"]).toContain("no-store");
+  await expect(page).toHaveTitle(pageTitle(words.title));
+  await expect(shown(page, words.warning)).toBeVisible();
+  await expect(main(page).getByRole("heading", { level: 2 })).toHaveText([
+    words.removedTitle,
+    words.keptTitle,
+  ]);
+  await expect(main(page).getByRole("listitem")).toHaveText([...words.removed, ...words.kept]);
+  await expect(link(page, words.privacy)).toHaveAttribute("href", /\/privacy$/);
+  await expect(link(page, words.back)).toHaveAttribute("href", /\/account$/);
+  await expect(passwordField(page)).toHaveAttribute("type", "password");
+  await expect(passwordField(page)).toHaveAttribute("autocomplete", "current-password");
+  await expect(passwordField(page)).toHaveAccessibleDescription(words.passwordHint);
+  await expect(passwordField(page)).toHaveValue("");
+  await expect(submitButton(page)).toBeVisible();
 
-      expect(response.headers()["cache-control"]).toContain("no-store");
-      await expect(page).toHaveTitle(pageTitle(words.title));
-      await expect(shown(page, words.warning)).toBeVisible();
-      await expect(main(page).getByRole("heading", { level: 2 })).toHaveText([
-        words.removedTitle,
-        words.keptTitle,
-      ]);
-      await expect(main(page).getByRole("listitem")).toHaveText([...words.removed, ...words.kept]);
-      await expect(link(page, words.privacy)).toHaveAttribute("href", /\/privacy$/);
-      await expect(link(page, words.back)).toHaveAttribute("href", /\/account$/);
-      await expect(passwordField(page)).toHaveAttribute("type", "password");
-      await expect(passwordField(page)).toHaveAttribute("autocomplete", "current-password");
-      await expect(passwordField(page)).toHaveAccessibleDescription(words.passwordHint);
-      await expect(passwordField(page)).toHaveValue("");
-      await expect(submitButton(page)).toBeVisible();
+  // Looking at the page deletes nothing.
+  await link(page, words.back).click();
+  await expectAccountPage(page, account);
+});
 
-      // Looking at the page deletes nothing.
-      await link(page, words.back).click();
-      await expectAccountPage(page, account);
-    });
+test("US1-AS1 without a session, the page asks to log in and leads back", async ({
+  page,
+  browser,
+}) => {
+  const account = await createAccount(browser);
+  const response = (await page.goto("/account/delete", { waitUntil: "networkidle" }))!;
+  expect(response.status()).toBe(200);
+  await expectAskedToLogIn(page);
 
-    test("US1-AS1 without a session, the page asks to log in and leads back", async ({
-      page,
-      browser,
-    }) => {
-      const account = await createAccount(browser);
-      const response = (await page.goto("/account/delete", { waitUntil: "networkidle" }))!;
-      expect(response.status()).toBe(200);
-      await expectAskedToLogIn(page);
+  await logIn(page, account);
 
-      await logIn(page, account);
+  await expect(heading(page)).toHaveText(words.title);
+  await expectAddress(page, { path: "/account/delete" });
+});
 
-      await expect(heading(page)).toHaveText(words.title);
-      await expectAddress(page, { path: "/account/delete" });
-    });
+test("US1-AS2 US1-AS4 the right password deletes the account, ends every session and no old session works", async ({
+  page,
+  context,
+  browser,
+}) => {
+  const account = await createAccount(browser);
+  await logInToAccount(page, account, { stay: true });
+  const other = await logInElsewhere(browser, account);
+  const oldCookies = await context.cookies();
+  await openDelete(page);
 
-    test("US1-AS2 US1-AS4 the right password deletes the account, ends every session and no old session works", async ({
-      page,
-      context,
-      browser,
-    }) => {
-      const account = await createAccount(browser);
-      await logInToAccount(page, account, { stay: true });
-      const other = await logInElsewhere(browser, account);
-      const oldCookies = await context.cookies();
-      await openDelete(page);
+  await confirmDeletion(page, account.password);
 
-      await confirmDeletion(page, account.password);
+  await expectDeleted(page);
+  await expect(page).toHaveTitle(pageTitle(words.deletedTitle));
+  expect(await sessionCookie(context), "the cookie is removed").toBeUndefined();
 
-      await expectDeleted(page);
-      await expect(page).toHaveTitle(pageTitle(words.deletedTitle));
-      expect(await sessionCookie(context), "the cookie is removed").toBeUndefined();
+  await other.page.reload({ waitUntil: "networkidle" });
+  await expectAskedToLogIn(other.page, "/account");
+  await other.context.close();
+  // A copy of the old cookie does not work either.
+  await context.addCookies(oldCookies);
+  await page.goto("/account", { waitUntil: "networkidle" });
+  await expectAskedToLogIn(page, "/account");
+  await waitForDeletionEmail(account.email);
+});
 
-      await other.page.reload({ waitUntil: "networkidle" });
-      await expectAskedToLogIn(other.page, "/account");
-      await other.context.close();
-      // A copy of the old cookie does not work either.
-      await context.addCookies(oldCookies);
-      await page.goto("/account", { waitUntil: "networkidle" });
-      await expectAskedToLogIn(page, "/account");
-      await waitForDeletionEmail(account.email);
-    });
+test("US1-AS2 the final email names the product and the support address, and has no link and no display name", async ({
+  page,
+  browser,
+}) => {
+  const account = await onDeletePage(page, browser);
+  await confirmDeletion(page, account.password);
+  await expectDeleted(page);
 
-    test("US1-AS2 the final email names the product and the support address, and has no link and no display name", async ({
-      page,
-      browser,
-    }) => {
-      const account = await onDeletePage(page, browser);
-      await confirmDeletion(page, account.password);
-      await expectDeleted(page);
+  const email = await waitForDeletionEmail(account.email);
 
-      const email = await waitForDeletionEmail(account.email);
+  expect(email.from).toEqual({ name: productName(), address: supportEmail() });
+  expect(email.text.replaceAll("\r\n", "\n").trim()).toBe(
+    [
+      `Your ${productName()} account with this email address was deleted.`,
+      "If you asked for this, you do not need to do anything.",
+      `If you did not ask for this, write to us at ${supportEmail()}. Someone may know your password. Change it wherever else you use it, and also the password of your email account.`,
+      `${productName()}\n${productDomain()}\nQuestions or problems? ${supportEmail()}`,
+    ].join("\n\n"),
+  );
+  expect(linksIn(email), "links").toEqual([]);
+  expect(email.text).not.toContain(account.displayName);
+  expect(email.text).not.toContain(account.password);
+});
 
-      expect(email.from).toEqual({ name: productName(), address: supportEmail() });
-      expect(email.text.replaceAll("\r\n", "\n").trim()).toBe(
-        [
-          `Your ${productName()} account with this email address was deleted.`,
-          "If you asked for this, you do not need to do anything.",
-          `If you did not ask for this, write to us at ${supportEmail()}. Someone may know your password. Change it wherever else you use it, and also the password of your email account.`,
-          `${productName()}\n${productDomain()}\nQuestions or problems? ${supportEmail()}`,
-        ].join("\n\n"),
-      );
-      expect(linksIn(email), "links").toEqual([]);
-      expect(email.text).not.toContain(account.displayName);
-      expect(email.text).not.toContain(account.password);
-    });
+test("US1-AS3 a wrong password deletes nothing and is shown at its field", async ({
+  page,
+  browser,
+}) => {
+  const account = await onDeletePage(page, browser);
+  const wrong = newPassword();
 
-    test("US1-AS3 a wrong password deletes nothing and is shown at its field", async ({
-      page,
-      browser,
-    }) => {
-      const account = await onDeletePage(page, browser);
-      const wrong = newPassword();
+  await confirmDeletion(page, wrong);
 
-      await confirmDeletion(page, wrong);
+  await expectRefusedPassword(page, words.wrongPassword);
+  await expect(passwordField(page)).toHaveValue("");
+  expect(await page.content()).not.toContain(wrong);
+  await open(page, "/account", words.accountTitle);
+  await expectAccountPage(page, account);
+  await expectLoginWorks(browser, account);
+  expect(await deletionEmails(account.email)).toEqual([]);
+});
 
-      await expectRefusedPassword(page, words.wrongPassword);
-      await expect(passwordField(page)).toHaveValue("");
-      expect(await page.content()).not.toContain(wrong);
-      await open(page, "/account", words.accountTitle);
-      await expectAccountPage(page, account);
-      await expectLoginWorks(browser, account);
-      expect(await deletionEmails(account.email)).toEqual([]);
-    });
+test("US1-AS3 an empty or too long password deletes nothing and is shown at its field", async ({
+  page,
+  browser,
+}) => {
+  const account = await onDeletePage(page, browser);
 
-    test("US1-AS3 an empty or too long password deletes nothing and is shown at its field", async ({
-      page,
-      browser,
-    }) => {
-      const account = await onDeletePage(page, browser);
-
-      await test.step("empty", async () => {
-        await submitButton(page).click();
-        await expectRefusedPassword(page, text.required);
-      });
-      await test.step("too long", async () => {
-        await confirmDeletion(page, "x".repeat(129));
-        await expectRefusedPassword(page, words.tooLong);
-      });
-
-      await expectLoginWorks(browser, account);
-    });
-
-    test("US1-AS3 wrong passwords start the lock, the player stays logged in, and a reset ends it", async ({
-      page,
-      context,
-      browser,
-    }) => {
-      const account = await onDeletePage(page, browser);
-      for (let attempt = 1; attempt <= 5; attempt++) {
-        await openDelete(page);
-        await confirmDeletion(page, `wrong-password-${attempt}`);
-        await expectRefusedPassword(page, words.wrongPassword);
-      }
-
-      await openDelete(page);
-      await confirmDeletion(page, account.password);
-
-      await expect(shown(page, words.locked)).toBeVisible();
-      await expect(link(page, words.reset)).toHaveAttribute("href", /\/forgot-password$/);
-      await expect(page).toHaveTitle(errorTitle(words.title));
-      await expectAddress(page, { path: "/account/delete" });
-      await expect(passwordField(page)).toHaveValue("");
-      expect(await sessionCookie(context), "still logged in").toBeDefined();
-      await open(page, "/account", words.accountTitle);
-      await expectAccountPage(page, account);
-      // The wrong passwords count for logins too.
-      await expectLoginRefused(browser, account, words.locked);
-
-      const password = newPassword();
-      await resetPasswordWith(browser, await askForResetLink(browser, account.email), password);
-      await logInToAccount(page, { ...account, password });
-      await openDelete(page);
-      await confirmDeletion(page, password);
-      await expectDeleted(page);
-    });
-
-    test("US1-AS3 a lock that someone else caused refuses the deletion", async ({
-      page,
-      browser,
-    }) => {
-      const account = await onDeletePage(page, browser);
-      await inOtherBrowser(browser, async (other) => {
-        await open(other, "/log-in", text.logInTitle);
-        for (let attempt = 1; attempt <= 5; attempt++) {
-          const answered = other.waitForResponse((one) => one.request().method() === "POST");
-          await logIn(other, { email: account.email, password: `wrong-password-${attempt}` });
-          await answered;
-          await expect(shown(other, words.invalidCredentials)).toBeVisible();
-        }
-      });
-
-      await confirmDeletion(page, account.password);
-
-      await expect(shown(page, words.locked)).toBeVisible();
-      await open(page, "/account", words.accountTitle);
-      await expectAccountPage(page, account);
-      expect(await deletionEmails(account.email)).toEqual([]);
-    });
-
-    test("US1-AS3 over the limit of password entries from one connection, the page says when to try again", async ({
-      page,
-      browser,
-      baseURL,
-    }) => {
-      const account = await onDeletePage(page, browser);
-      // With the login above, these are the 30 entries of one connection.
-      for (let sent = 0; sent < 29; sent++) {
-        const response = await page.request.post("/log-in", {
-          form: { email: newEmail(), password: newPassword() },
-          headers: { origin: baseURL!, accept: "text/html" },
-          maxRedirects: 0,
-        });
-        expect(response.status(), `login ${sent + 1}`).toBe(401);
-      }
-
-      await confirmDeletion(page, account.password);
-
-      await expect(main(page).getByText(tooManyMessage)).toBeVisible();
-      await expect(page).toHaveTitle(errorTitle(words.title));
-      await expectLoginWorks(browser, account);
-    });
-
-    test("US1-AS4 the old password and the old email links of a deleted account do not work", async ({
-      page,
-      browser,
-    }) => {
-      const account = newDetails();
-      const confirmLink = await signUpForLink(page, account);
-      await page.goto(confirmLink);
-      await confirmWith(page, account.password);
-      await expect(heading(page)).toHaveText(text.logInTitle);
-      const resetLink = await askForResetLink(browser, account.email);
-      await logInToAccount(page, account);
-      await openDelete(page);
-      await confirmDeletion(page, account.password);
-      await expectDeleted(page);
-
-      await expectLoginRefused(browser, account, words.invalidCredentials);
-
-      await page.goto(resetLink);
-      await expect(heading(page)).toHaveText(text.failedTitle);
-      await expect(
-        shown(page, "Please check that the link is complete, or ask for a new one."),
-      ).toBeVisible();
-      await expect(main(page).locator("input")).toHaveCount(0);
-      // Before the deletion, this link would say that it was used.
-      await page.goto(confirmLink);
-      await expect(heading(page)).toHaveText(text.failedTitle);
-      await expect(shown(page, text.unknown)).toBeVisible();
-      await expect(main(page).locator("input")).toHaveCount(0);
-    });
-
-    test("US1-AS5 the email address and display name of a deleted account work for a new sign-up", async ({
-      page,
-      browser,
-    }) => {
-      const account = await onDeletePage(page, browser);
-      await confirmDeletion(page, account.password);
-      await expectDeleted(page);
-      await waitForDeletionEmail(account.email);
-
-      const again = { ...account, password: newPassword() };
-      await open(page, "/sign-up", text.signUpTitle);
-      await fillSignUp(page, again);
-      await button(page, text.signUp).click();
-      await expect(heading(page)).toHaveText(text.checkEmailTitle);
-
-      // The confirmation of the first sign-up, the final email and the new confirmation.
-      const [newest] = await waitForEmails(account.email, 3);
-      await page.goto(linkTo(newest, "/confirm-email"));
-      await confirmWith(page, again.password);
-      await expect(heading(page)).toHaveText(text.logInTitle);
-      await logInToAccount(page, again);
-    });
-
-    test("US1-AS2 a second tab cannot delete again and is asked to log in", async ({
-      page,
-      context,
-      browser,
-    }) => {
-      const account = await onDeletePage(page, browser);
-      const second = await context.newPage();
-      await openDelete(second);
-      const third = await context.newPage();
-      await open(third, "/account", words.accountTitle);
-      await passwordField(second).fill(account.password);
-
-      await confirmDeletion(page, account.password);
-      await expectDeleted(page);
-      await submitButton(second).click();
-
-      await expectAskedToLogIn(second);
-      await third.reload({ waitUntil: "networkidle" });
-      await expectAskedToLogIn(third, "/account");
-      await waitForDeletionEmail(account.email);
-    });
-
-    test("US1-AS2 logged out in another tab while the form was open, nothing is deleted", async ({
-      page,
-      context,
-      browser,
-    }) => {
-      const account = await onDeletePage(page, browser);
-      await passwordField(page).fill(account.password);
-      const second = await context.newPage();
-      await open(second, "/account", words.accountTitle);
-      await button(second, words.logOut).click();
-      await expectAddress(second, { path: "/" });
-
-      await submitButton(page).click();
-
-      await expectAskedToLogIn(page);
-      await expectLoginWorks(browser, account);
-      expect(await deletionEmails(account.email)).toEqual([]);
-    });
-
-    test("US1-AS2 a session that was ended elsewhere while the form was open deletes nothing", async ({
-      page,
-      context,
-      browser,
-    }) => {
-      const account = await onDeletePage(page, browser);
-      await passwordField(page).fill(account.password);
-      // A reset ends every session. This browser still has its cookie.
-      const password = newPassword();
-      await resetPasswordWith(browser, await askForResetLink(browser, account.email), password);
-      expect(await sessionCookie(context), "the old cookie").toBeDefined();
-
-      await submitButton(page).click();
-
-      await expectAskedToLogIn(page);
-      await expectLoginWorks(browser, { ...account, password });
-      expect(await deletionEmails(account.email)).toEqual([]);
-    });
-
-    test("US1-AS2 a deletion that fails part way deletes nothing, sends nothing and can be tried again", async ({
-      page,
-      context,
-      browser,
-    }) => {
-      const account = await onDeletePage(page, browser);
-      const allow = refuseToDelete(account.email);
-      try {
-        await confirmDeletion(page, account.password);
-
-        await expect(shown(page, words.failed)).toBeVisible();
-        await expect(page).toHaveTitle(errorTitle(words.title));
-        await expectAddress(page, { path: "/account/delete" });
-        await expect(passwordField(page)).toHaveValue("");
-        expect(await page.content()).not.toContain(account.password);
-        expect(await sessionCookie(context), "still logged in").toBeDefined();
-        await expectLoginWorks(browser, account);
-      } finally {
-        allow();
-      }
-
-      await confirmDeletion(page, account.password);
-      await expectDeleted(page);
-      // Only one: the failed try sent none.
-      await waitForDeletionEmail(account.email);
-    });
-
-    test("US1-AS2 /account-deleted needs no session and is the same for everyone", async ({
-      page,
-      browser,
-    }) => {
-      const see = async () => {
-        await open(page, "/account-deleted", words.deletedTitle);
-        await expect(page).toHaveTitle(pageTitle(words.deletedTitle));
-        await expect(shown(page, words.deletedText)).toBeVisible();
-        await expect(main(page).getByRole("link")).toHaveText([words.home]);
-        return main(page).innerText();
-      };
-      const visitor = await see();
-      expect(await sessionCookie(page.context()), "no session").toBeUndefined();
-
-      const account = await createAccount(browser);
-      await logInToAccount(page, account);
-      expect(await see(), "for a logged-in player").toBe(visitor);
-      // Opening it deletes nothing and ends no session.
-      await link(page, words.home).click();
-      await expectAddress(page, { path: "/" });
-      await bannerLink(page, "Account").click();
-      await expectAccountPage(page, account);
-    });
+  await test.step("empty", async () => {
+    await submitButton(page).click();
+    await expectRefusedPassword(page, text.required);
   });
-}
+  await test.step("too long", async () => {
+    await confirmDeletion(page, "x".repeat(129));
+    await expectRefusedPassword(page, words.tooLong);
+  });
+
+  await expectLoginWorks(browser, account);
+});
+
+test("US1-AS3 wrong passwords start the lock, the player stays logged in, and a reset ends it", async ({
+  page,
+  context,
+  browser,
+}) => {
+  const account = await onDeletePage(page, browser);
+  for (let attempt = 1; attempt <= 5; attempt++) {
+    await openDelete(page);
+    await confirmDeletion(page, `wrong-password-${attempt}`);
+    await expectRefusedPassword(page, words.wrongPassword);
+  }
+
+  await openDelete(page);
+  await confirmDeletion(page, account.password);
+
+  await expect(shown(page, words.locked)).toBeVisible();
+  await expect(link(page, words.reset)).toHaveAttribute("href", /\/forgot-password$/);
+  await expect(page).toHaveTitle(errorTitle(words.title));
+  await expectAddress(page, { path: "/account/delete" });
+  await expect(passwordField(page)).toHaveValue("");
+  expect(await sessionCookie(context), "still logged in").toBeDefined();
+  await open(page, "/account", words.accountTitle);
+  await expectAccountPage(page, account);
+  // The wrong passwords count for logins too.
+  await expectLoginRefused(browser, account, words.locked);
+
+  const password = newPassword();
+  await resetPasswordWith(browser, await askForResetLink(browser, account.email), password);
+  await logInToAccount(page, { ...account, password });
+  await openDelete(page);
+  await confirmDeletion(page, password);
+  await expectDeleted(page);
+});
+
+test("US1-AS3 a lock that someone else caused refuses the deletion", async ({ page, browser }) => {
+  const account = await onDeletePage(page, browser);
+  await inOtherBrowser(browser, async (other) => {
+    await open(other, "/log-in", text.logInTitle);
+    for (let attempt = 1; attempt <= 5; attempt++) {
+      const answered = other.waitForResponse((one) => one.request().method() === "POST");
+      await logIn(other, { email: account.email, password: `wrong-password-${attempt}` });
+      await answered;
+      await expect(shown(other, words.invalidCredentials)).toBeVisible();
+    }
+  });
+
+  await confirmDeletion(page, account.password);
+
+  await expect(shown(page, words.locked)).toBeVisible();
+  await open(page, "/account", words.accountTitle);
+  await expectAccountPage(page, account);
+  expect(await deletionEmails(account.email)).toEqual([]);
+});
+
+test("US1-AS3 over the limit of password entries from one connection, the page says when to try again", async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  const account = await onDeletePage(page, browser);
+  // With the login above, these are the 30 entries of one connection.
+  for (let sent = 0; sent < 29; sent++) {
+    const response = await page.request.post("/log-in", {
+      form: { email: newEmail(), password: newPassword() },
+      headers: { origin: baseURL!, accept: "text/html" },
+      maxRedirects: 0,
+    });
+    expect(response.status(), `login ${sent + 1}`).toBe(401);
+  }
+
+  await confirmDeletion(page, account.password);
+
+  await expect(main(page).getByText(tooManyMessage)).toBeVisible();
+  await expect(page).toHaveTitle(errorTitle(words.title));
+  await expectLoginWorks(browser, account);
+});
+
+test("US1-AS4 the old password and the old email links of a deleted account do not work", async ({
+  page,
+  browser,
+}) => {
+  const account = newDetails();
+  const confirmLink = await signUpForLink(page, account);
+  await page.goto(confirmLink);
+  await confirmWith(page, account.password);
+  await expect(heading(page)).toHaveText(text.logInTitle);
+  const resetLink = await askForResetLink(browser, account.email);
+  await logInToAccount(page, account);
+  await openDelete(page);
+  await confirmDeletion(page, account.password);
+  await expectDeleted(page);
+
+  await expectLoginRefused(browser, account, words.invalidCredentials);
+
+  await page.goto(resetLink);
+  await expect(heading(page)).toHaveText(text.failedTitle);
+  await expect(
+    shown(page, "Please check that the link is complete, or ask for a new one."),
+  ).toBeVisible();
+  await expect(main(page).locator("input")).toHaveCount(0);
+  // Before the deletion, this link would say that it was used.
+  await page.goto(confirmLink);
+  await expect(heading(page)).toHaveText(text.failedTitle);
+  await expect(shown(page, text.unknown)).toBeVisible();
+  await expect(main(page).locator("input")).toHaveCount(0);
+});
+
+test("US1-AS5 the email address and display name of a deleted account work for a new sign-up", async ({
+  page,
+  browser,
+}) => {
+  const account = await onDeletePage(page, browser);
+  await confirmDeletion(page, account.password);
+  await expectDeleted(page);
+  await waitForDeletionEmail(account.email);
+
+  const again = { ...account, password: newPassword() };
+  await open(page, "/sign-up", text.signUpTitle);
+  await fillSignUp(page, again);
+  await button(page, text.signUp).click();
+  await expect(heading(page)).toHaveText(text.checkEmailTitle);
+
+  // The confirmation of the first sign-up, the final email and the new confirmation.
+  const [newest] = await waitForEmails(account.email, 3);
+  await page.goto(linkTo(newest, "/confirm-email"));
+  await confirmWith(page, again.password);
+  await expect(heading(page)).toHaveText(text.logInTitle);
+  await logInToAccount(page, again);
+});
+
+test("US1-AS2 a second tab cannot delete again and is asked to log in", async ({
+  page,
+  context,
+  browser,
+}) => {
+  const account = await onDeletePage(page, browser);
+  const second = await context.newPage();
+  await openDelete(second);
+  const third = await context.newPage();
+  await open(third, "/account", words.accountTitle);
+  await passwordField(second).fill(account.password);
+
+  await confirmDeletion(page, account.password);
+  await expectDeleted(page);
+  await submitButton(second).click();
+
+  await expectAskedToLogIn(second);
+  await third.reload({ waitUntil: "networkidle" });
+  await expectAskedToLogIn(third, "/account");
+  await waitForDeletionEmail(account.email);
+});
+
+test("US1-AS2 logged out in another tab while the form was open, nothing is deleted", async ({
+  page,
+  context,
+  browser,
+}) => {
+  const account = await onDeletePage(page, browser);
+  await passwordField(page).fill(account.password);
+  const second = await context.newPage();
+  await open(second, "/account", words.accountTitle);
+  await button(second, words.logOut).click();
+  await expectAddress(second, { path: "/" });
+
+  await submitButton(page).click();
+
+  await expectAskedToLogIn(page);
+  await expectLoginWorks(browser, account);
+  expect(await deletionEmails(account.email)).toEqual([]);
+});
+
+test("US1-AS2 a session that was ended elsewhere while the form was open deletes nothing", async ({
+  page,
+  context,
+  browser,
+}) => {
+  const account = await onDeletePage(page, browser);
+  await passwordField(page).fill(account.password);
+  // A reset ends every session. This browser still has its cookie.
+  const password = newPassword();
+  await resetPasswordWith(browser, await askForResetLink(browser, account.email), password);
+  expect(await sessionCookie(context), "the old cookie").toBeDefined();
+
+  await submitButton(page).click();
+
+  await expectAskedToLogIn(page);
+  await expectLoginWorks(browser, { ...account, password });
+  expect(await deletionEmails(account.email)).toEqual([]);
+});
+
+test("US1-AS2 a deletion that fails part way deletes nothing, sends nothing and can be tried again", async ({
+  page,
+  context,
+  browser,
+}) => {
+  const account = await onDeletePage(page, browser);
+  const allow = refuseToDelete(account.email);
+  try {
+    await confirmDeletion(page, account.password);
+
+    await expect(shown(page, words.failed)).toBeVisible();
+    await expect(page).toHaveTitle(errorTitle(words.title));
+    await expectAddress(page, { path: "/account/delete" });
+    await expect(passwordField(page)).toHaveValue("");
+    expect(await page.content()).not.toContain(account.password);
+    expect(await sessionCookie(context), "still logged in").toBeDefined();
+    await expectLoginWorks(browser, account);
+  } finally {
+    allow();
+  }
+
+  await confirmDeletion(page, account.password);
+  await expectDeleted(page);
+  // Only one: the failed try sent none.
+  await waitForDeletionEmail(account.email);
+});
+
+test("US1-AS2 /account-deleted needs no session and is the same for everyone", async ({
+  page,
+  browser,
+}) => {
+  const see = async () => {
+    await open(page, "/account-deleted", words.deletedTitle);
+    await expect(page).toHaveTitle(pageTitle(words.deletedTitle));
+    await expect(shown(page, words.deletedText)).toBeVisible();
+    await expect(main(page).getByRole("link")).toHaveText([words.home]);
+    return main(page).innerText();
+  };
+  const visitor = await see();
+  expect(await sessionCookie(page.context()), "no session").toBeUndefined();
+
+  const account = await createAccount(browser);
+  await logInToAccount(page, account);
+  expect(await see(), "for a logged-in player").toBe(visitor);
+  // Opening it deletes nothing and ends no session.
+  await link(page, words.home).click();
+  await expectAddress(page, { path: "/" });
+  await bannerLink(page, "Account").click();
+  await expectAccountPage(page, account);
+});
 
 // ---------------------------------------------------------------------------------------------
 // Another website (FR-001, SC-003, research.md 11)

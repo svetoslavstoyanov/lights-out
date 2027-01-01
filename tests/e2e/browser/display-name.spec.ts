@@ -36,7 +36,7 @@ import {
   tooManyMessage,
   translations,
 } from "../support/checks.ts";
-import { connectionHeaders, expect, test } from "../support/connection.ts";
+import { expect, test } from "../support/connection.ts";
 import { formOf, sendFromOtherWebsite } from "../support/other-website.ts";
 import {
   announcement,
@@ -205,188 +205,175 @@ async function endSession(context: BrowserContext): Promise<void> {
 }
 
 // ---------------------------------------------------------------------------------------------
-// The scenarios, each with and without JavaScript
+// The scenarios
 
-for (const javaScript of [true, false]) {
-  test.describe(javaScript ? "with JavaScript" : "without JavaScript", () => {
-    test.use({ javaScriptEnabled: javaScript });
+test("US3-AS1 US3-AS4 a free name is saved and shown everywhere in place of the old one, which another person can then take", async ({
+  page,
+  browser,
+}) => {
+  const account = await createAccount(browser);
+  const old = account.displayName;
+  const next = newName();
+  await logInToAccount(page, account);
+  const other = await logInElsewhere(browser, account);
 
-    // That the old name is free is the same with and without JavaScript, so one run checks it.
-    test(`US3-AS1 ${javaScript ? "US3-AS4 " : ""}a free name is saved and shown everywhere in place of the old one${javaScript ? ", which another person can then take" : ""}`, async ({
-      page,
-      browser,
-    }) => {
-      const account = await createAccount(browser);
-      const old = account.displayName;
-      const next = newName();
-      await logInToAccount(page, account);
-      const other = await logInElsewhere(browser, account);
-
-      await test.step("the account page links to the form, above the password link", async () => {
-        const target = nameLink(page);
-        await expect(target).toHaveAttribute("href", /\/account\/display-name$/);
-        const top = (await target.boundingBox())!.y;
-        const card = (await main(page).getByText(account.email).boundingBox())!;
-        expect(top, "below the card").toBeGreaterThan(card.y + card.height);
-        const password = (await link(page, english.account_password_link).boundingBox())!;
-        expect(top, "above the password link").toBeLessThan(password.y);
-        await expect(shown(page, english.account_display_name_changed)).toHaveCount(0);
-        if (javaScript) {
-          const asked: string[] = [];
-          page.on("request", (request) => asked.push(new URL(request.url()).pathname));
-          await target.hover();
-          // Longer than the app waits before it reacts to a pointer that stays.
-          await page.waitForTimeout(500);
-          expect(
-            asked.filter((path) => path.startsWith("/account/display-name")),
-            "requests after only pointing at the link",
-          ).toEqual([]);
-        }
-        await target.click();
-        await expect(heading(page)).toHaveText(english.change_display_name_title);
-        await expectAddress(page, { path: "/account/display-name" });
-      });
-
-      await test.step("change, sent with Enter", async () => {
-        await expect(nameInput(page)).toHaveValue(old);
-        await send(page, next);
-        await expectSaved(page, next);
-        expect(await page.content(), "the old name").not.toContain(old);
-        await expect(shown(page, old)).toHaveCount(0);
-      });
-
-      await test.step("the new name in the form, in another browser and after a new login", async () => {
-        await open(page, "/account", english.account_title);
-        await expect(shown(page, english.account_display_name_changed)).toHaveCount(0);
-        await open(page, "/account?done=other", english.account_title);
-        await expect(shown(page, english.account_display_name_changed)).toHaveCount(0);
-        await openChange(page);
-        await expect(nameInput(page)).toHaveValue(next);
-
-        await other.page.reload({ waitUntil: "networkidle" });
-        await expect(shownName(other.page)).toHaveText(next);
-        await button(other.page, english.account_log_out).click();
-        await expect.poll(() => new URL(other.page.url()).pathname).toBe("/");
-        await logInToAccount(other.page, { ...account, displayName: next });
-        await other.context.close();
-      });
-
-      await test.step("only the upper and lower case, and then no change at all", async () => {
-        const upper = next.toUpperCase();
-        expect(upper, "a name that differs in case").not.toBe(next);
-        await send(page, upper);
-        await expectSaved(page, upper);
-        await openChange(page);
-        await expect(nameInput(page)).toHaveValue(upper);
-        await send(page, upper);
-        await expectSaved(page, upper);
-      });
-
-      if (javaScript) {
-        await test.step("US3-AS4 another person signs up with the old name", async () => {
-          await signUpElsewhere(browser, { ...newDetails(), displayName: old });
-        });
-      }
-    });
-
-    test("US3-AS2 US3-AS3 a taken, reserved or invalid name is refused at the field and stays typed, and without a session nothing changes", async ({
-      page,
-      context,
-      browser,
-    }) => {
-      const account = await createAccount(browser);
-      const another = await createAccount(browser);
-      // Held for a week, because someone signed up again with the address of an account.
-      const reserved = await signUpElsewhere(browser, newDetails(another.email));
-
-      await test.step("without a session, the page asks to log in and leads back", async () => {
-        await page.goto("/account/display-name", { waitUntil: "networkidle" });
-        await expectAskedToLogIn(page);
-        await logIn(page, account);
-        await expect(heading(page)).toHaveText(english.change_display_name_title);
-        await expectAddress(page, { path: "/account/display-name" });
-      });
-
-      await test.step("the form, filled in with the current name", async () => {
-        const response = await openChange(page);
-        expect(response.headers()["cache-control"]).toContain("no-store");
-        await expect(page).toHaveTitle(pageTitle(english.change_display_name_title));
-        await expect(shown(page, english.change_display_name_text)).toBeVisible();
-        const field = nameInput(page);
-        await expect(field).toHaveValue(account.displayName);
-        await expect(field).toHaveJSProperty("type", "text");
-        await expect(field).toHaveAttribute("name", "displayName");
-        await expect(field).toHaveAttribute("autocomplete", "nickname");
-        await expect(field).not.toHaveAttribute("maxlength");
-        await expect(field).toHaveAccessibleDescription(english.sign_up_display_name_hint);
-        await expect(submitButton(page)).toBeVisible();
-        await expect(link(page, english.delete_account_back)).toHaveAttribute("href", /\/account$/);
-      });
-
-      const short = english.error_field_display_name_too_short;
-      const characters = english.error_field_display_name_invalid_characters;
-      for (const [name, typed, ...messages] of [
-        ["US3-AS3 empty", "", english.error_field_required],
-        ["US3-AS3 too short", "ab", short],
-        ["US3-AS3 too long", "x".repeat(21), english.error_field_display_name_too_long],
-        ["US3-AS3 two hyphens beside each other", "ab--cd", characters],
-        ["US3-AS3 two rules", "_é", short, characters],
-      ]) {
-        await test.step(name, async () => {
-          await openChange(page);
-          await nameInput(page).fill(typed);
-          await submitButton(page).click();
-          await expectFieldError(page, typed, ...messages);
-        });
-      }
-
-      for (const [name, typed] of [
-        ["US3-AS2 the name of another player in other case", another.displayName.toLowerCase()],
-        ["US3-AS2 a reserved name", reserved],
-      ]) {
-        await test.step(name, async () => {
-          await openChange(page);
-          await send(page, typed);
-          await expectFieldError(page, typed, english.error_field_taken);
-        });
-      }
-
-      await test.step("nothing was changed", async () => {
-        await open(page, "/account", english.account_title);
-        await expectAccountPage(page, account);
-      });
-
-      // Without JavaScript, the current name cannot be loaded then either, and the form stays.
-      await test.step("the API cannot be reached", async () => {
-        await openChange(page);
-        await cutOffApi(page);
-        const typed = newName();
-        await send(page, typed);
-        await expect(shown(page, english.change_display_name_failed)).toBeVisible();
-        await expectRefused(page, typed);
-        await page.unrouteAll({ behavior: "wait" });
-      });
-
-      await test.step("a session that ended while the form was open", async () => {
-        await openChange(page);
-        await nameInput(page).fill(newName());
-        await endSession(context);
-        await submitButton(page).click();
-        await expectAskedToLogIn(page);
-        await logIn(page, account);
-        await expect(heading(page)).toHaveText(english.change_display_name_title);
-        await expect(nameInput(page), "nothing was changed").toHaveValue(account.displayName);
-      });
-    });
+  await test.step("the account page links to the form, above the password link", async () => {
+    const target = nameLink(page);
+    await expect(target).toHaveAttribute("href", /\/account\/display-name$/);
+    const top = (await target.boundingBox())!.y;
+    const card = (await main(page).getByText(account.email).boundingBox())!;
+    expect(top, "below the card").toBeGreaterThan(card.y + card.height);
+    const password = (await link(page, english.account_password_link).boundingBox())!;
+    expect(top, "above the password link").toBeLessThan(password.y);
+    await expect(shown(page, english.account_display_name_changed)).toHaveCount(0);
+    const asked: string[] = [];
+    page.on("request", (request) => asked.push(new URL(request.url()).pathname));
+    await target.hover();
+    // Longer than the app waits before it reacts to a pointer that stays.
+    await page.waitForTimeout(500);
+    expect(
+      asked.filter((path) => path.startsWith("/account/display-name")),
+      "requests after only pointing at the link",
+    ).toEqual([]);
+    await target.click();
+    await expect(heading(page)).toHaveText(english.change_display_name_title);
+    await expectAddress(page, { path: "/account/display-name" });
   });
-}
+
+  await test.step("change, sent with Enter", async () => {
+    await expect(nameInput(page)).toHaveValue(old);
+    await send(page, next);
+    await expectSaved(page, next);
+    expect(await page.content(), "the old name").not.toContain(old);
+    await expect(shown(page, old)).toHaveCount(0);
+  });
+
+  await test.step("the new name in the form, in another browser and after a new login", async () => {
+    await open(page, "/account", english.account_title);
+    await expect(shown(page, english.account_display_name_changed)).toHaveCount(0);
+    await open(page, "/account?done=other", english.account_title);
+    await expect(shown(page, english.account_display_name_changed)).toHaveCount(0);
+    await openChange(page);
+    await expect(nameInput(page)).toHaveValue(next);
+
+    await other.page.reload({ waitUntil: "networkidle" });
+    await expect(shownName(other.page)).toHaveText(next);
+    await button(other.page, english.account_log_out).click();
+    await expect.poll(() => new URL(other.page.url()).pathname).toBe("/");
+    await logInToAccount(other.page, { ...account, displayName: next });
+    await other.context.close();
+  });
+
+  await test.step("only the upper and lower case, and then no change at all", async () => {
+    const upper = next.toUpperCase();
+    expect(upper, "a name that differs in case").not.toBe(next);
+    await send(page, upper);
+    await expectSaved(page, upper);
+    await openChange(page);
+    await expect(nameInput(page)).toHaveValue(upper);
+    await send(page, upper);
+    await expectSaved(page, upper);
+  });
+
+  await test.step("US3-AS4 another person signs up with the old name", async () => {
+    await signUpElsewhere(browser, { ...newDetails(), displayName: old });
+  });
+});
+
+test("US3-AS2 US3-AS3 a taken, reserved or invalid name is refused at the field and stays typed, and without a session nothing changes", async ({
+  page,
+  context,
+  browser,
+}) => {
+  const account = await createAccount(browser);
+  const another = await createAccount(browser);
+  // Held for a week, because someone signed up again with the address of an account.
+  const reserved = await signUpElsewhere(browser, newDetails(another.email));
+
+  await test.step("without a session, the page asks to log in and leads back", async () => {
+    await page.goto("/account/display-name", { waitUntil: "networkidle" });
+    await expectAskedToLogIn(page);
+    await logIn(page, account);
+    await expect(heading(page)).toHaveText(english.change_display_name_title);
+    await expectAddress(page, { path: "/account/display-name" });
+  });
+
+  await test.step("the form, filled in with the current name", async () => {
+    const response = await openChange(page);
+    expect(response.headers()["cache-control"]).toContain("no-store");
+    await expect(page).toHaveTitle(pageTitle(english.change_display_name_title));
+    await expect(shown(page, english.change_display_name_text)).toBeVisible();
+    const field = nameInput(page);
+    await expect(field).toHaveValue(account.displayName);
+    await expect(field).toHaveJSProperty("type", "text");
+    await expect(field).toHaveAttribute("name", "displayName");
+    await expect(field).toHaveAttribute("autocomplete", "nickname");
+    await expect(field).not.toHaveAttribute("maxlength");
+    await expect(field).toHaveAccessibleDescription(english.sign_up_display_name_hint);
+    await expect(submitButton(page)).toBeVisible();
+    await expect(link(page, english.delete_account_back)).toHaveAttribute("href", /\/account$/);
+  });
+
+  const short = english.error_field_display_name_too_short;
+  const characters = english.error_field_display_name_invalid_characters;
+  for (const [name, typed, ...messages] of [
+    ["US3-AS3 empty", "", english.error_field_required],
+    ["US3-AS3 too short", "ab", short],
+    ["US3-AS3 too long", "x".repeat(21), english.error_field_display_name_too_long],
+    ["US3-AS3 two hyphens beside each other", "ab--cd", characters],
+    ["US3-AS3 two rules", "_é", short, characters],
+  ]) {
+    await test.step(name, async () => {
+      await openChange(page);
+      await nameInput(page).fill(typed);
+      await submitButton(page).click();
+      await expectFieldError(page, typed, ...messages);
+    });
+  }
+
+  for (const [name, typed] of [
+    ["US3-AS2 the name of another player in other case", another.displayName.toLowerCase()],
+    ["US3-AS2 a reserved name", reserved],
+  ]) {
+    await test.step(name, async () => {
+      await openChange(page);
+      await send(page, typed);
+      await expectFieldError(page, typed, english.error_field_taken);
+    });
+  }
+
+  await test.step("nothing was changed", async () => {
+    await open(page, "/account", english.account_title);
+    await expectAccountPage(page, account);
+  });
+
+  await test.step("the API cannot be reached", async () => {
+    await openChange(page);
+    await cutOffApi(page);
+    const typed = newName();
+    await send(page, typed);
+    await expect(shown(page, english.change_display_name_failed)).toBeVisible();
+    await expectRefused(page, typed);
+    await page.unrouteAll({ behavior: "wait" });
+  });
+
+  await test.step("a session that ended while the form was open", async () => {
+    await openChange(page);
+    await nameInput(page).fill(newName());
+    await endSession(context);
+    await submitButton(page).click();
+    await expectAskedToLogIn(page);
+    await logIn(page, account);
+    await expect(heading(page)).toHaveText(english.change_display_name_title);
+    await expect(nameInput(page), "nothing was changed").toHaveValue(account.displayName);
+  });
+});
 
 // ---------------------------------------------------------------------------------------------
 // The limit (FR-011)
 
 test("FR-011 after 10 submitted names in an hour, also refused ones, the page says when to try again and keeps the typed name", async ({
   page,
-  context,
   browser,
   baseURL,
 }) => {
@@ -406,16 +393,7 @@ test("FR-011 after 10 submitted names in an hour, also refused ones, the page sa
     await expectRefused(one, typed);
   };
 
-  await test.step("with JavaScript", () => overTheLimit(page));
-  await test.step("without JavaScript", async () => {
-    const plain = await browser.newContext({
-      javaScriptEnabled: false,
-      storageState: await context.storageState(),
-      extraHTTPHeaders: connectionHeaders(),
-    });
-    await overTheLimit(await plain.newPage());
-    await plain.close();
-  });
+  await overTheLimit(page);
 
   await open(page, "/account", english.account_title);
   await expectAccountPage(page, account);

@@ -1,7 +1,7 @@
 import { once } from "node:events";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
-import type { Browser, Page, Response } from "@playwright/test";
+import type { APIResponse, Browser, Page, Response } from "@playwright/test";
 import {
   button,
   confirmWith,
@@ -21,6 +21,7 @@ import {
 import { translations } from "../support/checks.ts";
 import { expect, test } from "../support/connection.ts";
 import { linkTo, waitForEmails } from "../support/mail.ts";
+import { formOf } from "../support/other-website.ts";
 import { openStatus, productName, refreshButton } from "../support/status.ts";
 
 // The browser protection of specs/002-accounts: FR-019 and SC-007, with the values of "Headers of
@@ -189,23 +190,30 @@ const redirectPolicy = {
   "frame-ancestors": "'none'",
 };
 
-test.describe("without JavaScript, so that the browser gets the redirect itself", () => {
-  test.use({ javaScriptEnabled: false });
+/**
+ * Sends the form of the page as the browser itself does when the app's scripts have not loaded, and
+ * returns the answer to it, not what follows a redirect. The page's own scripts send with `fetch`,
+ * which gets no redirect to look at.
+ */
+async function sendItself(page: Page): Promise<APIResponse> {
+  const { action, fields } = await formOf(page);
+  const headers = { origin: new URL(page.url()).origin, accept: "text/html" };
+  return page.request.post(action, { form: Object.fromEntries(fields), headers, maxRedirects: 0 });
+}
 
-  test("FR-019 the redirect after signing up has every protection header", async ({ page }) => {
-    await open(page, "/sign-up", text.signUpTitle);
-    await fillSignUp(page, newDetails());
-    const [response] = await Promise.all([
-      page.waitForResponse((one) => one.request().method() === "POST"),
-      button(page, text.signUp).click(),
-    ]);
+/** A protected redirect to this path of the app, with its query. */
+async function expectRedirect(answer: APIResponse, to: string): Promise<void> {
+  expect(answer.status(), "a redirect after the form").toBe(303);
+  const target = new URL(answer.headers()["location"] ?? "", answer.url());
+  expect(target.pathname + target.search).toBe(to);
+  await expectProtectionHeaders(answer, redirectPolicy);
+}
 
-    expect(response.status(), "a redirect after the form").toBe(303);
-    expect(new URL((await response.headerValue("location"))!, response.url()).pathname).toBe(
-      "/sign-up/sent",
-    );
-    await expectProtectionHeaders(response, redirectPolicy);
-  });
+test("FR-019 the redirect after signing up has every protection header", async ({ page }) => {
+  await open(page, "/sign-up", text.signUpTitle);
+  await fillSignUp(page, newDetails());
+
+  await expectRedirect(await sendItself(page), "/sign-up/sent");
 });
 
 test("FR-019 SC-007 the confirmation form of a real link is protected and blocks nothing", async ({
@@ -286,28 +294,22 @@ test("SC-007 logging in and out with JavaScript blocks nothing", async ({ page, 
   expect(blocked).toEqual([]);
 });
 
-test.describe("without JavaScript, the redirects of logging in and out", () => {
-  test.use({ javaScriptEnabled: false });
+test("FR-019 the redirects of the account page, of logging in and of logging out have every protection header", async ({
+  page,
+  browser,
+}) => {
+  const account = await createAccount(browser);
+  const shown = (await page.goto("/account", { waitUntil: "networkidle" }))!;
+  const toLogIn = await shown.request().redirectedFrom()?.response();
+  expect(toLogIn, "a redirect from the account page").toBeTruthy();
+  await expectProtectionHeaders(toLogIn!, redirectPolicy);
 
-  test("FR-019 have every protection header", async ({ page, browser }) => {
-    const account = await createAccount(browser);
-    const shown = (await page.goto("/account"))!;
-    const toLogIn = await shown.request().redirectedFrom()?.response();
-    expect(toLogIn, "a redirect from the account page").toBeTruthy();
-    await expectProtectionHeaders(toLogIn!, redirectPolicy);
+  await emailField(page).fill(account.email);
+  await passwordField(page).fill(account.password);
+  await expectRedirect(await sendItself(page), "/account");
 
-    const loggedIn = await logInFrom(page, account.email, account.password);
-    expect(loggedIn.status()).toBe(303);
-    await expectProtectionHeaders(loggedIn, redirectPolicy);
-    await expect(heading(page)).toHaveText("Your account");
-
-    const [loggedOut] = await Promise.all([
-      page.waitForResponse((one) => one.request().method() === "POST"),
-      button(page, "Log out").click(),
-    ]);
-    expect(loggedOut.status()).toBe(303);
-    await expectProtectionHeaders(loggedOut, redirectPolicy);
-  });
+  await open(page, "/account", "Your account");
+  await expectRedirect(await sendItself(page), "/");
 });
 
 // ---------------------------------------------------------------------------------------------
@@ -357,17 +359,14 @@ test("FR-013 deleting an account with JavaScript blocks nothing", async ({ page,
   expect(blocked).toEqual([]);
 });
 
-test.describe("without JavaScript, the redirect after a deletion", () => {
-  test.use({ javaScriptEnabled: false });
+test("FR-013 the redirect after a deletion has every protection header", async ({
+  page,
+  browser,
+}) => {
+  const { account } = await openDeletion(page, browser);
+  await passwordField(page).fill(account.password);
 
-  test("FR-013 has every protection header", async ({ page, browser }) => {
-    const { account } = await openDeletion(page, browser);
-    const response = await deleteFrom(page, account.password);
-
-    expect(response.status(), "a redirect after the form").toBe(303);
-    await expectProtectionHeaders(response, redirectPolicy);
-    await expect(heading(page)).toHaveText("Your account was deleted");
-  });
+  await expectRedirect(await sendItself(page), "/account-deleted");
 });
 
 // ---------------------------------------------------------------------------------------------
@@ -408,17 +407,15 @@ test("FR-013 the password page is protected, and a change with JavaScript blocks
   expect(blocked).toEqual([]);
 });
 
-test.describe("without JavaScript, the redirect after a password change", () => {
-  test.use({ javaScriptEnabled: false });
+test("FR-013 the redirect after a password change has every protection header", async ({
+  page,
+  browser,
+}) => {
+  const { account } = await openPasswordChange(page, browser);
+  await main(page).getByLabel("Current password", { exact: true }).fill(account.password);
+  await main(page).getByLabel("New password", { exact: true }).fill(newPassword());
 
-  test("FR-013 has every protection header", async ({ page, browser }) => {
-    const { account } = await openPasswordChange(page, browser);
-    const response = await changeFrom(page, account.password);
-
-    expect(response.status(), "a redirect after the form").toBe(303);
-    await expectProtectionHeaders(response, redirectPolicy);
-    await expect(main(page)).toContainText("Your password was changed.");
-  });
+  await expectRedirect(await sendItself(page), "/account?done=password");
 });
 
 // ---------------------------------------------------------------------------------------------
@@ -457,17 +454,14 @@ test("FR-013 the name page is protected, and a change with JavaScript blocks not
   expect(blocked).toEqual([]);
 });
 
-test.describe("without JavaScript, the redirect after a name change", () => {
-  test.use({ javaScriptEnabled: false });
+test("FR-013 the redirect after a name change has every protection header", async ({
+  page,
+  browser,
+}) => {
+  await openNameChange(page, browser);
+  await main(page).getByLabel("Display name", { exact: true }).fill(newName());
 
-  test("FR-013 has every protection header", async ({ page, browser }) => {
-    await openNameChange(page, browser);
-    const response = await renameFrom(page);
-
-    expect(response.status(), "a redirect after the form").toBe(303);
-    await expectProtectionHeaders(response, redirectPolicy);
-    await expect(main(page)).toContainText("Your display name was saved.");
-  });
+  await expectRedirect(await sendItself(page), "/account?done=name");
 });
 
 // ---------------------------------------------------------------------------------------------
@@ -523,17 +517,16 @@ test("SC-007 resetting a password with JavaScript blocks nothing", async ({ page
   expect(blocked).toEqual([]);
 });
 
-test.describe("without JavaScript, the redirect after a reset", () => {
-  test.use({ javaScriptEnabled: false });
+test("FR-019 the redirect after a password reset has every protection header", async ({
+  page,
+  browser,
+}) => {
+  await open(page, await resetLink(page, browser), fromMessages("reset_password_title"));
+  await main(page)
+    .getByLabel(fromMessages("reset_password_new"), { exact: true })
+    .fill(newPassword());
 
-  test("FR-019 has every protection header", async ({ page, browser }) => {
-    await open(page, await resetLink(page, browser), fromMessages("reset_password_title"));
-    const response = await saveNewPassword(page);
-
-    expect(response.status(), "a redirect after the form").toBe(303);
-    await expectProtectionHeaders(response, redirectPolicy);
-    await expect(heading(page)).toHaveText(text.logInTitle);
-  });
+  await expectRedirect(await sendItself(page), "/log-in?done=reset");
 });
 
 // ---------------------------------------------------------------------------------------------

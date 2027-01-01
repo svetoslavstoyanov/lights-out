@@ -188,610 +188,595 @@ async function whatIsShown(page: Page) {
 }
 
 // ---------------------------------------------------------------------------------------------
-// The scenarios, each with and without JavaScript
+// The scenarios
 
-for (const javaScript of [true, false]) {
-  test.describe(javaScript ? "with JavaScript" : "without JavaScript", () => {
-    test.use({ javaScriptEnabled: javaScript });
+test("US2-AS1 the login page has its fields, texts and link", async ({ page }) => {
+  const response = await open(page, "/log-in", english.log_in_title);
+  expect(response.headers()["cache-control"]).toContain("no-store");
+  await expect(page).toHaveTitle(pageTitle(english.log_in_title));
 
-    test("US2-AS1 the login page has its fields, texts and link", async ({ page }) => {
-      const response = await open(page, "/log-in", english.log_in_title);
-      expect(response.headers()["cache-control"]).toContain("no-store");
-      await expect(page).toHaveTitle(pageTitle(english.log_in_title));
+  await expect(emailInput(page)).toHaveAttribute("type", "email");
+  await expect(emailInput(page)).toHaveAttribute("autocomplete", "username");
+  await expect(passwordInput(page)).toHaveAttribute("type", "password");
+  await expect(passwordInput(page)).toHaveAttribute("autocomplete", "current-password");
+  for (const field of [emailInput(page), passwordInput(page)]) {
+    await expect(field).toHaveAttribute("required", "");
+    await expect(field).toHaveAccessibleDescription("");
+  }
+  await expect(stayBox(page)).not.toBeChecked();
+  await expect(stayBox(page)).not.toHaveAttribute("required");
+  await expect(logInButton(page)).toBeVisible();
 
-      await expect(emailInput(page)).toHaveAttribute("type", "email");
-      await expect(emailInput(page)).toHaveAttribute("autocomplete", "username");
-      await expect(passwordInput(page)).toHaveAttribute("type", "password");
-      await expect(passwordInput(page)).toHaveAttribute("autocomplete", "current-password");
-      for (const field of [emailInput(page), passwordInput(page)]) {
-        await expect(field).toHaveAttribute("required", "");
-        await expect(field).toHaveAccessibleDescription("");
-      }
-      await expect(stayBox(page)).not.toBeChecked();
-      await expect(stayBox(page)).not.toHaveAttribute("required");
-      await expect(logInButton(page)).toBeVisible();
+  await expect(main(page)).toContainText(english.log_in_no_account);
+  await expect(main(page).getByRole("link")).toHaveText([
+    english.log_in_forgot,
+    english.sign_up_link,
+  ]);
+  await link(page, english.sign_up_link).click();
+  await expect(heading(page)).toHaveText(text.signUpTitle);
+});
 
-      await expect(main(page)).toContainText(english.log_in_no_account);
+test("US2-AS1 the right details without a return address lead to the account page", async ({
+  page,
+  browser,
+}) => {
+  const account = await createAccount(browser);
+  await open(page, "/log-in", english.log_in_title);
+  await logIn(page, account);
+
+  await expectAccountPage(page, account);
+  await expectAddress(page, { path: "/account" });
+});
+
+test("US1-AS2 US2-AS1 a player can log in right after confirming, and gets to the account page", async ({
+  page,
+}) => {
+  const account = newDetails();
+  await page.goto(await signUpForLink(page, account));
+  await confirmWith(page, account.password);
+  await expect(shown(page, english.log_in_confirmed)).toBeVisible();
+
+  await logIn(page, account);
+  await expectAccountPage(page, account);
+  await expectAddress(page, { path: "/account" });
+});
+
+test("US2-AS1 the email address counts in capital letters and with spaces around it", async ({
+  page,
+  browser,
+}) => {
+  const account = await createAccount(browser);
+  await open(page, "/log-in", english.log_in_title);
+  await logIn(page, { email: ` ${account.email.toUpperCase()} `, password: account.password });
+  await expectAccountPage(page, account);
+});
+
+test("US2-AS1 the player goes back to the page in the return address, with its query", async ({
+  page,
+  browser,
+}) => {
+  const account = await sharedAccount(browser);
+  for (const [next, expected] of [
+    ["/status", { path: "/status" }],
+    ["/terms?from=log-in&page=2", { path: "/terms", from: "log-in", page: "2" }],
+  ] as const) {
+    await open(page, `/log-in?next=${encodeURIComponent(next)}`, english.log_in_title);
+    await expect(shown(page, english.log_in_needed)).toHaveCount(0);
+    await logIn(page, account);
+    await expectAddress(page, expected);
+  }
+});
+
+test("US2-AS2 US2-AS3 wrong details and an unconfirmed account get the same message, link and title", async ({
+  page,
+  browser,
+}) => {
+  const cases = await failingLogIns(page, browser);
+  const seen: { status: number; shown: Awaited<ReturnType<typeof whatIsShown>> }[] = [];
+  for (const [name, details] of cases) {
+    await test.step(name, async () => {
+      await open(page, "/log-in", english.log_in_title);
+      await stayBox(page).check();
+      const response = await logInAndWait(page, details);
+
+      await expect(shown(page, english.error_invalid_credentials)).toBeVisible();
+      await expectLogInPage(page);
+      await expect(page).toHaveTitle(errorTitle(english.log_in_title));
       await expect(main(page).getByRole("link")).toHaveText([
+        english.log_in_new_confirmation,
         english.log_in_forgot,
         english.sign_up_link,
       ]);
-      await link(page, english.sign_up_link).click();
-      await expect(heading(page)).toHaveText(text.signUpTitle);
-    });
-
-    test("US2-AS1 the right details without a return address lead to the account page", async ({
-      page,
-      browser,
-    }) => {
-      const account = await createAccount(browser);
-      await open(page, "/log-in", english.log_in_title);
-      await logIn(page, account);
-
-      await expectAccountPage(page, account);
-      await expectAddress(page, { path: "/account" });
-    });
-
-    test("US1-AS2 US2-AS1 a player can log in right after confirming, and gets to the account page", async ({
-      page,
-    }) => {
-      const account = newDetails();
-      await page.goto(await signUpForLink(page, account));
-      await confirmWith(page, account.password);
-      await expect(shown(page, english.log_in_confirmed)).toBeVisible();
-
-      await logIn(page, account);
-      await expectAccountPage(page, account);
-      await expectAddress(page, { path: "/account" });
-    });
-
-    test("US2-AS1 the email address counts in capital letters and with spaces around it", async ({
-      page,
-      browser,
-    }) => {
-      const account = await createAccount(browser);
-      await open(page, "/log-in", english.log_in_title);
-      await logIn(page, { email: ` ${account.email.toUpperCase()} `, password: account.password });
-      await expectAccountPage(page, account);
-    });
-
-    test("US2-AS1 the player goes back to the page in the return address, with its query", async ({
-      page,
-      browser,
-    }) => {
-      const account = await sharedAccount(browser);
-      for (const [next, expected] of [
-        ["/status", { path: "/status" }],
-        ["/terms?from=log-in&page=2", { path: "/terms", from: "log-in", page: "2" }],
-      ] as const) {
-        await open(page, `/log-in?next=${encodeURIComponent(next)}`, english.log_in_title);
-        await expect(shown(page, english.log_in_needed)).toHaveCount(0);
-        await logIn(page, account);
-        await expectAddress(page, expected);
-      }
-    });
-
-    test("US2-AS2 US2-AS3 wrong details and an unconfirmed account get the same message, link and title", async ({
-      page,
-      browser,
-    }) => {
-      const cases = await failingLogIns(page, browser);
-      const seen: { status: number; shown: Awaited<ReturnType<typeof whatIsShown>> }[] = [];
-      for (const [name, details] of cases) {
-        await test.step(name, async () => {
-          await open(page, "/log-in", english.log_in_title);
-          await stayBox(page).check();
-          const response = await logInAndWait(page, details);
-
-          await expect(shown(page, english.error_invalid_credentials)).toBeVisible();
-          await expectLogInPage(page);
-          await expect(page).toHaveTitle(errorTitle(english.log_in_title));
-          await expect(main(page).getByRole("link")).toHaveText([
-            english.log_in_new_confirmation,
-            english.log_in_forgot,
-            english.sign_up_link,
-          ]);
-          await expect(emailInput(page)).toHaveValue(details.email);
-          await expect(stayBox(page)).toBeChecked();
-          await expect(passwordInput(page)).toHaveValue("");
-          expect(await page.content()).not.toContain(details.password);
-          expect(response.headers()["cache-control"]).toContain("no-store");
-          expect(await sessionCookie(page.context()), "no session").toBeUndefined();
-          seen.push({ status: response.status(), shown: await whatIsShown(page) });
-        });
-      }
-      expect(seen[1], "an unknown address").toEqual(seen[0]);
-      expect(seen[2], "an unconfirmed account").toEqual(seen[0]);
-    });
-
-    test("US2-AS3 the message of a failed login leads to a new confirmation link", async ({
-      page,
-    }) => {
-      const account = newDetails();
-      await signUp(page, account);
-      await open(page, "/log-in", english.log_in_title);
-      await logIn(page, account);
-      await link(page, english.log_in_new_confirmation).click();
-      await expect(heading(page)).toHaveText(text.newLinkTitle);
-      expect(new URL(page.url()).pathname).toBe("/confirm-email/new");
-    });
-
-    test("US2-AS2 missing and wrong fields are shown at their fields, and the address stays", async ({
-      page,
-    }) => {
-      await open(page, "/log-in", english.log_in_title);
-      const sent = sentForms(page);
-      await logInButton(page).click();
-      await expect(emailInput(page)).toHaveAccessibleDescription(english.required);
-      await expect(passwordInput(page)).toHaveAccessibleDescription(english.required);
-      await expect(shown(page, english.validationFailed)).toBeVisible();
-      await expect(page).toHaveTitle(errorTitle(english.log_in_title));
-
-      await emailInput(page).fill("name.example");
-      await passwordInput(page).fill("x".repeat(129));
-      await logInButton(page).click();
-      await expect(emailInput(page)).toHaveAccessibleDescription(english.invalidEmail);
-      await expect(passwordInput(page)).toHaveAccessibleDescription(english.passwordTooLong);
-      await expect(emailInput(page)).toHaveValue("name.example");
-      await expect(shown(page, english.error_invalid_credentials)).toHaveCount(0);
-      // With JavaScript, the browser finds these problems and sends nothing.
-      expect(sent).toHaveLength(javaScript ? 0 : 2);
-    });
-
-    // The rules for a new password do not apply here (plan.md, "Checks").
-    test("US2-AS2 a short password with other letters is sent and is only wrong", async ({
-      page,
-    }) => {
-      await open(page, "/log-in", english.log_in_title);
-      await logIn(page, { email: newEmail(), password: "é" });
-      await expect(shown(page, english.error_invalid_credentials)).toBeVisible();
-      await expect(passwordInput(page)).toHaveAccessibleDescription("");
-    });
-
-    test("US2-AS1 a failed try keeps the return address, and the right password then follows it", async ({
-      page,
-      browser,
-    }) => {
-      const account = await createAccount(browser);
-      await open(page, "/log-in?next=%2Fstatus", english.log_in_title);
-      await logInAndWait(page, { email: account.email, password: newPassword() });
-      await expect(shown(page, english.error_invalid_credentials)).toBeVisible();
-
-      await passwordInput(page).fill(account.password);
-      await logInButton(page).click();
-      await expectAddress(page, { path: "/status" });
-    });
-
-    // The message goes with the first try, so only the address shows that `done` is still there.
-    test("US2-AS2 a failed try keeps `done` in the address and takes its message away", async ({
-      page,
-    }) => {
-      await open(page, "/log-in?done=confirmed", english.log_in_title);
-      await expect(shown(page, english.log_in_confirmed)).toBeVisible();
-      await logInAndWait(page, { email: newEmail(), password: newPassword() });
-
-      await expect(shown(page, english.error_invalid_credentials)).toBeVisible();
-      await expect(shown(page, english.log_in_confirmed)).toHaveCount(0);
-      expect(new URL(page.url()).searchParams.get("done")).toBe("confirmed");
-    });
-
-    test("US2-AS6 the account page sends a visitor to log in and then shows it", async ({
-      page,
-      browser,
-    }) => {
-      const account = await createAccount(browser);
-      const response = (await page.goto("/account", { waitUntil: "networkidle" }))!;
-      expect(response.status()).toBe(200);
-      await expectLogInPage(page);
-      await expectAddress(page, { path: "/log-in", next: "/account" });
-      await expect(shown(page, english.log_in_needed)).toBeVisible();
-
-      // A failed try takes the message away, and keeps the way back.
-      await logInAndWait(page, { email: account.email, password: newPassword() });
-      await expect(shown(page, english.error_invalid_credentials)).toBeVisible();
-      await expect(shown(page, english.log_in_needed)).toHaveCount(0);
-
-      await passwordInput(page).fill(account.password);
-      await logInButton(page).click();
-      await expectAccountPage(page, account);
-      await expectAddress(page, { path: "/account" });
-    });
-
-    test("US2-AS6 after confirming, only that message shows, also on the way to the account", async ({
-      page,
-    }) => {
-      await open(page, "/log-in?done=confirmed&next=%2Faccount", english.log_in_title);
-      await expect(shown(page, english.log_in_confirmed)).toBeVisible();
-      await expect(shown(page, english.log_in_needed)).toHaveCount(0);
-    });
-
-    test("FR-014 FR-015 the account page shows the player's own name and address, and nothing else", async ({
-      page,
-      browser,
-    }) => {
-      const other = await createAccount(browser);
-      const account = await createAccount(browser);
-      await logInToAccount(page, account);
-
-      const response = (await page.reload({ waitUntil: "networkidle" }))!;
+      await expect(emailInput(page)).toHaveValue(details.email);
+      await expect(stayBox(page)).toBeChecked();
+      await expect(passwordInput(page)).toHaveValue("");
+      expect(await page.content()).not.toContain(details.password);
       expect(response.headers()["cache-control"]).toContain("no-store");
-      await expectAccountPage(page, account);
-      await expect(page).toHaveTitle(pageTitle(english.account_title));
-      const lines = (await main(page).innerText()).split("\n").map((line) => line.trim());
-      expect(lines.filter(Boolean)).toEqual([
-        english.account_title,
-        english.sign_up_display_name,
-        account.displayName,
-        english.form_email,
-        account.email,
-        nameLink,
-        english.account_password_link,
-        english.account_log_out,
-        english.account_delete_link,
+      expect(await sessionCookie(page.context()), "no session").toBeUndefined();
+      seen.push({ status: response.status(), shown: await whatIsShown(page) });
+    });
+  }
+  expect(seen[1], "an unknown address").toEqual(seen[0]);
+  expect(seen[2], "an unconfirmed account").toEqual(seen[0]);
+});
+
+test("US2-AS3 the message of a failed login leads to a new confirmation link", async ({ page }) => {
+  const account = newDetails();
+  await signUp(page, account);
+  await open(page, "/log-in", english.log_in_title);
+  await logIn(page, account);
+  await link(page, english.log_in_new_confirmation).click();
+  await expect(heading(page)).toHaveText(text.newLinkTitle);
+  expect(new URL(page.url()).pathname).toBe("/confirm-email/new");
+});
+
+test("US2-AS2 missing and wrong fields are shown at their fields, and the address stays", async ({
+  page,
+}) => {
+  await open(page, "/log-in", english.log_in_title);
+  const sent = sentForms(page);
+  await logInButton(page).click();
+  await expect(emailInput(page)).toHaveAccessibleDescription(english.required);
+  await expect(passwordInput(page)).toHaveAccessibleDescription(english.required);
+  await expect(shown(page, english.validationFailed)).toBeVisible();
+  await expect(page).toHaveTitle(errorTitle(english.log_in_title));
+
+  await emailInput(page).fill("name.example");
+  await passwordInput(page).fill("x".repeat(129));
+  await logInButton(page).click();
+  await expect(emailInput(page)).toHaveAccessibleDescription(english.invalidEmail);
+  await expect(passwordInput(page)).toHaveAccessibleDescription(english.passwordTooLong);
+  await expect(emailInput(page)).toHaveValue("name.example");
+  await expect(shown(page, english.error_invalid_credentials)).toHaveCount(0);
+  // The browser finds these problems and sends nothing.
+  expect(sent).toHaveLength(0);
+});
+
+// The rules for a new password do not apply here (plan.md, "Checks").
+test("US2-AS2 a short password with other letters is sent and is only wrong", async ({ page }) => {
+  await open(page, "/log-in", english.log_in_title);
+  await logIn(page, { email: newEmail(), password: "é" });
+  await expect(shown(page, english.error_invalid_credentials)).toBeVisible();
+  await expect(passwordInput(page)).toHaveAccessibleDescription("");
+});
+
+test("US2-AS1 a failed try keeps the return address, and the right password then follows it", async ({
+  page,
+  browser,
+}) => {
+  const account = await createAccount(browser);
+  await open(page, "/log-in?next=%2Fstatus", english.log_in_title);
+  await logInAndWait(page, { email: account.email, password: newPassword() });
+  await expect(shown(page, english.error_invalid_credentials)).toBeVisible();
+
+  await passwordInput(page).fill(account.password);
+  await logInButton(page).click();
+  await expectAddress(page, { path: "/status" });
+});
+
+// The message goes with the first try, so only the address shows that `done` is still there.
+test("US2-AS2 a failed try keeps `done` in the address and takes its message away", async ({
+  page,
+}) => {
+  await open(page, "/log-in?done=confirmed", english.log_in_title);
+  await expect(shown(page, english.log_in_confirmed)).toBeVisible();
+  await logInAndWait(page, { email: newEmail(), password: newPassword() });
+
+  await expect(shown(page, english.error_invalid_credentials)).toBeVisible();
+  await expect(shown(page, english.log_in_confirmed)).toHaveCount(0);
+  expect(new URL(page.url()).searchParams.get("done")).toBe("confirmed");
+});
+
+test("US2-AS6 the account page sends a visitor to log in and then shows it", async ({
+  page,
+  browser,
+}) => {
+  const account = await createAccount(browser);
+  const response = (await page.goto("/account", { waitUntil: "networkidle" }))!;
+  expect(response.status()).toBe(200);
+  await expectLogInPage(page);
+  await expectAddress(page, { path: "/log-in", next: "/account" });
+  await expect(shown(page, english.log_in_needed)).toBeVisible();
+
+  // A failed try takes the message away, and keeps the way back.
+  await logInAndWait(page, { email: account.email, password: newPassword() });
+  await expect(shown(page, english.error_invalid_credentials)).toBeVisible();
+  await expect(shown(page, english.log_in_needed)).toHaveCount(0);
+
+  await passwordInput(page).fill(account.password);
+  await logInButton(page).click();
+  await expectAccountPage(page, account);
+  await expectAddress(page, { path: "/account" });
+});
+
+test("US2-AS6 after confirming, only that message shows, also on the way to the account", async ({
+  page,
+}) => {
+  await open(page, "/log-in?done=confirmed&next=%2Faccount", english.log_in_title);
+  await expect(shown(page, english.log_in_confirmed)).toBeVisible();
+  await expect(shown(page, english.log_in_needed)).toHaveCount(0);
+});
+
+test("FR-014 FR-015 the account page shows the player's own name and address, and nothing else", async ({
+  page,
+  browser,
+}) => {
+  const other = await createAccount(browser);
+  const account = await createAccount(browser);
+  await logInToAccount(page, account);
+
+  const response = (await page.reload({ waitUntil: "networkidle" }))!;
+  expect(response.headers()["cache-control"]).toContain("no-store");
+  await expectAccountPage(page, account);
+  await expect(page).toHaveTitle(pageTitle(english.account_title));
+  const lines = (await main(page).innerText()).split("\n").map((line) => line.trim());
+  expect(lines.filter(Boolean)).toEqual([
+    english.account_title,
+    english.sign_up_display_name,
+    account.displayName,
+    english.form_email,
+    account.email,
+    nameLink,
+    english.account_password_link,
+    english.account_log_out,
+    english.account_delete_link,
+  ]);
+  const content = await page.content();
+  expect(content).not.toContain(other.email);
+  expect(content).not.toContain(account.password);
+});
+
+test("US2-AS1 a player who is logged in gets the same login form", async ({ page, browser }) => {
+  const account = await sharedAccount(browser);
+  await logInToAccount(page, account);
+  await open(page, "/log-in", english.log_in_title);
+  await expectLogInPage(page);
+  await expect(logInButton(page)).toBeVisible();
+});
+
+test("US2-AS4 with 'Stay logged in' a reopened browser is still logged in", async ({
+  page,
+  context,
+  browser,
+}) => {
+  const account = await sharedAccount(browser);
+  await logInToAccount(page, account, { stay: true });
+
+  const cookie = (await sessionCookie(context))!;
+  expect(cookie).toMatchObject({ httpOnly: true, sameSite: "Lax", path: "/", secure: false });
+  const days = (cookie.expires - Date.now() / 1000) / 86_400;
+  expect(days, "days that the browser keeps the cookie").toBeGreaterThan(399);
+  expect(days).toBeLessThanOrEqual(400.01);
+
+  // A browser that is closed keeps only the cookies with an end.
+  const kept = (await context.cookies()).filter((one) => one.expires !== -1);
+  const again = await visitWith(browser, kept);
+  try {
+    await expectAccountPage(again.page, account);
+  } finally {
+    await again.context.close();
+  }
+});
+
+test("US2-AS8 FR-008 without 'Stay logged in' a reopened browser has to log in again", async ({
+  page,
+  context,
+  browser,
+}) => {
+  const account = await sharedAccount(browser);
+  await logInToAccount(page, account);
+
+  const cookie = (await sessionCookie(context))!;
+  expect(cookie).toMatchObject({ httpOnly: true, sameSite: "Lax", path: "/", secure: false });
+  expect(cookie.expires, "a cookie that ends with the browser").toBe(-1);
+
+  const kept = (await context.cookies()).filter((one) => one.expires !== -1);
+  const again = await visitWith(browser, kept);
+  try {
+    await expectLogInPage(again.page);
+    await expectAddress(again.page, { path: "/log-in", next: "/account" });
+  } finally {
+    await again.context.close();
+  }
+});
+
+test("US2-AS5 logging out leads to the home page and ends the session on the server", async ({
+  page,
+  context,
+  browser,
+}) => {
+  const account = await sharedAccount(browser);
+  await logInToAccount(page, account, { stay: true });
+  const copy = await context.cookies();
+
+  await logOutButton(page).click();
+  await expectAddress(page, { path: "/" });
+  expect(await sessionCookie(context), "the cookie is removed").toBeUndefined();
+
+  await page.goto("/account", { waitUntil: "networkidle" });
+  await expectLogInPage(page);
+  // Also a copy of the cookie no longer works.
+  const again = await visitWith(browser, copy);
+  try {
+    await expectLogInPage(again.page);
+    await expect(again.page.locator("body")).not.toContainText(account.email);
+  } finally {
+    await again.context.close();
+  }
+});
+
+test("US2-AS5 after logging out, a second tab has to log in again", async ({
+  page,
+  context,
+  browser,
+}) => {
+  const account = await sharedAccount(browser);
+  await logInToAccount(page, account);
+  const second = await context.newPage();
+  await open(second, "/account", english.account_title);
+
+  await logOutButton(page).click();
+  await expectAddress(page, { path: "/" });
+
+  await second.reload({ waitUntil: "networkidle" });
+  await expectLogInPage(second);
+  await expectAddress(second, { path: "/log-in", next: "/account" });
+  await expect(second.locator("body")).not.toContainText(account.email);
+});
+
+test("US2-AS5 logging out again in a second tab leads to the home page without an error", async ({
+  page,
+  context,
+  browser,
+}) => {
+  const account = await sharedAccount(browser);
+  await logInToAccount(page, account);
+  const second = await context.newPage();
+  await open(second, "/account", english.account_title);
+  await logOutButton(page).click();
+  await expectAddress(page, { path: "/" });
+
+  await logOutButton(second).click();
+  await expectAddress(second, { path: "/" });
+  await expect(heading(second)).toBeVisible();
+  await expect(second.getByText(english.account_log_out_failed)).toHaveCount(0);
+  await expect(second).not.toHaveTitle(/^Error/);
+});
+
+test("US2-AS5 logging out with the cookie of an ended session removes the cookie", async ({
+  page,
+  context,
+  browser,
+}) => {
+  const account = await sharedAccount(browser);
+  await logInToAccount(page, account);
+  const copy = (await sessionCookie(context))!;
+  const second = await context.newPage();
+  await open(second, "/account", english.account_title);
+  await logOutButton(second).click();
+  await expectAddress(second, { path: "/" });
+  // The browser still sends the key of the session that has ended.
+  await context.addCookies([copy]);
+
+  await logOutButton(page).click();
+  await expectAddress(page, { path: "/" });
+  await expect(page).not.toHaveTitle(/^Error/);
+  expect(await sessionCookie(context), "the cookie is removed").toBeUndefined();
+});
+
+test("US2-AS5 the back button after logging out does not show the account again", async ({
+  page,
+  browser,
+}) => {
+  const account = await sharedAccount(browser);
+  await logInToAccount(page, account);
+  await logOutButton(page).click();
+  await expectAddress(page, { path: "/" });
+
+  await page.goBack({ waitUntil: "networkidle" });
+  await expectAddress(page, { path: "/log-in", next: "/account" });
+  await expectLogInPage(page);
+  await expect(page.locator("body")).not.toContainText(account.email);
+  await expect(page.locator("body")).not.toContainText(account.displayName);
+});
+
+test("US2-AS8 an open page whose session has ended asks to log in at the next click", async ({
+  page,
+  context,
+  browser,
+}) => {
+  const account = await sharedAccount(browser);
+  await logInToAccount(page, account);
+  const second = await context.newPage();
+  await open(second, "/account", english.account_title);
+  await open(page, "/status", `${productName()} status`);
+
+  await logOutButton(second).click();
+  await expectAddress(second, { path: "/" });
+  await headerAccount(page).click();
+
+  await expectAddress(page, { path: "/log-in", next: "/account" });
+  await expect(shown(page, english.log_in_needed)).toBeVisible();
+  await expect(announcement(page)).toContainText(english.log_in_needed);
+  await logIn(page, account);
+  await expectAccountPage(page, account);
+});
+
+test("US2-AS6 the header link 'Account' leads a visitor to log in and a player to the account", async ({
+  page,
+  browser,
+}) => {
+  const account = await sharedAccount(browser);
+  const paths = ["/", "/status", "/sign-up", "/terms", "/log-in", "/no-such-page"];
+  for (const path of paths) {
+    await page.goto(path, { waitUntil: "networkidle" });
+    await headerAccount(page).click();
+    await expectAddress(page, { path: "/log-in", next: "/account" });
+    await expect(shown(page, english.log_in_needed), `from ${path}`).toBeVisible();
+  }
+  await logInToAccount(page, account);
+  for (const path of [...paths, "/account"]) {
+    await page.goto(path, { waitUntil: "networkidle" });
+    await headerAccount(page).click();
+    await expectAccountPage(page, account);
+  }
+});
+
+// With the same answer for a wrong password, an unknown address and an unconfirmed account.
+test("US2-AS7 after 5 failed logins the right password is refused too, for every address", async ({
+  page,
+  browser,
+}) => {
+  const account = await createAccount(browser);
+  const seen: { status: number; shown: Awaited<ReturnType<typeof whatIsShown>> }[] = [];
+  for (const [name, email] of [
+    ["an account", account.email],
+    ["no account", newEmail()],
+  ]) {
+    await test.step(name, async () => {
+      await open(page, "/log-in", english.log_in_title);
+      for (let attempt = 1; attempt <= 5; attempt++) {
+        await logInAndWait(page, { email, password: `wrong-password-${attempt}` });
+        await expect(shown(page, english.error_invalid_credentials)).toBeVisible();
+        await expect(passwordInput(page)).toHaveValue("");
+      }
+      const response = await logInAndWait(page, { email, password: account.password });
+
+      await expect(shown(page, english.error_login_locked)).toBeVisible();
+      await expect(shown(page, english.error_invalid_credentials)).toHaveCount(0);
+      await expect(page).toHaveTitle(errorTitle(english.log_in_title));
+      // No link to a new confirmation email, but the one to a reset.
+      await expect(main(page).getByRole("link")).toHaveText([
+        english.forgot_password_title,
+        english.log_in_forgot,
+        english.sign_up_link,
       ]);
-      const content = await page.content();
-      expect(content).not.toContain(other.email);
-      expect(content).not.toContain(account.password);
+      await expect(emailInput(page)).toHaveValue(email);
+      await expect(passwordInput(page)).toHaveValue("");
+      expect(await page.content()).not.toContain(account.password);
+      expect(await sessionCookie(page.context())).toBeUndefined();
+      seen.push({ status: response.status(), shown: await whatIsShown(page) });
     });
+  }
+  expect(seen[1], "an address without an account").toEqual(seen[0]);
+});
 
-    test("US2-AS1 a player who is logged in gets the same login form", async ({
-      page,
-      browser,
-    }) => {
-      const account = await sharedAccount(browser);
-      await logInToAccount(page, account);
-      await open(page, "/log-in", english.log_in_title);
-      await expectLogInPage(page);
-      await expect(logInButton(page)).toBeVisible();
+test("FR-010 after 30 logins from one connection, the page says when to try again", async ({
+  page,
+  baseURL,
+}) => {
+  await open(page, "/log-in", english.log_in_title);
+  for (let sent = 0; sent < 30; sent++) {
+    const response = await page.request.post("/log-in", {
+      form: { email: newEmail(), password: newPassword() },
+      headers: { origin: baseURL!, accept: "text/html" },
+      maxRedirects: 0,
     });
+    expect(response.status(), `login ${sent + 1}`).toBe(401);
+  }
+  const email = newEmail();
+  await logIn(page, { email, password: newPassword() }, { stay: true });
 
-    test("US2-AS4 with 'Stay logged in' a reopened browser is still logged in", async ({
-      page,
-      context,
-      browser,
-    }) => {
-      const account = await sharedAccount(browser);
-      await logInToAccount(page, account, { stay: true });
+  await expect(main(page).getByText(tooManyMessage)).toBeVisible();
+  await expect(page).toHaveTitle(errorTitle(english.log_in_title));
+  await expect(emailInput(page)).toHaveValue(email);
+  await expect(stayBox(page)).toBeChecked();
+  await expect(passwordInput(page)).toHaveValue("");
+});
 
-      const cookie = (await sessionCookie(context))!;
-      expect(cookie).toMatchObject({ httpOnly: true, sameSite: "Lax", path: "/", secure: false });
-      const days = (cookie.expires - Date.now() / 1000) / 86_400;
-      expect(days, "days that the browser keeps the cookie").toBeGreaterThan(399);
-      expect(days).toBeLessThanOrEqual(400.01);
+test("US2-AS1 when the service cannot be reached, the page opens and keeps what was typed", async ({
+  page,
+}) => {
+  const email = newEmail();
+  await open(page, `${offlineUrl()}/log-in`, english.log_in_title);
+  await logIn(page, { email, password: newPassword() }, { stay: true });
 
-      // A browser that is closed keeps only the cookies with an end.
-      const kept = (await context.cookies()).filter((one) => one.expires !== -1);
-      const again = await visitWith(browser, kept);
-      try {
-        await expectAccountPage(again.page, account);
-      } finally {
-        await again.context.close();
-      }
-    });
+  await expect(shown(page, unreachable)).toBeVisible();
+  await expect(page).toHaveTitle(errorTitle(english.log_in_title));
+  await expect(emailInput(page)).toHaveValue(email);
+  await expect(stayBox(page)).toBeChecked();
+  await expect(passwordInput(page)).toHaveValue("");
+});
 
-    test("US2-AS8 FR-008 without 'Stay logged in' a reopened browser has to log in again", async ({
-      page,
-      context,
-      browser,
-    }) => {
-      const account = await sharedAccount(browser);
-      await logInToAccount(page, account);
+test("US2-AS6 when the service cannot be reached, the account page shows the error page", async ({
+  page,
+  context,
+  browser,
+}) => {
+  const account = await sharedAccount(browser);
+  await logInToAccount(page, account);
+  // A cookie counts for every port of an address, so the second web server gets it too.
+  await page.goto(`${offlineUrl()}/account`);
+  await expect(heading(page)).toHaveText("No connection");
+  await expect(page.locator("body")).not.toContainText(account.email);
+  expect(await sessionCookie(context), "the player stays logged in").toBeDefined();
+});
 
-      const cookie = (await sessionCookie(context))!;
-      expect(cookie).toMatchObject({ httpOnly: true, sameSite: "Lax", path: "/", secure: false });
-      expect(cookie.expires, "a cookie that ends with the browser").toBe(-1);
+// The header link leads to the login page again, without a new page when JavaScript runs.
+// What was said about the last try does not belong to this visit (plan.md, "Arriving from
+// /account").
+test("US2-AS6 after a failed login, 'Account' in the header takes the error away", async ({
+  page,
+}) => {
+  for (const start of ["/log-in", "/log-in?next=%2Faccount"]) {
+    await test.step(start, async () => {
+      await open(page, start, english.log_in_title);
+      await logInAndWait(page, { email: newEmail(), password: newPassword() });
+      await expect(shown(page, english.error_invalid_credentials)).toBeVisible();
+      await expect(page).toHaveTitle(errorTitle(english.log_in_title));
 
-      const kept = (await context.cookies()).filter((one) => one.expires !== -1);
-      const again = await visitWith(browser, kept);
-      try {
-        await expectLogInPage(again.page);
-        await expectAddress(again.page, { path: "/log-in", next: "/account" });
-      } finally {
-        await again.context.close();
-      }
-    });
-
-    test("US2-AS5 logging out leads to the home page and ends the session on the server", async ({
-      page,
-      context,
-      browser,
-    }) => {
-      const account = await sharedAccount(browser);
-      await logInToAccount(page, account, { stay: true });
-      const copy = await context.cookies();
-
-      await logOutButton(page).click();
-      await expectAddress(page, { path: "/" });
-      expect(await sessionCookie(context), "the cookie is removed").toBeUndefined();
-
-      await page.goto("/account", { waitUntil: "networkidle" });
-      await expectLogInPage(page);
-      // Also a copy of the cookie no longer works.
-      const again = await visitWith(browser, copy);
-      try {
-        await expectLogInPage(again.page);
-        await expect(again.page.locator("body")).not.toContainText(account.email);
-      } finally {
-        await again.context.close();
-      }
-    });
-
-    test("US2-AS5 after logging out, a second tab has to log in again", async ({
-      page,
-      context,
-      browser,
-    }) => {
-      const account = await sharedAccount(browser);
-      await logInToAccount(page, account);
-      const second = await context.newPage();
-      await open(second, "/account", english.account_title);
-
-      await logOutButton(page).click();
-      await expectAddress(page, { path: "/" });
-
-      await second.reload({ waitUntil: "networkidle" });
-      await expectLogInPage(second);
-      await expectAddress(second, { path: "/log-in", next: "/account" });
-      await expect(second.locator("body")).not.toContainText(account.email);
-    });
-
-    test("US2-AS5 logging out again in a second tab leads to the home page without an error", async ({
-      page,
-      context,
-      browser,
-    }) => {
-      const account = await sharedAccount(browser);
-      await logInToAccount(page, account);
-      const second = await context.newPage();
-      await open(second, "/account", english.account_title);
-      await logOutButton(page).click();
-      await expectAddress(page, { path: "/" });
-
-      await logOutButton(second).click();
-      await expectAddress(second, { path: "/" });
-      await expect(heading(second)).toBeVisible();
-      await expect(second.getByText(english.account_log_out_failed)).toHaveCount(0);
-      await expect(second).not.toHaveTitle(/^Error/);
-    });
-
-    test("US2-AS5 logging out with the cookie of an ended session removes the cookie", async ({
-      page,
-      context,
-      browser,
-    }) => {
-      const account = await sharedAccount(browser);
-      await logInToAccount(page, account);
-      const copy = (await sessionCookie(context))!;
-      const second = await context.newPage();
-      await open(second, "/account", english.account_title);
-      await logOutButton(second).click();
-      await expectAddress(second, { path: "/" });
-      // The browser still sends the key of the session that has ended.
-      await context.addCookies([copy]);
-
-      await logOutButton(page).click();
-      await expectAddress(page, { path: "/" });
-      await expect(page).not.toHaveTitle(/^Error/);
-      expect(await sessionCookie(context), "the cookie is removed").toBeUndefined();
-    });
-
-    test("US2-AS5 the back button after logging out does not show the account again", async ({
-      page,
-      browser,
-    }) => {
-      const account = await sharedAccount(browser);
-      await logInToAccount(page, account);
-      await logOutButton(page).click();
-      await expectAddress(page, { path: "/" });
-
-      await page.goBack({ waitUntil: "networkidle" });
-      await expectAddress(page, { path: "/log-in", next: "/account" });
-      await expectLogInPage(page);
-      await expect(page.locator("body")).not.toContainText(account.email);
-      await expect(page.locator("body")).not.toContainText(account.displayName);
-    });
-
-    test("US2-AS8 an open page whose session has ended asks to log in at the next click", async ({
-      page,
-      context,
-      browser,
-    }) => {
-      const account = await sharedAccount(browser);
-      await logInToAccount(page, account);
-      const second = await context.newPage();
-      await open(second, "/account", english.account_title);
-      await open(page, "/status", `${productName()} status`);
-
-      await logOutButton(second).click();
-      await expectAddress(second, { path: "/" });
       await headerAccount(page).click();
 
-      await expectAddress(page, { path: "/log-in", next: "/account" });
       await expect(shown(page, english.log_in_needed)).toBeVisible();
-      if (javaScript) {
-        await expect(announcement(page)).toContainText(english.log_in_needed);
-      }
-      await logIn(page, account);
-      await expectAccountPage(page, account);
-    });
-
-    test("US2-AS6 the header link 'Account' leads a visitor to log in and a player to the account", async ({
-      page,
-      browser,
-    }) => {
-      const account = await sharedAccount(browser);
-      const paths = ["/", "/status", "/sign-up", "/terms", "/log-in", "/no-such-page"];
-      for (const path of paths) {
-        await page.goto(path, { waitUntil: "networkidle" });
-        await headerAccount(page).click();
-        await expectAddress(page, { path: "/log-in", next: "/account" });
-        await expect(shown(page, english.log_in_needed), `from ${path}`).toBeVisible();
-      }
-      await logInToAccount(page, account);
-      for (const path of [...paths, "/account"]) {
-        await page.goto(path, { waitUntil: "networkidle" });
-        await headerAccount(page).click();
-        await expectAccountPage(page, account);
-      }
-    });
-
-    // With the same answer for a wrong password, an unknown address and an unconfirmed account.
-    test("US2-AS7 after 5 failed logins the right password is refused too, for every address", async ({
-      page,
-      browser,
-    }) => {
-      const account = await createAccount(browser);
-      const seen: { status: number; shown: Awaited<ReturnType<typeof whatIsShown>> }[] = [];
-      for (const [name, email] of [
-        ["an account", account.email],
-        ["no account", newEmail()],
-      ]) {
-        await test.step(name, async () => {
-          await open(page, "/log-in", english.log_in_title);
-          for (let attempt = 1; attempt <= 5; attempt++) {
-            await logInAndWait(page, { email, password: `wrong-password-${attempt}` });
-            await expect(shown(page, english.error_invalid_credentials)).toBeVisible();
-            await expect(passwordInput(page)).toHaveValue("");
-          }
-          const response = await logInAndWait(page, { email, password: account.password });
-
-          await expect(shown(page, english.error_login_locked)).toBeVisible();
-          await expect(shown(page, english.error_invalid_credentials)).toHaveCount(0);
-          await expect(page).toHaveTitle(errorTitle(english.log_in_title));
-          // No link to a new confirmation email, but the one to a reset.
-          await expect(main(page).getByRole("link")).toHaveText([
-            english.forgot_password_title,
-            english.log_in_forgot,
-            english.sign_up_link,
-          ]);
-          await expect(emailInput(page)).toHaveValue(email);
-          await expect(passwordInput(page)).toHaveValue("");
-          expect(await page.content()).not.toContain(account.password);
-          expect(await sessionCookie(page.context())).toBeUndefined();
-          seen.push({ status: response.status(), shown: await whatIsShown(page) });
-        });
-      }
-      expect(seen[1], "an address without an account").toEqual(seen[0]);
-    });
-
-    test("FR-010 after 30 logins from one connection, the page says when to try again", async ({
-      page,
-      baseURL,
-    }) => {
-      await open(page, "/log-in", english.log_in_title);
-      for (let sent = 0; sent < 30; sent++) {
-        const response = await page.request.post("/log-in", {
-          form: { email: newEmail(), password: newPassword() },
-          headers: { origin: baseURL!, accept: "text/html" },
-          maxRedirects: 0,
-        });
-        expect(response.status(), `login ${sent + 1}`).toBe(401);
-      }
-      const email = newEmail();
-      await logIn(page, { email, password: newPassword() }, { stay: true });
-
-      await expect(main(page).getByText(tooManyMessage)).toBeVisible();
-      await expect(page).toHaveTitle(errorTitle(english.log_in_title));
-      await expect(emailInput(page)).toHaveValue(email);
-      await expect(stayBox(page)).toBeChecked();
-      await expect(passwordInput(page)).toHaveValue("");
-    });
-
-    test("US2-AS1 when the service cannot be reached, the page opens and keeps what was typed", async ({
-      page,
-    }) => {
-      const email = newEmail();
-      await open(page, `${offlineUrl()}/log-in`, english.log_in_title);
-      await logIn(page, { email, password: newPassword() }, { stay: true });
-
-      await expect(shown(page, unreachable)).toBeVisible();
-      await expect(page).toHaveTitle(errorTitle(english.log_in_title));
-      await expect(emailInput(page)).toHaveValue(email);
-      await expect(stayBox(page)).toBeChecked();
-      await expect(passwordInput(page)).toHaveValue("");
-    });
-
-    test("US2-AS6 when the service cannot be reached, the account page shows the error page", async ({
-      page,
-      context,
-      browser,
-    }) => {
-      const account = await sharedAccount(browser);
-      await logInToAccount(page, account);
-      // A cookie counts for every port of an address, so the second web server gets it too.
-      await page.goto(`${offlineUrl()}/account`);
-      await expect(heading(page)).toHaveText("No connection");
-      await expect(page.locator("body")).not.toContainText(account.email);
-      expect(await sessionCookie(context), "the player stays logged in").toBeDefined();
-    });
-
-    // The header link leads to the login page again, without a new page when JavaScript runs.
-    // What was said about the last try does not belong to this visit (plan.md, "Arriving from
-    // /account").
-    test("US2-AS6 after a failed login, 'Account' in the header takes the error away", async ({
-      page,
-    }) => {
-      for (const start of ["/log-in", "/log-in?next=%2Faccount"]) {
-        await test.step(start, async () => {
-          await open(page, start, english.log_in_title);
-          await logInAndWait(page, { email: newEmail(), password: newPassword() });
-          await expect(shown(page, english.error_invalid_credentials)).toBeVisible();
-          await expect(page).toHaveTitle(errorTitle(english.log_in_title));
-
-          await headerAccount(page).click();
-
-          await expect(shown(page, english.log_in_needed)).toBeVisible();
-          await expectAddress(page, { path: "/log-in", next: "/account" });
-          await expect(shown(page, english.error_invalid_credentials)).toHaveCount(0);
-          await expect(page).toHaveTitle(pageTitle(english.log_in_title));
-        });
-      }
-    });
-
-    // Without a correction of the address, the form would go to /account and log out again.
-    test("US2-AS1 US2-AS5 after logging out and going back, the player can log in again", async ({
-      page,
-      browser,
-    }) => {
-      const account = await sharedAccount(browser);
-      await logInToAccount(page, account);
-      await logOutButton(page).click();
-      await expectAddress(page, { path: "/" });
-      await page.goBack({ waitUntil: "networkidle" });
       await expectAddress(page, { path: "/log-in", next: "/account" });
-
-      await logIn(page, account);
-
-      await expectAccountPage(page, account);
-      await expectAddress(page, { path: "/account" });
-      expect(await sessionCookie(page.context()), "logged in").toBeDefined();
+      await expect(shown(page, english.error_invalid_credentials)).toHaveCount(0);
+      await expect(page).toHaveTitle(pageTitle(english.log_in_title));
     });
+  }
+});
 
-    test("FR-014 a second player in the same browser never sees the first player's account", async ({
-      page,
-      browser,
-    }) => {
-      const first = await createAccount(browser);
-      const second = await sharedAccount(browser);
-      await logInToAccount(page, first);
-      await logOutButton(page).click();
-      await expectAddress(page, { path: "/" });
+// Without a correction of the address, the form would go to /account and log out again.
+test("US2-AS1 US2-AS5 after logging out and going back, the player can log in again", async ({
+  page,
+  browser,
+}) => {
+  const account = await sharedAccount(browser);
+  await logInToAccount(page, account);
+  await logOutButton(page).click();
+  await expectAddress(page, { path: "/" });
+  await page.goBack({ waitUntil: "networkidle" });
+  await expectAddress(page, { path: "/log-in", next: "/account" });
 
-      await headerAccount(page).click();
-      await expectLogInPage(page);
-      await logIn(page, second);
-      await expectAccountPage(page, second);
+  await logIn(page, account);
 
-      // Back through the whole history, also to the account page that the first player saw.
-      for (let step = 1; step <= 4; step++) {
-        await page.goBack({ waitUntil: "networkidle" });
-        await expect(heading(page)).toBeVisible();
-        await expect(page.locator("body")).not.toContainText(first.email);
-        await expect(page.locator("body")).not.toContainText(first.displayName);
-      }
-    });
-  });
-}
+  await expectAccountPage(page, account);
+  await expectAddress(page, { path: "/account" });
+  expect(await sessionCookie(page.context()), "logged in").toBeDefined();
+});
+
+test("FR-014 a second player in the same browser never sees the first player's account", async ({
+  page,
+  browser,
+}) => {
+  const first = await createAccount(browser);
+  const second = await sharedAccount(browser);
+  await logInToAccount(page, first);
+  await logOutButton(page).click();
+  await expectAddress(page, { path: "/" });
+
+  await headerAccount(page).click();
+  await expectLogInPage(page);
+  await logIn(page, second);
+  await expectAccountPage(page, second);
+
+  // Back through the whole history, also to the account page that the first player saw.
+  for (let step = 1; step <= 4; step++) {
+    await page.goBack({ waitUntil: "networkidle" });
+    await expect(heading(page)).toBeVisible();
+    await expect(page.locator("body")).not.toContainText(first.email);
+    await expect(page.locator("body")).not.toContainText(first.displayName);
+  }
+});
 
 // ---------------------------------------------------------------------------------------------
 // A return address of another website (spec.md, edge cases; contracts/web.md)
@@ -863,34 +848,28 @@ async function logInWithNext(
   return { asked, dialogs };
 }
 
-for (const javaScript of [true, false]) {
-  test.describe(`return address, ${javaScript ? "with" : "without"} JavaScript`, () => {
-    test.use({ javaScriptEnabled: javaScript });
+for (const next of otherWebsites) {
+  test(`US2-AS1 next=${JSON.stringify(next)} leads to the home page`, async ({
+    page,
+    browser,
+    baseURL,
+  }) => {
+    const { asked, dialogs } = await logInWithNext(page, browser, baseURL!, next);
+    expect(page.url()).toBe(`${baseURL}/`);
+    expect(asked, "requests to other websites").toEqual([]);
+    expect(dialogs).toEqual([]);
+  });
+}
 
-    for (const next of otherWebsites) {
-      test(`US2-AS1 next=${JSON.stringify(next)} leads to the home page`, async ({
-        page,
-        browser,
-        baseURL,
-      }) => {
-        const { asked, dialogs } = await logInWithNext(page, browser, baseURL!, next);
-        expect(page.url()).toBe(`${baseURL}/`);
-        expect(asked, "requests to other websites").toEqual([]);
-        expect(dialogs).toEqual([]);
-      });
-    }
-
-    for (const next of trickyPaths) {
-      test(`US2-AS1 next=${JSON.stringify(next)} stays on this website`, async ({
-        page,
-        browser,
-        baseURL,
-      }) => {
-        const { asked } = await logInWithNext(page, browser, baseURL!, next);
-        expect(new URL(page.url()).origin).toBe(new URL(baseURL!).origin);
-        expect(asked, "requests to other websites").toEqual([]);
-      });
-    }
+for (const next of trickyPaths) {
+  test(`US2-AS1 next=${JSON.stringify(next)} stays on this website`, async ({
+    page,
+    browser,
+    baseURL,
+  }) => {
+    const { asked } = await logInWithNext(page, browser, baseURL!, next);
+    expect(new URL(page.url()).origin).toBe(new URL(baseURL!).origin);
+    expect(asked, "requests to other websites").toEqual([]);
   });
 }
 

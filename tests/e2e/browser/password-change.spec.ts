@@ -16,7 +16,6 @@ import {
   open,
   pageTitle,
   productDomain,
-  resetPasswordWith,
   sentForms,
   text,
 } from "../support/accounts.ts";
@@ -167,251 +166,190 @@ async function expectBothEmpty(page: Page): Promise<void> {
 }
 
 // ---------------------------------------------------------------------------------------------
-// The scenarios, each with and without JavaScript
+// The scenarios
 
-for (const javaScript of [true, false]) {
-  test.describe(javaScript ? "with JavaScript" : "without JavaScript", () => {
-    test.use({ javaScriptEnabled: javaScript });
+// Both lifetimes of the cookie are in the API test US2AS1TheSessionGoesOnWithANewKey.
+test("US2-AS1 the change keeps this browser logged in with 'Stay logged in', ends all other sessions and tells the player by email", async ({
+  page,
+  context,
+  browser,
+}) => {
+  const account = await createAccount(browser);
+  const password = newPassword();
+  await logInToAccount(page, account, { stay: true });
+  const other = await logInElsewhere(browser, account, { stay: false });
+  // The other browser has the form open while this one changes the password.
+  await openChange(other.page);
+  const resetLink = await askForResetLink(browser, account.email);
+  const oldCookies = await context.cookies();
+  const oldKey = (await sessionCookie(context))!.value;
 
-    // One run keeps "Stay logged in" and the other does not have it.
-    const stay = javaScript;
-
-    test(`US2-AS1 the change keeps this browser logged in ${stay ? "with" : "without"} 'Stay logged in', ends all other sessions and tells the player by email`, async ({
-      page,
-      context,
-      browser,
-    }) => {
-      const account = await createAccount(browser);
-      const password = newPassword();
-      await logInToAccount(page, account, { stay });
-      const other = await logInElsewhere(browser, account, { stay: !stay });
-      // The other browser has the form open while this one changes the password.
-      await openChange(other.page);
-      const resetLink = await askForResetLink(browser, account.email);
-      const oldCookies = await context.cookies();
-      const oldKey = (await sessionCookie(context))!.value;
-
-      await test.step("the account page links to the form, between the card and Log out", async () => {
-        const target = link(page, words.accountLink);
-        await expect(target).toHaveAttribute("href", /\/account\/password$/);
-        const top = (await target.boundingBox())!.y;
-        const address = (await main(page).getByText(account.email).boundingBox())!;
-        expect(top, "below the card").toBeGreaterThan(address.y + address.height);
-        const logOut = (await button(page, words.logOut).boundingBox())!;
-        expect(top, "above Log out").toBeLessThan(logOut.y);
-        await expect(shown(page, words.changed)).toHaveCount(0);
-        await target.click();
-        await expect(heading(page)).toHaveText(words.title);
-        await expectAddress(page, { path: "/account/password" });
-      });
-
-      await test.step("change, sent with Enter", async () => {
-        await fill(page, account.password, password);
-        await newField(page).press("Enter");
-        await expectChanged(page, account);
-        await expect(page).toHaveTitle(pageTitle(words.accountTitle));
-      });
-
-      await test.step("this browser has a new key with the same lifetime", async () => {
-        const cookie = (await sessionCookie(context))!;
-        expect(cookie.value === oldKey, "the same key as before").toBe(false);
-        expect(cookie).toMatchObject({ httpOnly: true, sameSite: "Lax", path: "/" });
-        if (stay) {
-          const days = (cookie.expires - Date.now() / 1000) / 86_400;
-          expect(days, "days that the browser keeps the cookie").toBeGreaterThan(399);
-        } else {
-          expect(cookie.expires, "until the browser closes").toBe(-1);
-        }
-        await open(page, "/account", words.accountTitle);
-        await expectAccountPage(page, account);
-        // The message belongs to the change only.
-        await expect(shown(page, words.changed)).toHaveCount(0);
-        await open(page, "/account?done=other", words.accountTitle);
-        await expect(shown(page, words.changed)).toHaveCount(0);
-      });
-
-      await test.step("the form that was open in the other browser changes nothing", async () => {
-        await fill(other.page, password, newPassword());
-        await submitButton(other.page).click();
-        await expectAskedToLogIn(other.page);
-        await other.context.close();
-      });
-
-      await test.step("a copy of the old cookie does not work", async () => {
-        await inOtherBrowser(browser, async (copy, copyContext) => {
-          await copyContext.addCookies(oldCookies);
-          await copy.goto("/account", { waitUntil: "networkidle" });
-          await expectAskedToLogIn(copy, "/account");
-        });
-      });
-
-      await test.step("only the new password works, and the reset link no longer", async () => {
-        await expectLoginRefused(browser, account, words.invalidCredentials);
-        await expectLoginWorks(browser, { ...account, password });
-        await page.goto(resetLink);
-        await expect(heading(page)).toHaveText(text.failedTitle);
-      });
-
-      await test.step("the notice", async () => {
-        // The confirmation, the reset link and the notice.
-        const [notice] = await waitForEmails(account.email, 3);
-        expect(notice.subject).toBe(words.emailSubject);
-        expect(notice.from).toEqual({ name: productName(), address: supportEmail() });
-        expect(notice.text.replaceAll("\r\n", "\n").trim()).toBe(
-          [
-            `The password of your ${productName()} account was changed. Your account was logged out on all other devices.`,
-            "If this was you, you do not need to do anything.",
-            "If this was not you, set a new password now:",
-            linkTo(notice, "/forgot-password"),
-            "Also change the password of your email account, because someone else may be able to read your emails.",
-            `${productName()}\n${productDomain()}\nQuestions or problems? ${supportEmail()}`,
-          ].join("\n\n"),
-        );
-      });
-    });
-
-    test("US2-AS2 US2-AS3 a wrong current password or a new one that breaks the rules is shown at its field and changes nothing", async ({
-      page,
-      browser,
-    }) => {
-      const account = await createAccount(browser);
-      const good = newPassword();
-
-      await test.step("without a session, the page asks to log in and leads back", async () => {
-        await page.goto("/account/password", { waitUntil: "networkidle" });
-        await expectAskedToLogIn(page);
-        await logIn(page, account);
-        await expect(heading(page)).toHaveText(words.title);
-        await expectAddress(page, { path: "/account/password" });
-      });
-
-      await test.step("the form", async () => {
-        const response = await openChange(page);
-        expect(response.headers()["cache-control"]).toContain("no-store");
-        await expect(page).toHaveTitle(pageTitle(words.title));
-        await expect(shown(page, words.intro)).toBeVisible();
-        await expect(shown(page, text.allRequired)).toBeVisible();
-        for (const field of [currentField(page), newField(page)]) {
-          await expect(field).toHaveAttribute("type", "password");
-          await expect(field).toHaveAttribute("required", "");
-          await expect(field).toHaveValue("");
-        }
-        await expect(currentField(page)).toHaveAttribute("name", "currentPassword");
-        await expect(currentField(page)).toHaveAttribute("autocomplete", "current-password");
-        await expect(currentField(page)).toHaveAccessibleDescription("");
-        await expect(newField(page)).toHaveAttribute("name", "newPassword");
-        await expect(newField(page)).toHaveAttribute("autocomplete", "new-password");
-        await expect(newField(page)).toHaveAccessibleDescription(text.passwordHint);
-        // Without JavaScript, a button to show a password would do nothing, so there is none.
-        for (const show of [words.showCurrent, words.showNew]) {
-          await expect(button(page, show)).toHaveCount(javaScript ? 1 : 0);
-          if (javaScript) await expect(button(page, show)).toBeVisible();
-        }
-        await expect(link(page, words.back)).toHaveAttribute("href", /\/account$/);
-        await expectAddressForManagers(page, account);
-      });
-
-      const sent = sentForms(page);
-      await test.step("both empty", async () => {
-        await submitButton(page).click();
-        await expectFieldError(page, "current", text.required);
-        await expectFieldError(page, "new", text.required);
-        // With JavaScript, the browser finds this and sends nothing.
-        expect(sent).toHaveLength(javaScript ? 0 : 1);
-      });
-
-      // What the browser and the web server check themselves.
-      for (const [name, current, next, field, message] of [
-        ["a short new password", "wrong-password-0", "short", "new", text.passwordTooShort],
-        ["11 spaces", account.password, " ".repeat(11), "new", text.passwordTooShort],
-        ["a new one of 129", account.password, "x".repeat(129), "new", words.tooLong],
-        ["a current one of 129", "x".repeat(129), good, "current", words.tooLong],
-        ["other characters", account.password, "é".repeat(12), "new", text.passwordCharacters],
-      ] as const) {
-        await test.step(name, async () => {
-          await openChange(page);
-          const before = sent.length;
-          await fill(page, current, next);
-          await submitButton(page).click();
-          await expectFieldError(page, field, message);
-          // The fields are checked before the password.
-          await expect(shown(page, words.wrongCurrent)).toHaveCount(0);
-          if (javaScript) {
-            // Only the browser's own check failed, so what was typed stays.
-            expect(sent).toHaveLength(before);
-            await expect(currentField(page)).toHaveValue(current);
-            await expect(newField(page)).toHaveValue(next);
-          } else {
-            await expectBothEmpty(page);
-            expect(await page.content()).not.toContain(current);
-          }
-        });
-      }
-
-      // What only the API knows.
-      for (const [name, current, next, field, message] of [
-        ["a common new password", account.password, "1q2w3e4r5t6y", "new", text.tooCommon],
-        ["a wrong current password", newPassword(), good, "current", words.wrongCurrent],
-      ] as const) {
-        await test.step(name, async () => {
-          await openChange(page);
-          await send(page, current, next);
-          await expectFieldError(page, field, message);
-          await expectBothEmpty(page);
-          const content = await page.content();
-          expect(content).not.toContain(current);
-          expect(content).not.toContain(next);
-          await expectAddressForManagers(page, account);
-        });
-      }
-
-      await open(page, "/account", words.accountTitle);
-      await expectAccountPage(page, account);
-      await expectLoginWorks(browser, account);
-    });
-  });
-}
-
-// ---------------------------------------------------------------------------------------------
-// The login lock (FR-002). What it shows with JavaScript is in the accessibility tests.
-
-test.describe("without JavaScript", () => {
-  test.use({ javaScriptEnabled: false });
-
-  test("US2-AS2 wrong current passwords count towards the login lock, the player stays logged in, and a reset ends it", async ({
-    page,
-    context,
-    browser,
-  }) => {
-    const account = await createAccount(browser);
-    await logInToAccount(page, account);
-    for (let attempt = 1; attempt <= 5; attempt++) {
-      await openChange(page);
-      await send(page, `wrong-password-${attempt}`, newPassword());
-      await expectFieldError(page, "current", words.wrongCurrent);
-    }
-
-    await openChange(page);
-    await send(page, account.password, newPassword());
-
-    await expect(shown(page, words.locked)).toBeVisible();
-    await expect(link(page, words.reset)).toHaveAttribute("href", /\/forgot-password$/);
-    await expect(page).toHaveTitle(errorTitle(words.title));
+  await test.step("the account page links to the form, between the card and Log out", async () => {
+    const target = link(page, words.accountLink);
+    await expect(target).toHaveAttribute("href", /\/account\/password$/);
+    const top = (await target.boundingBox())!.y;
+    const address = (await main(page).getByText(account.email).boundingBox())!;
+    expect(top, "below the card").toBeGreaterThan(address.y + address.height);
+    const logOut = (await button(page, words.logOut).boundingBox())!;
+    expect(top, "above Log out").toBeLessThan(logOut.y);
+    await expect(shown(page, words.changed)).toHaveCount(0);
+    await target.click();
+    await expect(heading(page)).toHaveText(words.title);
     await expectAddress(page, { path: "/account/password" });
-    await expectBothEmpty(page);
-    expect(await sessionCookie(context), "still logged in").toBeDefined();
+  });
+
+  await test.step("change, sent with Enter", async () => {
+    await fill(page, account.password, password);
+    await newField(page).press("Enter");
+    await expectChanged(page, account);
+    await expect(page).toHaveTitle(pageTitle(words.accountTitle));
+  });
+
+  await test.step("this browser has a new key with the same lifetime", async () => {
+    const cookie = (await sessionCookie(context))!;
+    expect(cookie.value === oldKey, "the same key as before").toBe(false);
+    expect(cookie).toMatchObject({ httpOnly: true, sameSite: "Lax", path: "/" });
+    const days = (cookie.expires - Date.now() / 1000) / 86_400;
+    expect(days, "days that the browser keeps the cookie").toBeGreaterThan(399);
     await open(page, "/account", words.accountTitle);
     await expectAccountPage(page, account);
-    await expectLoginRefused(browser, account, words.locked);
-
-    const password = newPassword();
-    await resetPasswordWith(browser, await askForResetLink(browser, account.email), password);
-    await logInToAccount(page, { ...account, password });
-    await openChange(page);
-    // The same password again is accepted (spec, edge cases).
-    await send(page, password, password);
-    await expectChanged(page, account);
+    // The message belongs to the change only.
+    await expect(shown(page, words.changed)).toHaveCount(0);
+    await open(page, "/account?done=other", words.accountTitle);
+    await expect(shown(page, words.changed)).toHaveCount(0);
   });
+
+  await test.step("the form that was open in the other browser changes nothing", async () => {
+    await fill(other.page, password, newPassword());
+    await submitButton(other.page).click();
+    await expectAskedToLogIn(other.page);
+    await other.context.close();
+  });
+
+  await test.step("a copy of the old cookie does not work", async () => {
+    await inOtherBrowser(browser, async (copy, copyContext) => {
+      await copyContext.addCookies(oldCookies);
+      await copy.goto("/account", { waitUntil: "networkidle" });
+      await expectAskedToLogIn(copy, "/account");
+    });
+  });
+
+  await test.step("only the new password works, and the reset link no longer", async () => {
+    await expectLoginRefused(browser, account, words.invalidCredentials);
+    await expectLoginWorks(browser, { ...account, password });
+    await page.goto(resetLink);
+    await expect(heading(page)).toHaveText(text.failedTitle);
+  });
+
+  await test.step("the notice", async () => {
+    // The confirmation, the reset link and the notice.
+    const [notice] = await waitForEmails(account.email, 3);
+    expect(notice.subject).toBe(words.emailSubject);
+    expect(notice.from).toEqual({ name: productName(), address: supportEmail() });
+    expect(notice.text.replaceAll("\r\n", "\n").trim()).toBe(
+      [
+        `The password of your ${productName()} account was changed. Your account was logged out on all other devices.`,
+        "If this was you, you do not need to do anything.",
+        "If this was not you, set a new password now:",
+        linkTo(notice, "/forgot-password"),
+        "Also change the password of your email account, because someone else may be able to read your emails.",
+        `${productName()}\n${productDomain()}\nQuestions or problems? ${supportEmail()}`,
+      ].join("\n\n"),
+    );
+  });
+});
+
+test("US2-AS2 US2-AS3 a wrong current password or a new one that breaks the rules is shown at its field and changes nothing", async ({
+  page,
+  browser,
+}) => {
+  const account = await createAccount(browser);
+  const good = newPassword();
+
+  await test.step("without a session, the page asks to log in and leads back", async () => {
+    await page.goto("/account/password", { waitUntil: "networkidle" });
+    await expectAskedToLogIn(page);
+    await logIn(page, account);
+    await expect(heading(page)).toHaveText(words.title);
+    await expectAddress(page, { path: "/account/password" });
+  });
+
+  await test.step("the form", async () => {
+    const response = await openChange(page);
+    expect(response.headers()["cache-control"]).toContain("no-store");
+    await expect(page).toHaveTitle(pageTitle(words.title));
+    await expect(shown(page, words.intro)).toBeVisible();
+    await expect(shown(page, text.allRequired)).toBeVisible();
+    for (const field of [currentField(page), newField(page)]) {
+      await expect(field).toHaveAttribute("type", "password");
+      await expect(field).toHaveAttribute("required", "");
+      await expect(field).toHaveValue("");
+    }
+    await expect(currentField(page)).toHaveAttribute("name", "currentPassword");
+    await expect(currentField(page)).toHaveAttribute("autocomplete", "current-password");
+    await expect(currentField(page)).toHaveAccessibleDescription("");
+    await expect(newField(page)).toHaveAttribute("name", "newPassword");
+    await expect(newField(page)).toHaveAttribute("autocomplete", "new-password");
+    await expect(newField(page)).toHaveAccessibleDescription(text.passwordHint);
+    for (const show of [words.showCurrent, words.showNew]) {
+      await expect(button(page, show)).toBeVisible();
+    }
+    await expect(link(page, words.back)).toHaveAttribute("href", /\/account$/);
+    await expectAddressForManagers(page, account);
+  });
+
+  const sent = sentForms(page);
+  await test.step("both empty", async () => {
+    await submitButton(page).click();
+    await expectFieldError(page, "current", text.required);
+    await expectFieldError(page, "new", text.required);
+    // The browser finds this and sends nothing.
+    expect(sent).toHaveLength(0);
+  });
+
+  // What the browser and the web server check themselves.
+  for (const [name, current, next, field, message] of [
+    ["a short new password", "wrong-password-0", "short", "new", text.passwordTooShort],
+    ["11 spaces", account.password, " ".repeat(11), "new", text.passwordTooShort],
+    ["a new one of 129", account.password, "x".repeat(129), "new", words.tooLong],
+    ["a current one of 129", "x".repeat(129), good, "current", words.tooLong],
+    ["other characters", account.password, "é".repeat(12), "new", text.passwordCharacters],
+  ] as const) {
+    await test.step(name, async () => {
+      await openChange(page);
+      const before = sent.length;
+      await fill(page, current, next);
+      await submitButton(page).click();
+      await expectFieldError(page, field, message);
+      // The fields are checked before the password.
+      await expect(shown(page, words.wrongCurrent)).toHaveCount(0);
+      // Only the browser's own check failed, so what was typed stays.
+      expect(sent).toHaveLength(before);
+      await expect(currentField(page)).toHaveValue(current);
+      await expect(newField(page)).toHaveValue(next);
+    });
+  }
+
+  // What only the API knows.
+  for (const [name, current, next, field, message] of [
+    ["a common new password", account.password, "1q2w3e4r5t6y", "new", text.tooCommon],
+    ["a wrong current password", newPassword(), good, "current", words.wrongCurrent],
+  ] as const) {
+    await test.step(name, async () => {
+      await openChange(page);
+      await send(page, current, next);
+      await expectFieldError(page, field, message);
+      await expectBothEmpty(page);
+      const content = await page.content();
+      expect(content).not.toContain(current);
+      expect(content).not.toContain(next);
+      await expectAddressForManagers(page, account);
+    });
+  }
+
+  await open(page, "/account", words.accountTitle);
+  await expectAccountPage(page, account);
+  await expectLoginWorks(browser, account);
 });
 
 // ---------------------------------------------------------------------------------------------

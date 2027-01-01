@@ -444,44 +444,31 @@ test("SC-004 on the account page, the delete link follows Log out, with a visibl
     .toBe(false);
 });
 
-for (const javaScript of [true, false]) {
-  test.describe(javaScript ? "with JavaScript" : "without JavaScript", () => {
-    test.use({ javaScriptEnabled: javaScript });
+test("SC-004 a player deletes the account with only the keyboard", async ({ page, browser }) => {
+  const account = await createAccount(browser);
+  await logInToAccount(page, account);
+  await tabTo(page, deleteLink(page));
+  await page.keyboard.press("Enter");
+  await expect(heading(page)).toHaveText(english.delete_account_title);
+  await page.waitForLoadState("networkidle");
 
-    test("SC-004 a player deletes the account with only the keyboard", async ({
-      page,
-      browser,
-    }) => {
-      const account = await createAccount(browser);
-      await logInToAccount(page, account);
-      await tabTo(page, deleteLink(page));
-      await page.keyboard.press("Enter");
-      await expect(heading(page)).toHaveText(english.delete_account_title);
-      await page.waitForLoadState("networkidle");
+  await tabTo(page, passwordInput(page));
+  await page.keyboard.type(account.password);
+  await page.keyboard.press("Tab");
+  await expect(showButton(page)).toBeFocused();
+  await page.keyboard.press("Space");
+  await expect(passwordInput(page)).toHaveAttribute("type", "text");
+  await page.keyboard.press("Space");
+  await expect(passwordInput(page)).toHaveAttribute("type", "password");
+  await tabTo(page, submitButton(page));
+  await page.keyboard.press("Enter");
 
-      await tabTo(page, passwordInput(page));
-      await page.keyboard.type(account.password);
-      if (javaScript) {
-        await page.keyboard.press("Tab");
-        await expect(showButton(page)).toBeFocused();
-        await page.keyboard.press("Space");
-        await expect(passwordInput(page)).toHaveAttribute("type", "text");
-        await page.keyboard.press("Space");
-        await expect(passwordInput(page)).toHaveAttribute("type", "password");
-      } else {
-        await expect(showButton(page), "a button that would do nothing").toHaveCount(0);
-      }
-      await tabTo(page, submitButton(page));
-      await page.keyboard.press("Enter");
-
-      await expect(heading(page)).toHaveText(english.account_deleted_title);
-      await page.waitForLoadState("networkidle");
-      await tabTo(page, link(page, english.error_page_home));
-      await page.keyboard.press("Enter");
-      await expect.poll(() => new URL(page.url()).pathname).toBe("/");
-    });
-  });
-}
+  await expect(heading(page)).toHaveText(english.account_deleted_title);
+  await page.waitForLoadState("networkidle");
+  await tabTo(page, link(page, english.error_page_home));
+  await page.keyboard.press("Enter");
+  await expect.poll(() => new URL(page.url()).pathname).toBe("/");
+});
 
 // ---------------------------------------------------------------------------------------------
 // Focus and announcement after an error

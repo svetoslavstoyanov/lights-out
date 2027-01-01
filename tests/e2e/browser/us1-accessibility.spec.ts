@@ -545,20 +545,6 @@ test("FR-017 a password can be shown and hidden again in both forms", async ({ p
   await expectShowAndHide(page);
 });
 
-test.describe("without JavaScript", () => {
-  test.use({ javaScriptEnabled: false });
-
-  test("FR-017 there is no button to show a password, which would do nothing", async ({ page }) => {
-    await open(page, "/sign-up", text.signUpTitle);
-    await expect(passwordField(page)).toBeVisible();
-    await expect(showPassword(page)).toHaveCount(0);
-
-    await open(page, await signUpForLink(page, newDetails()), text.confirmTitle);
-    await expect(passwordField(page)).toBeVisible();
-    await expect(showPassword(page)).toHaveCount(0);
-  });
-});
-
 /** A busy button and a read-only field stay usable for the keyboard: neither is `disabled`. */
 async function expectSending(page: Page, busy: string, inputs: Locator[]): Promise<void> {
   await expect(button(page, busy)).toHaveAttribute("aria-disabled", "true");

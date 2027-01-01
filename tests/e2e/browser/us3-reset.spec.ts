@@ -287,637 +287,623 @@ const refusedPasswords = [
 ] as const;
 
 // ---------------------------------------------------------------------------------------------
-// The scenarios, each with and without JavaScript
+// The scenarios
 
-for (const javaScript of [true, false]) {
-  test.describe(javaScript ? "with JavaScript" : "without JavaScript", () => {
-    test.use({ javaScriptEnabled: javaScript });
+test("US3-AS1 the page to ask for a reset has its field and texts", async ({ page }) => {
+  const response = await openForgot(page);
+  expect(response.headers()["cache-control"]).toContain("no-store");
+  await expect(page).toHaveTitle(pageTitle(english.forgot_password_title));
+  await expect(shown(page, english.forgot_password_text)).toBeVisible();
+  await expect(emailInput(page)).toHaveAttribute("type", "email");
+  await expect(emailInput(page)).toHaveAttribute("autocomplete", "email");
+  await expect(emailInput(page)).toHaveAttribute("required", "");
+  await expect(emailInput(page)).toHaveAccessibleDescription("");
+  await expect(main(page).locator("input:not([type=hidden])")).toHaveCount(1);
+  await expect(sendButton(page)).toBeVisible();
+  await expect(main(page).getByRole("link")).toHaveCount(0);
+  await expect(sentMessage(page)).toHaveCount(0);
+});
 
-    test("US3-AS1 the page to ask for a reset has its field and texts", async ({ page }) => {
-      const response = await openForgot(page);
-      expect(response.headers()["cache-control"]).toContain("no-store");
-      await expect(page).toHaveTitle(pageTitle(english.forgot_password_title));
-      await expect(shown(page, english.forgot_password_text)).toBeVisible();
-      await expect(emailInput(page)).toHaveAttribute("type", "email");
-      await expect(emailInput(page)).toHaveAttribute("autocomplete", "email");
-      await expect(emailInput(page)).toHaveAttribute("required", "");
-      await expect(emailInput(page)).toHaveAccessibleDescription("");
-      await expect(main(page).locator("input:not([type=hidden])")).toHaveCount(1);
-      await expect(sendButton(page)).toBeVisible();
-      await expect(main(page).getByRole("link")).toHaveCount(0);
-      await expect(sentMessage(page)).toHaveCount(0);
+test("US3-AS1 after sending, the page says what happens and keeps the address", async ({
+  page,
+}) => {
+  const email = newEmail();
+  await openForgot(page);
+  const response = await sendForgot(page, email);
+
+  expect(response.status()).toBe(200);
+  expect(response.headers()["cache-control"]).toContain("no-store");
+  await expect(sentMessage(page)).toBeVisible();
+  await expect(page).toHaveTitle(pageTitle(english.check_email_title));
+  await expect(heading(page)).toHaveText(english.forgot_password_title);
+  expect(pathOf(page)).toBe("/forgot-password");
+  await expect(emailInput(page)).toHaveValue(email);
+  await expect(sendButton(page)).toBeVisible();
+  await expect(
+    main(page).getByRole("heading", { level: 2, name: english.no_email_title }),
+  ).toBeVisible();
+  await expect(main(page).getByRole("listitem")).toHaveText([
+    english.no_email_spam,
+    english.no_email_limit,
+    `${english.forgot_password_no_account} ${english.sign_up_link}`,
+  ]);
+  await link(page, english.sign_up_link).click();
+  await expect(heading(page)).toHaveText(signUpText.signUpTitle);
+});
+
+test("US3-AS1 US3-AS4 SC-004 a confirmed, an unconfirmed, a locked and an unknown address get the same page", async ({
+  page,
+  browser,
+}) => {
+  const confirmed = await createAccount(browser);
+  const unconfirmed = newDetails();
+  await signUp(page, unconfirmed);
+  const locked = newEmail();
+  await open(page, "/log-in", english.log_in_title);
+  for (let attempt = 1; attempt <= 6; attempt++) {
+    await logIn(page, locked, `wrong-password-${attempt}`);
+  }
+  await expect(shown(page, english.error_login_locked)).toBeVisible();
+
+  const seen: unknown[] = [];
+  for (const email of [confirmed.email, unconfirmed.email, newEmail(), locked]) {
+    await openForgot(page);
+    const response = await sendForgot(page, email);
+    await expect(sentMessage(page)).toBeVisible();
+    seen.push({
+      status: response.status(),
+      title: await page.title(),
+      text: await main(page).innerText(),
+      links: await mainLinks(page),
     });
+  }
+  expect(seen[1], "an unconfirmed account").toEqual(seen[0]);
+  expect(seen[2], "an unknown address").toEqual(seen[0]);
+  expect(seen[3], "a locked address").toEqual(seen[0]);
+});
 
-    test("US3-AS1 after sending, the page says what happens and keeps the address", async ({
-      page,
-    }) => {
-      const email = newEmail();
-      await openForgot(page);
-      const response = await sendForgot(page, email);
+test("US3-AS4 only a confirmed account gets a reset link, and an unconfirmed one stays as it was", async ({
+  page,
+  browser,
+}) => {
+  const unconfirmed = newDetails();
+  const confirmationLink = await signUpForLink(page, unconfirmed);
+  const confirmed = await createAccount(browser);
+  const unknown = newEmail();
 
+  // The unknown address first, so that its email would have been sent before the others.
+  for (const email of [unknown, unconfirmed.email, confirmed.email]) {
+    await askForReset(page, email);
+  }
+  const finish = await waitForEmail(unconfirmed.email, "email_finish_sign_up_subject");
+  linkTo(finish, "/sign-up");
+  expect(finish.text).not.toContain("/reset-password");
+  const reset = await waitForEmail(confirmed.email, "email_password_reset_subject");
+  linkTo(reset, "/reset-password");
+  expect(await emailsTo(unknown), "emails to an unknown address").toEqual([]);
+
+  await open(page, confirmationLink, signUpText.confirmTitle);
+  await confirmWith(page, unconfirmed.password);
+  await expect(shown(page, english.log_in_confirmed)).toBeVisible();
+});
+
+test("US3-AS2 US3-AS3 a player who forgot the password sets a new one and is told by email", async ({
+  page,
+  context,
+  browser,
+}) => {
+  const account = await createAccount(browser);
+  await open(page, "/log-in", english.log_in_title);
+  await link(page, english.log_in_forgot).click();
+  await expect(heading(page)).toHaveText(english.forgot_password_title);
+  await sendForgot(page, account.email);
+  await expect(sentMessage(page)).toBeVisible();
+  const sent = await waitForEmail(account.email, "email_password_reset_subject");
+  await openReset(page, linkTo(sent, "/reset-password"));
+  expect(
+    await emailsWith(account.email, "email_password_changed_subject"),
+    "no notice before the password changed",
+  ).toEqual([]);
+
+  const password = newPassword();
+  await save(page, password);
+  await expectDone(page);
+  await expect(announcement(page)).toContainText(english.log_in_reset);
+  expect(await hasSession(context), "not logged in by the reset").toBe(false);
+  await expect(emailInput(page)).toHaveValue("");
+
+  const notice = await waitForEmail(account.email, "email_password_changed_subject");
+  linkTo(notice, "/forgot-password");
+  expect(notice.text).not.toContain(password);
+
+  await logIn(page, account.email, account.password);
+  await expect(shown(page, english.error_invalid_credentials)).toBeVisible();
+  await expect(shown(page, english.log_in_reset)).toHaveCount(0);
+  await logIn(page, account.email, password);
+  await expect(heading(page)).toHaveText(english.account_title);
+});
+
+test("US3-AS2 after a reset, neither the Account link nor the back button shows the account", async ({
+  page,
+  browser,
+}) => {
+  const account = await createAccount(browser);
+  await open(page, "/log-in", english.log_in_title);
+  await logIn(page, account.email, account.password);
+  await expect(heading(page)).toHaveText(english.account_title);
+  // The link of the email opens in the tab that showed the account.
+  await openReset(page, await resetLinkFor(browser, account.email));
+  await save(page, newPassword());
+  await expectDone(page);
+
+  // Back over the reset page and the login, to where the account was shown.
+  await expect(async () => {
+    // The browser can refuse to show an earlier answer to a form again, which is as good.
+    await page.goBack({ waitUntil: "networkidle" }).catch(() => {});
+    await expect(page.locator("body")).not.toContainText(account.email, { timeout: 500 });
+    await expectAddress(page, { path: "/log-in", next: "/account" });
+  }).toPass({ timeout: 15_000 });
+  await expect(page.locator("body")).not.toContainText(account.email);
+
+  await bannerLink(page, english.layout_account).click();
+  await expectAddress(page, { path: "/log-in", next: "/account" });
+  await expect(page.locator("body")).not.toContainText(account.email);
+});
+
+test("US3-AS2 a reset logs the player out everywhere, also in a second browser", async ({
+  page,
+  browser,
+}) => {
+  const account = await createAccount(browser);
+  await inOtherBrowser(browser, async (second, secondContext) => {
+    for (const one of [page, second]) {
+      await open(one, "/log-in", english.log_in_title);
+      await logIn(one, account.email, account.password);
+      await expect(heading(one)).toHaveText(english.account_title);
+    }
+    expect(await hasSession(secondContext)).toBe(true);
+
+    await openReset(page, await resetLinkFor(browser, account.email));
+    await save(page, newPassword());
+    await expectDone(page);
+
+    for (const one of [second, page]) {
+      await one.goto("/account", { waitUntil: "networkidle" });
+      await expectAddress(one, { path: "/log-in", next: "/account" });
+      await expect(one.locator("body")).not.toContainText(account.email);
+    }
+  });
+});
+
+test("US3-AS2 the locked message leads to the reset, which ends the lock", async ({
+  page,
+  browser,
+}) => {
+  const account = await createAccount(browser);
+  await open(page, "/log-in", english.log_in_title);
+  for (let attempt = 1; attempt <= 6; attempt++) {
+    await logIn(page, account.email, `wrong-password-${attempt}`);
+  }
+  await expect(shown(page, english.error_login_locked)).toBeVisible();
+  await expect(main(page).getByRole("link")).toHaveText([
+    english.forgot_password_title,
+    english.log_in_forgot,
+    english.sign_up_link,
+  ]);
+
+  await link(page, english.forgot_password_title).click();
+  await expect(heading(page)).toHaveText(english.forgot_password_title);
+  await sendForgot(page, account.email);
+  const sent = await waitForEmail(account.email, "email_password_reset_subject");
+  await openReset(page, linkTo(sent, "/reset-password"));
+  const password = newPassword();
+  await save(page, password);
+  await expectDone(page);
+
+  await logIn(page, account.email, password);
+  await expect(heading(page)).toHaveText(english.account_title);
+});
+
+test("US3-AS2 the page of a reset link has its field, hint and texts, and opening it uses nothing", async ({
+  page,
+  browser,
+}) => {
+  const account = await createAccount(browser);
+  const resetLink = await resetLinkFor(browser, account.email);
+  // As an email program opens a link on its own (spec.md, edge cases).
+  for (let time = 0; time < 2; time++) {
+    expect((await page.request.get(resetLink)).status()).toBe(200);
+  }
+
+  const response = await openReset(page, resetLink);
+  expect(response.headers()["cache-control"]).toContain("no-store");
+  await expect(page).toHaveTitle(pageTitle(english.reset_password_title));
+  await expect(shown(page, english.reset_password_text)).toBeVisible();
+  const input = newPasswordInput(page);
+  await expect(input).toHaveAttribute("type", "password");
+  await expect(input).toHaveAttribute("autocomplete", "new-password");
+  await expect(input).toHaveAttribute("required", "");
+  await expect(input).toHaveValue("");
+  await expect(input).toHaveAccessibleDescription(english.form_password_hint);
+  await expect(main(page).locator("input:not([type=hidden])")).toHaveCount(1);
+  await expect(showButton(page)).toBeVisible();
+  await expect(saveButton(page)).toBeVisible();
+
+  await save(page, newPassword());
+  await expectDone(page);
+});
+
+test("US3-AS2 a refused new password is named at the field, and the link still works", async ({
+  page,
+  browser,
+}) => {
+  const account = await createAccount(browser);
+  const resetLink = await resetLinkFor(browser, account.email);
+  const written: string[] = [];
+  page.on("console", (message) => written.push(message.text()));
+  await openReset(page, resetLink);
+  const sent = sentForms(page);
+
+  for (const [name, password, message] of refusedPasswords) {
+    await test.step(name, async () => {
+      const before = sent.length;
+      await save(page, password);
+      await expect(newPasswordInput(page)).toHaveAccessibleDescription(
+        `${english.form_password_hint} ${english[message]}`,
+      );
+      await expect(newPasswordInput(page)).toHaveAttribute("aria-invalid", "true");
+      await expect(shown(page, english.error_validation_failed)).toBeVisible();
+      await expect(page).toHaveTitle(errorTitle(english.reset_password_title));
+      await expect(heading(page)).toHaveText(english.reset_password_title);
+
+      // Only the server's list makes a request.
+      const sentIt = name === "too common";
+      expect(sent.length - before, "forms that were sent").toBe(Number(sentIt));
+      await expect(newPasswordInput(page)).toHaveValue(sentIt ? "" : password);
+      const content = await page.content();
+      if (password) expect(content).not.toContain(password);
+      expect(content).not.toContain(tokenOf(resetLink));
+    });
+  }
+  for (const one of [tokenOf(resetLink), "1q2w3e4r5t6y"]) {
+    expect(written.join("\n"), "what the browser wrote down").not.toContain(one);
+  }
+
+  const password = newPassword();
+  await save(page, password);
+  await expectDone(page);
+  await open(page, "/log-in", english.log_in_title);
+  await logIn(page, account.email, password);
+  await expect(heading(page)).toHaveText(english.account_title);
+});
+
+test("US3-AS2 a used link says so and cannot set another password", async ({ page, browser }) => {
+  const account = await createAccount(browser);
+  const resetLink = await resetLinkFor(browser, account.email);
+  await openReset(page, resetLink);
+  await save(page, newPassword());
+  await expectDone(page);
+
+  await page.goto(resetLink, { waitUntil: "networkidle" });
+  await expectFailedLink(page, "used");
+});
+
+test("US3-AS2 only the newest link works, and an old one is replaced", async ({
+  page,
+  browser,
+}) => {
+  const account = await createAccount(browser);
+  const older = await resetLinkFor(browser, account.email, 1);
+  const newer = await resetLinkFor(browser, account.email, 2);
+
+  // The older link is marked only after the newer email has been accepted.
+  await expect(async () => {
+    await page.goto(older, { waitUntil: "networkidle" });
+    await expect(heading(page)).toHaveText(english.confirm_email_failed_title, {
+      timeout: 500,
+    });
+  }).toPass({ timeout: 10_000 });
+  await expectFailedLink(page, "replaced");
+  await openReset(page, newer);
+});
+
+test("US3-AS2 an expired link says so", async ({ page, browser }) => {
+  const account = await createAccount(browser);
+  const resetLink = await resetLinkFor(browser, account.email);
+  expireLinks(account.email);
+
+  await page.goto(resetLink, { waitUntil: "networkidle" });
+  await expectFailedLink(page, "expired");
+});
+
+test("US3-AS2 an unknown, missing or too long token, or one for another purpose, is an unknown link", async ({
+  page,
+}) => {
+  const details = newDetails();
+  const confirmation = tokenOf(await signUpForLink(page, details));
+  for (const [name, query] of [
+    ["no token", ""],
+    ["an empty token", "?token="],
+    ["a made-up token", "?token=a-made-up-link"],
+    ["a very long token", `?token=${"a".repeat(2000)}`],
+    ["the token of a confirmation link", `?token=${confirmation}`],
+  ]) {
+    await test.step(name, async () => {
+      const response = (await page.goto(`/reset-password${query}`))!;
       expect(response.status()).toBe(200);
       expect(response.headers()["cache-control"]).toContain("no-store");
-      await expect(sentMessage(page)).toBeVisible();
-      await expect(page).toHaveTitle(pageTitle(english.check_email_title));
-      await expect(heading(page)).toHaveText(english.forgot_password_title);
-      expect(pathOf(page)).toBe("/forgot-password");
-      await expect(emailInput(page)).toHaveValue(email);
-      await expect(sendButton(page)).toBeVisible();
-      await expect(
-        main(page).getByRole("heading", { level: 2, name: english.no_email_title }),
-      ).toBeVisible();
-      await expect(main(page).getByRole("listitem")).toHaveText([
-        english.no_email_spam,
-        english.no_email_limit,
-        `${english.forgot_password_no_account} ${english.sign_up_link}`,
-      ]);
-      await link(page, english.sign_up_link).click();
-      await expect(heading(page)).toHaveText(signUpText.signUpTitle);
-    });
-
-    test("US3-AS1 US3-AS4 SC-004 a confirmed, an unconfirmed, a locked and an unknown address get the same page", async ({
-      page,
-      browser,
-    }) => {
-      const confirmed = await createAccount(browser);
-      const unconfirmed = newDetails();
-      await signUp(page, unconfirmed);
-      const locked = newEmail();
-      await open(page, "/log-in", english.log_in_title);
-      for (let attempt = 1; attempt <= 6; attempt++) {
-        await logIn(page, locked, `wrong-password-${attempt}`);
-      }
-      await expect(shown(page, english.error_login_locked)).toBeVisible();
-
-      const seen: unknown[] = [];
-      for (const email of [confirmed.email, unconfirmed.email, newEmail(), locked]) {
-        await openForgot(page);
-        const response = await sendForgot(page, email);
-        await expect(sentMessage(page)).toBeVisible();
-        seen.push({
-          status: response.status(),
-          title: await page.title(),
-          text: await main(page).innerText(),
-          links: await mainLinks(page),
-        });
-      }
-      expect(seen[1], "an unconfirmed account").toEqual(seen[0]);
-      expect(seen[2], "an unknown address").toEqual(seen[0]);
-      expect(seen[3], "a locked address").toEqual(seen[0]);
-    });
-
-    test("US3-AS4 only a confirmed account gets a reset link, and an unconfirmed one stays as it was", async ({
-      page,
-      browser,
-    }) => {
-      const unconfirmed = newDetails();
-      const confirmationLink = await signUpForLink(page, unconfirmed);
-      const confirmed = await createAccount(browser);
-      const unknown = newEmail();
-
-      // The unknown address first, so that its email would have been sent before the others.
-      for (const email of [unknown, unconfirmed.email, confirmed.email]) {
-        await askForReset(page, email);
-      }
-      const finish = await waitForEmail(unconfirmed.email, "email_finish_sign_up_subject");
-      linkTo(finish, "/sign-up");
-      expect(finish.text).not.toContain("/reset-password");
-      const reset = await waitForEmail(confirmed.email, "email_password_reset_subject");
-      linkTo(reset, "/reset-password");
-      expect(await emailsTo(unknown), "emails to an unknown address").toEqual([]);
-
-      await open(page, confirmationLink, signUpText.confirmTitle);
-      await confirmWith(page, unconfirmed.password);
-      await expect(shown(page, english.log_in_confirmed)).toBeVisible();
-    });
-
-    test("US3-AS2 US3-AS3 a player who forgot the password sets a new one and is told by email", async ({
-      page,
-      context,
-      browser,
-    }) => {
-      const account = await createAccount(browser);
-      await open(page, "/log-in", english.log_in_title);
-      await link(page, english.log_in_forgot).click();
-      await expect(heading(page)).toHaveText(english.forgot_password_title);
-      await sendForgot(page, account.email);
-      await expect(sentMessage(page)).toBeVisible();
-      const sent = await waitForEmail(account.email, "email_password_reset_subject");
-      await openReset(page, linkTo(sent, "/reset-password"));
-      expect(
-        await emailsWith(account.email, "email_password_changed_subject"),
-        "no notice before the password changed",
-      ).toEqual([]);
-
-      const password = newPassword();
-      await save(page, password);
-      await expectDone(page);
-      if (javaScript) await expect(announcement(page)).toContainText(english.log_in_reset);
-      expect(await hasSession(context), "not logged in by the reset").toBe(false);
-      await expect(emailInput(page)).toHaveValue("");
-
-      const notice = await waitForEmail(account.email, "email_password_changed_subject");
-      linkTo(notice, "/forgot-password");
-      expect(notice.text).not.toContain(password);
-
-      await logIn(page, account.email, account.password);
-      await expect(shown(page, english.error_invalid_credentials)).toBeVisible();
-      await expect(shown(page, english.log_in_reset)).toHaveCount(0);
-      await logIn(page, account.email, password);
-      await expect(heading(page)).toHaveText(english.account_title);
-    });
-
-    test("US3-AS2 after a reset, neither the Account link nor the back button shows the account", async ({
-      page,
-      browser,
-    }) => {
-      const account = await createAccount(browser);
-      await open(page, "/log-in", english.log_in_title);
-      await logIn(page, account.email, account.password);
-      await expect(heading(page)).toHaveText(english.account_title);
-      // The link of the email opens in the tab that showed the account.
-      await openReset(page, await resetLinkFor(browser, account.email));
-      await save(page, newPassword());
-      await expectDone(page);
-
-      // Back over the reset page and the login, to where the account was shown.
-      await expect(async () => {
-        // The browser can refuse to show an earlier answer to a form again, which is as good.
-        await page.goBack({ waitUntil: "networkidle" }).catch(() => {});
-        await expect(page.locator("body")).not.toContainText(account.email, { timeout: 500 });
-        await expectAddress(page, { path: "/log-in", next: "/account" });
-      }).toPass({ timeout: 15_000 });
-      await expect(page.locator("body")).not.toContainText(account.email);
-
-      await bannerLink(page, english.layout_account).click();
-      await expectAddress(page, { path: "/log-in", next: "/account" });
-      await expect(page.locator("body")).not.toContainText(account.email);
-    });
-
-    test("US3-AS2 a reset logs the player out everywhere, also in a second browser", async ({
-      page,
-      browser,
-    }) => {
-      const account = await createAccount(browser);
-      await inOtherBrowser(browser, async (second, secondContext) => {
-        for (const one of [page, second]) {
-          await open(one, "/log-in", english.log_in_title);
-          await logIn(one, account.email, account.password);
-          await expect(heading(one)).toHaveText(english.account_title);
-        }
-        expect(await hasSession(secondContext)).toBe(true);
-
-        await openReset(page, await resetLinkFor(browser, account.email));
-        await save(page, newPassword());
-        await expectDone(page);
-
-        for (const one of [second, page]) {
-          await one.goto("/account", { waitUntil: "networkidle" });
-          await expectAddress(one, { path: "/log-in", next: "/account" });
-          await expect(one.locator("body")).not.toContainText(account.email);
-        }
-      });
-    });
-
-    test("US3-AS2 the locked message leads to the reset, which ends the lock", async ({
-      page,
-      browser,
-    }) => {
-      const account = await createAccount(browser);
-      await open(page, "/log-in", english.log_in_title);
-      for (let attempt = 1; attempt <= 6; attempt++) {
-        await logIn(page, account.email, `wrong-password-${attempt}`);
-      }
-      await expect(shown(page, english.error_login_locked)).toBeVisible();
-      await expect(main(page).getByRole("link")).toHaveText([
-        english.forgot_password_title,
-        english.log_in_forgot,
-        english.sign_up_link,
-      ]);
-
-      await link(page, english.forgot_password_title).click();
-      await expect(heading(page)).toHaveText(english.forgot_password_title);
-      await sendForgot(page, account.email);
-      const sent = await waitForEmail(account.email, "email_password_reset_subject");
-      await openReset(page, linkTo(sent, "/reset-password"));
-      const password = newPassword();
-      await save(page, password);
-      await expectDone(page);
-
-      await logIn(page, account.email, password);
-      await expect(heading(page)).toHaveText(english.account_title);
-    });
-
-    test("US3-AS2 the page of a reset link has its field, hint and texts, and opening it uses nothing", async ({
-      page,
-      browser,
-    }) => {
-      const account = await createAccount(browser);
-      const resetLink = await resetLinkFor(browser, account.email);
-      // As an email program opens a link on its own (spec.md, edge cases).
-      for (let time = 0; time < 2; time++) {
-        expect((await page.request.get(resetLink)).status()).toBe(200);
-      }
-
-      const response = await openReset(page, resetLink);
-      expect(response.headers()["cache-control"]).toContain("no-store");
-      await expect(page).toHaveTitle(pageTitle(english.reset_password_title));
-      await expect(shown(page, english.reset_password_text)).toBeVisible();
-      const input = newPasswordInput(page);
-      await expect(input).toHaveAttribute("type", "password");
-      await expect(input).toHaveAttribute("autocomplete", "new-password");
-      await expect(input).toHaveAttribute("required", "");
-      await expect(input).toHaveValue("");
-      await expect(input).toHaveAccessibleDescription(english.form_password_hint);
-      await expect(main(page).locator("input:not([type=hidden])")).toHaveCount(1);
-      await expect(showButton(page)).toHaveCount(javaScript ? 1 : 0);
-      await expect(saveButton(page)).toBeVisible();
-
-      await save(page, newPassword());
-      await expectDone(page);
-    });
-
-    test("US3-AS2 a refused new password is named at the field, and the link still works", async ({
-      page,
-      browser,
-    }) => {
-      const account = await createAccount(browser);
-      const resetLink = await resetLinkFor(browser, account.email);
-      const written: string[] = [];
-      page.on("console", (message) => written.push(message.text()));
-      await openReset(page, resetLink);
-      const sent = sentForms(page);
-
-      for (const [name, password, message] of refusedPasswords) {
-        await test.step(name, async () => {
-          const before = sent.length;
-          await save(page, password);
-          await expect(newPasswordInput(page)).toHaveAccessibleDescription(
-            `${english.form_password_hint} ${english[message]}`,
-          );
-          await expect(newPasswordInput(page)).toHaveAttribute("aria-invalid", "true");
-          await expect(shown(page, english.error_validation_failed)).toBeVisible();
-          await expect(page).toHaveTitle(errorTitle(english.reset_password_title));
-          await expect(heading(page)).toHaveText(english.reset_password_title);
-
-          // With JavaScript, only the server's list makes a request.
-          const sentIt = !javaScript || name === "too common";
-          if (javaScript) expect(sent.length - before, "forms that were sent").toBe(Number(sentIt));
-          await expect(newPasswordInput(page)).toHaveValue(sentIt ? "" : password);
-          const content = await page.content();
-          if (password) expect(content).not.toContain(password);
-          expect(content).not.toContain(tokenOf(resetLink));
-        });
-      }
-      for (const one of [tokenOf(resetLink), "1q2w3e4r5t6y"]) {
-        expect(written.join("\n"), "what the browser wrote down").not.toContain(one);
-      }
-
-      const password = newPassword();
-      await save(page, password);
-      await expectDone(page);
-      await open(page, "/log-in", english.log_in_title);
-      await logIn(page, account.email, password);
-      await expect(heading(page)).toHaveText(english.account_title);
-    });
-
-    test("US3-AS2 a used link says so and cannot set another password", async ({
-      page,
-      browser,
-    }) => {
-      const account = await createAccount(browser);
-      const resetLink = await resetLinkFor(browser, account.email);
-      await openReset(page, resetLink);
-      await save(page, newPassword());
-      await expectDone(page);
-
-      await page.goto(resetLink, { waitUntil: "networkidle" });
-      await expectFailedLink(page, "used");
-    });
-
-    test("US3-AS2 only the newest link works, and an old one is replaced", async ({
-      page,
-      browser,
-    }) => {
-      const account = await createAccount(browser);
-      const older = await resetLinkFor(browser, account.email, 1);
-      const newer = await resetLinkFor(browser, account.email, 2);
-
-      // The older link is marked only after the newer email has been accepted.
-      await expect(async () => {
-        await page.goto(older, { waitUntil: "networkidle" });
-        await expect(heading(page)).toHaveText(english.confirm_email_failed_title, {
-          timeout: 500,
-        });
-      }).toPass({ timeout: 10_000 });
-      await expectFailedLink(page, "replaced");
-      await openReset(page, newer);
-    });
-
-    test("US3-AS2 an expired link says so", async ({ page, browser }) => {
-      const account = await createAccount(browser);
-      const resetLink = await resetLinkFor(browser, account.email);
-      expireLinks(account.email);
-
-      await page.goto(resetLink, { waitUntil: "networkidle" });
-      await expectFailedLink(page, "expired");
-    });
-
-    test("US3-AS2 an unknown, missing or too long token, or one for another purpose, is an unknown link", async ({
-      page,
-    }) => {
-      const details = newDetails();
-      const confirmation = tokenOf(await signUpForLink(page, details));
-      for (const [name, query] of [
-        ["no token", ""],
-        ["an empty token", "?token="],
-        ["a made-up token", "?token=a-made-up-link"],
-        ["a very long token", `?token=${"a".repeat(2000)}`],
-        ["the token of a confirmation link", `?token=${confirmation}`],
-      ]) {
-        await test.step(name, async () => {
-          const response = (await page.goto(`/reset-password${query}`))!;
-          expect(response.status()).toBe(200);
-          expect(response.headers()["cache-control"]).toContain("no-store");
-          await expectFailedLink(page, "unknown");
-        });
-      }
-    });
-
-    test("US3-AS2 a link that is used while the page is open shows why after sending", async ({
-      page,
-      browser,
-    }) => {
-      const account = await createAccount(browser);
-      const resetLink = await resetLinkFor(browser, account.email);
-      await openReset(page, resetLink);
-      await inOtherBrowser(browser, async (other) => {
-        await openReset(other, resetLink);
-        await save(other, newPassword());
-        await expectDone(other);
-      });
-
-      const password = newPassword();
-      await save(page, password);
-      await expectFailedLink(page, "used");
-      if (javaScript) await expect(heading(page)).toBeFocused();
-      expect(await page.content()).not.toContain(password);
-    });
-
-    test("US3-AS2 a link that is replaced while the page is open shows why after sending", async ({
-      page,
-      browser,
-    }) => {
-      const account = await createAccount(browser);
-      const older = await resetLinkFor(browser, account.email, 1);
-      await openReset(page, older);
-      await resetLinkFor(browser, account.email, 2);
-      await inOtherBrowser(browser, async (other) => {
-        await expect(async () => {
-          await other.goto(older, { waitUntil: "networkidle" });
-          await expect(heading(other)).toHaveText(english.confirm_email_failed_title, {
-            timeout: 500,
-          });
-        }).toPass({ timeout: 10_000 });
-      });
-
-      await save(page, newPassword());
-      await expectFailedLink(page, "replaced");
-      if (javaScript) await expect(heading(page)).toBeFocused();
-    });
-
-    test("US3-AS2 a link that expires while the page is open shows why after sending", async ({
-      page,
-      browser,
-    }) => {
-      const account = await createAccount(browser);
-      await openReset(page, await resetLinkFor(browser, account.email));
-      expireLinks(account.email);
-
-      await save(page, newPassword());
-      await expectFailedLink(page, "expired");
-      if (javaScript) await expect(heading(page)).toBeFocused();
-    });
-
-    test("US3-AS2 a link that the API no longer knows shows why after sending", async ({
-      page,
-      browser,
-    }) => {
-      const account = await createAccount(browser);
-      await openReset(page, await resetLinkFor(browser, account.email));
-      // As if the link had been deleted while the page was open.
-      await page.route("**/reset-password**", (route) => {
-        if (route.request().method() !== "POST") return route.fallback();
-        const url = new URL(route.request().url());
-        url.searchParams.set("token", "a-link-that-is-gone");
-        return route.continue({ url: url.href });
-      });
-
-      await save(page, newPassword());
       await expectFailedLink(page, "unknown");
-      if (javaScript) await expect(heading(page)).toBeFocused();
     });
+  }
+});
 
-    test("US3-AS1 a missing or wrong address is shown at its field", async ({ page }) => {
-      await openForgot(page);
-      const sent = sentForms(page);
-      for (const [value, message] of [
-        ["", "error_field_required"],
-        ["name.example", "error_field_invalid_email"],
-        [`${"a".repeat(250)}@test.example`, "error_field_too_long"],
-      ] as const) {
-        await test.step(message, async () => {
-          await emailInput(page).fill(value);
-          await sendButton(page).click();
-          await expect(emailInput(page)).toHaveAccessibleDescription(english[message]);
-          await expect(shown(page, english.error_validation_failed)).toBeVisible();
-          await expect(page).toHaveTitle(errorTitle(english.forgot_password_title));
-          await expect(emailInput(page)).toHaveValue(value);
-          await expect(sentMessage(page)).toHaveCount(0);
-        });
-      }
-      // With JavaScript, the browser finds these problems and sends nothing.
-      expect(sent).toHaveLength(javaScript ? 0 : 3);
-    });
-
-    test("US3-AS1 after 10 requests from one connection, the page says when to try again", async ({
-      page,
-      baseURL,
-    }) => {
-      await openForgot(page);
-      for (let sent = 0; sent < 10; sent++) {
-        const response = await page.request.post("/forgot-password", {
-          form: { email: newEmail() },
-          headers: { origin: baseURL!, accept: "text/html" },
-        });
-        expect(response.status(), `request ${sent + 1}`).toBe(200);
-      }
-      const email = newEmail();
-      const response = await sendForgot(page, email);
-
-      await expect(main(page).getByText(tooManyMessage())).toBeVisible();
-      if (!javaScript) expect(response.status()).toBe(429);
-      await expect(page).toHaveTitle(errorTitle(english.forgot_password_title));
-      await expect(emailInput(page)).toHaveValue(email);
-      await expect(sentMessage(page)).toHaveCount(0);
-    });
-
-    test("US3-AS1 after 3 reset emails to one address, the page stays the same and the newest link works", async ({
-      page,
-      browser,
-    }) => {
-      const account = await createAccount(browser);
-      let newest = "";
-      for (let count = 1; count <= 3; count++) {
-        await askForReset(page, account.email);
-        const sent = await waitForEmail(account.email, "email_password_reset_subject", count);
-        newest = linkTo(sent, "/reset-password");
-      }
-      await askForReset(page, account.email);
-      // A later email, after which a fourth one would have arrived.
-      const other = await createAccount(browser);
-      await askForReset(page, other.email);
-      await waitForEmail(other.email, "email_password_reset_subject");
-      expect(await emailsWith(account.email, "email_password_reset_subject")).toHaveLength(3);
-
-      await openReset(page, newest);
-      await save(page, newPassword());
-      await expectDone(page);
-    });
-
-    test("US3-AS1 when the service cannot be reached, the address stays", async ({ page }) => {
-      const email = newEmail();
-      await openForgot(page, english, offlineUrl());
-      await sendForgot(page, email);
-
-      await expect(shown(page, english.error_service_unavailable)).toBeVisible();
-      await expect(page).toHaveTitle(errorTitle(english.forgot_password_title));
-      await expect(emailInput(page)).toHaveValue(email);
-      await expect(sentMessage(page)).toHaveCount(0);
-      await expect(main(page).getByRole("listitem")).toHaveCount(0);
-    });
-
-    test("US3-AS2 when the service cannot be reached, a reset link opens the error page", async ({
-      page,
-    }) => {
-      await page.goto(`${offlineUrl()}/reset-password?token=any-link`);
-      await expect(heading(page)).toHaveText(english.error_page_connection_title);
-      await expect(main(page).locator("input")).toHaveCount(0);
-    });
-
-    test("US3-AS2 when the service fails while saving, the form stays without the password", async ({
-      page,
-      browser,
-    }) => {
-      const account = await createAccount(browser);
-      const resetLink = await resetLinkFor(browser, account.email);
-      await openReset(page, resetLink);
-      // The form goes to the second web server, whose API has nothing listening.
-      await page.route("**/reset-password**", async (route) => {
-        const request = route.request();
-        if (request.method() !== "POST") return route.fallback();
-        const url = new URL(request.url());
-        const origin = offlineUrl();
-        const response = await route.fetch({
-          url: `${origin}${url.pathname}${url.search}`,
-          headers: { ...(await request.allHeaders()), origin, host: new URL(origin).host },
-          maxRedirects: 0,
-        });
-        await route.fulfill({ response });
-      });
-
-      const password = newPassword();
-      await save(page, password);
-      await expect(shown(page, english.error_service_unavailable)).toBeVisible();
-      await expect(page).toHaveTitle(errorTitle(english.reset_password_title));
-      await expect(newPasswordInput(page)).toHaveValue("");
-      const content = await page.content();
-      expect(content).not.toContain(password);
-      expect(content).not.toContain(tokenOf(resetLink));
-      if (javaScript) {
-        // Only the message explains this, so focus stays on the button that was pressed.
-        await expect(saveButton(page)).toBeFocused();
-        await expect(announcement(page)).toContainText(english.error_service_unavailable);
-      }
-
-      await page.unrouteAll({ behavior: "wait" });
-      await save(page, password);
-      await expectDone(page);
-    });
-
-    test("US3-AS2 a player who is logged in sees the same pages", async ({ page, browser }) => {
-      const account = await createAccount(browser);
-      await open(page, "/log-in", english.log_in_title);
-      await logIn(page, account.email, account.password);
-      await expect(heading(page)).toHaveText(english.account_title);
-
-      await openForgot(page);
-      await expect(sendButton(page)).toBeVisible();
-      await openReset(page, await resetLinkFor(browser, account.email));
-      await expect(newPasswordInput(page)).toBeVisible();
-    });
-
-    test("US3-AS2 the login page always has the link to a reset, above the line to sign up", async ({
-      page,
-    }) => {
-      await open(page, "/log-in", english.log_in_title);
-      await expect(main(page).getByRole("link")).toHaveText([
-        english.log_in_forgot,
-        english.sign_up_link,
-      ]);
-      expect(await mainLinks(page)).toEqual(["/forgot-password", "/sign-up"]);
-      const submit = (await button(page, english.log_in_submit).boundingBox())!;
-      const forgot = (await link(page, english.log_in_forgot).boundingBox())!;
-      const signUpLine = (await main(page)
-        .locator("p")
-        .filter({ hasText: english.log_in_no_account })
-        .boundingBox())!;
-      expect(forgot.y, "below the button").toBeGreaterThanOrEqual(submit.y + submit.height);
-      expect(signUpLine.y, "above the line to sign up").toBeGreaterThanOrEqual(
-        forgot.y + forgot.height,
-      );
-
-      await logIn(page, newEmail(), newPassword());
-      await expect(shown(page, english.error_invalid_credentials)).toBeVisible();
-      await expect(main(page).getByRole("link")).toHaveText([
-        english.log_in_new_confirmation,
-        english.log_in_forgot,
-        english.sign_up_link,
-      ]);
-      await link(page, english.log_in_forgot).click();
-      await expect(heading(page)).toHaveText(english.forgot_password_title);
-    });
-
-    test("US3-AS2 only one message of arrival shows, and `done` wins over `next`", async ({
-      page,
-    }) => {
-      const all = () => [english.log_in_reset, english.log_in_confirmed, english.log_in_needed];
-      for (const [query, expected] of [
-        ["done=reset", "log_in_reset"],
-        ["done=reset&next=%2Faccount", "log_in_reset"],
-        ["done=confirmed&next=%2Faccount", "log_in_confirmed"],
-        ["done=other&next=%2Faccount", "log_in_needed"],
-        ["done=other", undefined],
-      ] as const) {
-        await test.step(query, async () => {
-          await open(page, `/log-in?${query}`, english.log_in_title);
-          for (const message of all()) {
-            await expect(shown(page, message)).toHaveCount(
-              expected && message === english[expected] ? 1 : 0,
-            );
-          }
-        });
-      }
-
-      // The first try takes the message away, and `done` stays in the address.
-      await open(page, "/log-in?done=reset", english.log_in_title);
-      await logIn(page, newEmail(), newPassword());
-      await expect(shown(page, english.error_invalid_credentials)).toBeVisible();
-      await expect(shown(page, english.log_in_reset)).toHaveCount(0);
-      expect(new URL(page.url()).searchParams.get("done")).toBe("reset");
-    });
+test("US3-AS2 a link that is used while the page is open shows why after sending", async ({
+  page,
+  browser,
+}) => {
+  const account = await createAccount(browser);
+  const resetLink = await resetLinkFor(browser, account.email);
+  await openReset(page, resetLink);
+  await inOtherBrowser(browser, async (other) => {
+    await openReset(other, resetLink);
+    await save(other, newPassword());
+    await expectDone(other);
   });
-}
+
+  const password = newPassword();
+  await save(page, password);
+  await expectFailedLink(page, "used");
+  await expect(heading(page)).toBeFocused();
+  expect(await page.content()).not.toContain(password);
+});
+
+test("US3-AS2 a link that is replaced while the page is open shows why after sending", async ({
+  page,
+  browser,
+}) => {
+  const account = await createAccount(browser);
+  const older = await resetLinkFor(browser, account.email, 1);
+  await openReset(page, older);
+  await resetLinkFor(browser, account.email, 2);
+  await inOtherBrowser(browser, async (other) => {
+    await expect(async () => {
+      await other.goto(older, { waitUntil: "networkidle" });
+      await expect(heading(other)).toHaveText(english.confirm_email_failed_title, {
+        timeout: 500,
+      });
+    }).toPass({ timeout: 10_000 });
+  });
+
+  await save(page, newPassword());
+  await expectFailedLink(page, "replaced");
+  await expect(heading(page)).toBeFocused();
+});
+
+test("US3-AS2 a link that expires while the page is open shows why after sending", async ({
+  page,
+  browser,
+}) => {
+  const account = await createAccount(browser);
+  await openReset(page, await resetLinkFor(browser, account.email));
+  expireLinks(account.email);
+
+  await save(page, newPassword());
+  await expectFailedLink(page, "expired");
+  await expect(heading(page)).toBeFocused();
+});
+
+test("US3-AS2 a link that the API no longer knows shows why after sending", async ({
+  page,
+  browser,
+}) => {
+  const account = await createAccount(browser);
+  await openReset(page, await resetLinkFor(browser, account.email));
+  // As if the link had been deleted while the page was open.
+  await page.route("**/reset-password**", (route) => {
+    if (route.request().method() !== "POST") return route.fallback();
+    const url = new URL(route.request().url());
+    url.searchParams.set("token", "a-link-that-is-gone");
+    return route.continue({ url: url.href });
+  });
+
+  await save(page, newPassword());
+  await expectFailedLink(page, "unknown");
+  await expect(heading(page)).toBeFocused();
+});
+
+test("US3-AS1 a missing or wrong address is shown at its field", async ({ page }) => {
+  await openForgot(page);
+  const sent = sentForms(page);
+  for (const [value, message] of [
+    ["", "error_field_required"],
+    ["name.example", "error_field_invalid_email"],
+    [`${"a".repeat(250)}@test.example`, "error_field_too_long"],
+  ] as const) {
+    await test.step(message, async () => {
+      await emailInput(page).fill(value);
+      await sendButton(page).click();
+      await expect(emailInput(page)).toHaveAccessibleDescription(english[message]);
+      await expect(shown(page, english.error_validation_failed)).toBeVisible();
+      await expect(page).toHaveTitle(errorTitle(english.forgot_password_title));
+      await expect(emailInput(page)).toHaveValue(value);
+      await expect(sentMessage(page)).toHaveCount(0);
+    });
+  }
+  // The browser finds these problems and sends nothing.
+  expect(sent).toHaveLength(0);
+});
+
+test("US3-AS1 after 10 requests from one connection, the page says when to try again", async ({
+  page,
+  baseURL,
+}) => {
+  await openForgot(page);
+  for (let sent = 0; sent < 10; sent++) {
+    const response = await page.request.post("/forgot-password", {
+      form: { email: newEmail() },
+      headers: { origin: baseURL!, accept: "text/html" },
+    });
+    expect(response.status(), `request ${sent + 1}`).toBe(200);
+  }
+  const email = newEmail();
+  await sendForgot(page, email);
+
+  await expect(main(page).getByText(tooManyMessage())).toBeVisible();
+  await expect(page).toHaveTitle(errorTitle(english.forgot_password_title));
+  await expect(emailInput(page)).toHaveValue(email);
+  await expect(sentMessage(page)).toHaveCount(0);
+});
+
+test("US3-AS1 after 3 reset emails to one address, the page stays the same and the newest link works", async ({
+  page,
+  browser,
+}) => {
+  const account = await createAccount(browser);
+  let newest = "";
+  for (let count = 1; count <= 3; count++) {
+    await askForReset(page, account.email);
+    const sent = await waitForEmail(account.email, "email_password_reset_subject", count);
+    newest = linkTo(sent, "/reset-password");
+  }
+  await askForReset(page, account.email);
+  // A later email, after which a fourth one would have arrived.
+  const other = await createAccount(browser);
+  await askForReset(page, other.email);
+  await waitForEmail(other.email, "email_password_reset_subject");
+  expect(await emailsWith(account.email, "email_password_reset_subject")).toHaveLength(3);
+
+  await openReset(page, newest);
+  await save(page, newPassword());
+  await expectDone(page);
+});
+
+test("US3-AS1 when the service cannot be reached, the address stays", async ({ page }) => {
+  const email = newEmail();
+  await openForgot(page, english, offlineUrl());
+  await sendForgot(page, email);
+
+  await expect(shown(page, english.error_service_unavailable)).toBeVisible();
+  await expect(page).toHaveTitle(errorTitle(english.forgot_password_title));
+  await expect(emailInput(page)).toHaveValue(email);
+  await expect(sentMessage(page)).toHaveCount(0);
+  await expect(main(page).getByRole("listitem")).toHaveCount(0);
+});
+
+test("US3-AS2 when the service cannot be reached, a reset link opens the error page", async ({
+  page,
+}) => {
+  await page.goto(`${offlineUrl()}/reset-password?token=any-link`);
+  await expect(heading(page)).toHaveText(english.error_page_connection_title);
+  await expect(main(page).locator("input")).toHaveCount(0);
+});
+
+test("US3-AS2 when the service fails while saving, the form stays without the password", async ({
+  page,
+  browser,
+}) => {
+  const account = await createAccount(browser);
+  const resetLink = await resetLinkFor(browser, account.email);
+  await openReset(page, resetLink);
+  // The form goes to the second web server, whose API has nothing listening.
+  await page.route("**/reset-password**", async (route) => {
+    const request = route.request();
+    if (request.method() !== "POST") return route.fallback();
+    const url = new URL(request.url());
+    const origin = offlineUrl();
+    const response = await route.fetch({
+      url: `${origin}${url.pathname}${url.search}`,
+      headers: { ...(await request.allHeaders()), origin, host: new URL(origin).host },
+      maxRedirects: 0,
+    });
+    await route.fulfill({ response });
+  });
+
+  const password = newPassword();
+  await save(page, password);
+  await expect(shown(page, english.error_service_unavailable)).toBeVisible();
+  await expect(page).toHaveTitle(errorTitle(english.reset_password_title));
+  await expect(newPasswordInput(page)).toHaveValue("");
+  const content = await page.content();
+  expect(content).not.toContain(password);
+  expect(content).not.toContain(tokenOf(resetLink));
+  // Only the message explains this, so focus stays on the button that was pressed.
+  await expect(saveButton(page)).toBeFocused();
+  await expect(announcement(page)).toContainText(english.error_service_unavailable);
+
+  await page.unrouteAll({ behavior: "wait" });
+  await save(page, password);
+  await expectDone(page);
+});
+
+test("US3-AS2 a player who is logged in sees the same pages", async ({ page, browser }) => {
+  const account = await createAccount(browser);
+  await open(page, "/log-in", english.log_in_title);
+  await logIn(page, account.email, account.password);
+  await expect(heading(page)).toHaveText(english.account_title);
+
+  await openForgot(page);
+  await expect(sendButton(page)).toBeVisible();
+  await openReset(page, await resetLinkFor(browser, account.email));
+  await expect(newPasswordInput(page)).toBeVisible();
+});
+
+test("US3-AS2 the login page always has the link to a reset, above the line to sign up", async ({
+  page,
+}) => {
+  await open(page, "/log-in", english.log_in_title);
+  await expect(main(page).getByRole("link")).toHaveText([
+    english.log_in_forgot,
+    english.sign_up_link,
+  ]);
+  expect(await mainLinks(page)).toEqual(["/forgot-password", "/sign-up"]);
+  const submit = (await button(page, english.log_in_submit).boundingBox())!;
+  const forgot = (await link(page, english.log_in_forgot).boundingBox())!;
+  const signUpLine = (await main(page)
+    .locator("p")
+    .filter({ hasText: english.log_in_no_account })
+    .boundingBox())!;
+  expect(forgot.y, "below the button").toBeGreaterThanOrEqual(submit.y + submit.height);
+  expect(signUpLine.y, "above the line to sign up").toBeGreaterThanOrEqual(
+    forgot.y + forgot.height,
+  );
+
+  await logIn(page, newEmail(), newPassword());
+  await expect(shown(page, english.error_invalid_credentials)).toBeVisible();
+  await expect(main(page).getByRole("link")).toHaveText([
+    english.log_in_new_confirmation,
+    english.log_in_forgot,
+    english.sign_up_link,
+  ]);
+  await link(page, english.log_in_forgot).click();
+  await expect(heading(page)).toHaveText(english.forgot_password_title);
+});
+
+test("US3-AS2 only one message of arrival shows, and `done` wins over `next`", async ({ page }) => {
+  const all = () => [english.log_in_reset, english.log_in_confirmed, english.log_in_needed];
+  for (const [query, expected] of [
+    ["done=reset", "log_in_reset"],
+    ["done=reset&next=%2Faccount", "log_in_reset"],
+    ["done=confirmed&next=%2Faccount", "log_in_confirmed"],
+    ["done=other&next=%2Faccount", "log_in_needed"],
+    ["done=other", undefined],
+  ] as const) {
+    await test.step(query, async () => {
+      await open(page, `/log-in?${query}`, english.log_in_title);
+      for (const message of all()) {
+        await expect(shown(page, message)).toHaveCount(
+          expected && message === english[expected] ? 1 : 0,
+        );
+      }
+    });
+  }
+
+  // The first try takes the message away, and `done` stays in the address.
+  await open(page, "/log-in?done=reset", english.log_in_title);
+  await logIn(page, newEmail(), newPassword());
+  await expect(shown(page, english.error_invalid_credentials)).toBeVisible();
+  await expect(shown(page, english.log_in_reset)).toHaveCount(0);
+  expect(new URL(page.url()).searchParams.get("done")).toBe("reset");
+});
 
 // ---------------------------------------------------------------------------------------------
 // The language of the emails

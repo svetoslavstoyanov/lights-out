@@ -91,7 +91,7 @@ Places: `A` = `apps/api/tests/LightsOut.Api.AcceptanceTests`, `U` = `apps/api/te
 | Password stays out of the answer | change password | `W/routes/account/password/page.server.test.ts: shows a wrong current password at its field, with a text of its own` | |
 | Password stays out of the answer | delete | `W/routes/account/delete/page.server.test.ts: shows a wrong password at its field, with a text of its own` | |
 | A password manager field is not sent (003 plan) | change password | `W/routes/account/password/page.test.ts: tells a password manager the address of the account, without showing or sending it` | |
-| Forms send by POST (004 FR-004) | every form | none yet, added by T004 | |
+| Forms send by POST (004 FR-004) | every form | `W/routes/forms.test.ts: FR-004 every form sends by POST`<br>`W/routes/forms.test.ts: FR-004 no button changes the method of its form` | |
 | No secret in the repository (001 FR-006, FR-014) | every commit | `E/tooling/us3-problems.spec.ts: US3-AS2 SC-004 a made-up key fails verify:secrets`<br>`E/tooling/us3-problems.spec.ts: US3-AS2 SC-004 a key that was committed and removed again still fails verify:secrets` | |
 | No email leaves a developer's computer (001 FR-012) | every email | `E/tooling/us1-mail.spec.ts: FR-012 a message is caught by the local mail server, which cannot pass it on` | |
 | The password of the mail server goes only over encryption | every email | `U/Email/EmailSenderTests.cs: APasswordIsNeverSentToAServerWithoutEncryption`<br>`U/Email/EmailSenderTests.cs: ACertificateThatNobodyTrustsIsRefused` | |
@@ -124,9 +124,11 @@ The five actions without a test use the same check of SvelteKit as the five with
 | A new nonce for each page (002 FR-019) | every page | `E/browser/protection.spec.ts: FR-019 each page gets a new nonce` | |
 | HTTPS only, over HTTPS (002 FR-019) | every page | `W/lib/server/headers.test.ts: on %s, sends Strict-Transport-Security: %s` | |
 | Headers on redirects (002 FR-019) | sign up | `E/browser/protection.spec.ts: FR-019 the redirect after signing up has every protection header` | `W/lib/server/headers.test.ts: protects a redirect, whose own headers cannot be changed` |
-| Headers on redirects (002 FR-019) | private page, log in, log out | `E/browser/protection.spec.ts: FR-019 have every protection header` | |
-| Headers on redirects (002 FR-019) | reset | `E/browser/protection.spec.ts: FR-019 has every protection header` | |
-| Headers on redirects (003 FR-013) | delete, change password, change name | `E/browser/protection.spec.ts: FR-013 has every protection header` | |
+| Headers on redirects (002 FR-019) | private page, log in, log out | `E/browser/protection.spec.ts: FR-019 the redirects of the account page, of logging in and of logging out have every protection header` | |
+| Headers on redirects (002 FR-019) | reset | `E/browser/protection.spec.ts: FR-019 the redirect after a password reset has every protection header` | |
+| Headers on redirects (003 FR-013) | delete | `E/browser/protection.spec.ts: FR-013 the redirect after a deletion has every protection header` | |
+| Headers on redirects (003 FR-013) | change password | `E/browser/protection.spec.ts: FR-013 the redirect after a password change has every protection header` | |
+| Headers on redirects (003 FR-013) | change name | `E/browser/protection.spec.ts: FR-013 the redirect after a name change has every protection header` | |
 | Cookie settings (002 FR-012) | log in | `A/SessionTests.cs: US2AS4TheCookieHasItsParts` | `U/Sessions/SessionCookieTests.cs: ItLastsUntilTheBrowserClosesOr400Days` |
 | Only the __Host- cookie over HTTPS (002 FR-012) | any private request | `A/SessionTests.cs: FR012OverHttpsOnlyTheHostCookieCounts` | |
 | The cookie is removed (002 FR-007) | log out | `A/SessionTests.cs: US2AS5LoggingOutRemovesTheCookie` | `W/lib/server/session.test.ts: removes the cookie in the form that the browser accepts for %s` |
