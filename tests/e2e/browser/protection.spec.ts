@@ -28,6 +28,10 @@ import { openStatus, productName, refreshButton } from "../support/status.ts";
 // The browser protection of specs/002-accounts: FR-019 and SC-007, with the values of "Headers of
 // every page" in contracts/web.md.
 
+// Each test stands alone. Without this, `--shard` keeps the whole file in one of the two parts of
+// `verify:browser`, and this file has more tests than one part should hold.
+test.describe.configure({ mode: "parallel" });
+
 const unknownPath = "/this-page-does-not-exist";
 
 // Every type of page that a visitor can open, with its status. A story that adds a page adds one
