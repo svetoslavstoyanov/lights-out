@@ -8,6 +8,16 @@
 
 **Input**: User description: "Technical cleanup, with no change in what a player sees. Keep only tests that make sense and remove everything about using the app without JavaScript. Make the pull request checks take under 10 minutes. Restructure the API into controllers, services, repositories and interfaces in feature folders, with FluentValidation. The visual identity is a separate later spec."
 
+## Clarifications
+
+### Session 2027-01-01
+
+- Q: When a unit test and an API test check the same rule, which stays? → A: The API test. Unit tests cover only logic that an API test cannot reach or would be slow to cover.
+- Q: Which security protections must keep their tests? → A: All of them, with one test each and no extra variants.
+- Q: What if safe trimming does not halve the test code? → A: Half is a guide, not a gate. The rules decide what goes, and the real number is reported.
+- Q: What if the checks still take over 10 minutes after all three stories? → A: The time of each job and the options are reported, and the human decides.
+- Q: What happens to the web app's page tests, which run without a real browser? → A: Keep only what the browser tests do not cover, such as error messages and states that are hard to produce in a browser.
+
 ## User Scenarios & Testing *(mandatory)*
 
 The people served here are the ones who build the project: the human and the agents. Players notice nothing.
@@ -65,7 +75,7 @@ A builder changes behaviour and updates a few tests, not dozens.
 
 - A test to be removed is the only check of a security or data protection rule: it stays, or an equivalent check replaces it.
 - A test removed with the no-JavaScript runs also checked a security redirect: the rule is checked another way.
-- The 10 minutes cannot be met without removing a security, secret or generated-code check: the check stays, and the human decides about the limit.
+- The checks still take more than 10 minutes after all three stories: nothing more is cut or moved without the human's decision. Security, secret and generated-code checks stay.
 
 ## Requirements *(mandatory)*
 
@@ -88,9 +98,9 @@ A builder changes behaviour and updates a few tests, not dozens.
 
 **Tests**
 
-- **FR-008**: Each product rule is tested once, at the lowest level that shows it.
-- **FR-009**: Browser tests cover the main path and the main error of each user story, and one accessibility check of each page.
-- **FR-010**: Edge case tests may be removed, except for security, data protection and permission rules.
+- **FR-008**: Each product rule is tested once. API tests check what a caller of the API gets. Unit tests cover only logic that an API test cannot reach or would be slow to cover, such as time windows, limits and hashing.
+- **FR-009**: The web app's page tests keep only what browser tests do not cover, such as error messages and states that are hard to produce in a browser. Browser tests cover the main path and the main error of each user story, and one accessibility check of each page.
+- **FR-010**: Edge case tests may be removed, except for security, data protection and permission rules: access checks, sessions, the login lock and rate limits, not revealing whether an email address has an account (also through timing), no secrets in logs or web addresses, and the deletion of data. Each such protection keeps one test, without extra variants.
 - **FR-011**: Each removed case MUST be listed with the spec it came from, so that a later spec can bring it back.
 - **FR-012**: The constitution, the task template and the agents' instructions MUST describe the new way of testing. The human approves the constitution change.
 
@@ -100,7 +110,7 @@ A builder changes behaviour and updates a few tests, not dozens.
 
 - **SC-001**: The checks of a pull request finish in under 10 minutes, down from about 26.
 - **SC-002**: A player finds no difference in any page, message or email.
-- **SC-003**: The lines of test code are at least halved, from about 41,000.
+- **SC-003**: The lines of test code go down from about 41,000. Half is the aim, not a condition: FR-008 to FR-010 decide what is removed, and the real number is reported.
 - **SC-004**: No security or data protection rule of features 002 and 003 is left without a test.
 
 ## Assumptions

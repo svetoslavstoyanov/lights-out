@@ -61,7 +61,7 @@ These tasks run one at a time. Unit tests move with their code. Give DEV tasks o
 
 ## Phase 4: User Story 3 - Only tests that earn their place (Priority: P3)
 
-**Goal**: at most half the test lines, with every security, data protection and permission rule still tested.
+**Goal**: far fewer test lines (half is the aim, SC-003), with every security, data protection and permission rule still tested.
 
 **Independent Test**: FR-008 to FR-011, and the line count.
 
@@ -69,7 +69,7 @@ Each task writes what it removed to `dropped-tests.md`, with the spec the case c
 
 - [ ] T023 [QA] [P] [US3] Trim the API acceptance tests in `API-TESTS/LightsOut.Api.AcceptanceTests/`: each rule once.
 - [ ] T024 [QA] [P] [US3] Trim `tests/e2e/browser/`: main path and main error of each user story, one accessibility check of each page, and the security rules that only a browser can show.
-- [ ] T025 [DEV] [P] [US3] Trim the unit tests in `API-TESTS/LightsOut.Api.Tests/` and `apps/web/src/`: remove what an acceptance test already proves.
+- [ ] T025 [DEV] [P] [US3] Trim the unit tests in `API-TESTS/LightsOut.Api.Tests/` and `apps/web/src/`: remove what an API or browser test already proves (FR-008, FR-009).
 - [ ] T026 [QA] [US3] Trim `tests/e2e/tooling/` to one test of each command and hook.
 - [ ] T027 [QA] [US3] Check SC-004: list the security and data protection requirements of 002 and 003 with the test of each, in `specs/004-technical-cleanup/security-coverage.md`. Add what is missing. Report the line count for SC-003.
 
