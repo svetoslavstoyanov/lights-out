@@ -24,9 +24,9 @@ public static class AccountServices
             .AddScoped<IPasswordResetService, PasswordResetService>()
             .AddScoped<IAccountEmailTry, AccountEmailTry>()
             .AddSingleton<IAccountEmails, AccountEmails>()
-            .AddScoped<CurrentPassword>()
-            .AddScoped<DisplayNameChanges>()
-            .AddScoped<PasswordChanges>()
-            .AddScoped<AccountDeletions>()
+            .AddScoped<ICurrentPassword, CurrentPassword>()
+            .AddScoped<IDisplayNameChangeService, DisplayNameChangeService>()
+            .AddScoped<IPasswordChangeService, PasswordChangeService>()
+            .AddScoped<IAccountDeletionService, AccountDeletionService>()
             .AddSingleton<ILookupNormalizer, UpperInvariantLookupNormalizer>();
 }

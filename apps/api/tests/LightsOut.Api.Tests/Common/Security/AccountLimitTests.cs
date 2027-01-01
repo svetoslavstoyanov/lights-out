@@ -1,15 +1,11 @@
-using System.ComponentModel.DataAnnotations;
 using System.Net;
 using System.Text;
 using System.Text.Json;
 using LightsOut.Api.Common.Security;
 using LightsOut.Api.Tests.Data;
 using LightsOut.Api.Tests.Features.Sessions;
-using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.OpenApi;
-using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.OpenApi;
@@ -27,18 +23,8 @@ public class AccountLimitTests(TestDatabase database) : IClassFixture<TestDataba
 
     private static CancellationToken Cancel => TestContext.Current.CancellationToken;
 
-    public sealed record Request([property: MinLength(3, ErrorMessage = "too_short")] string Name);
-
-    private static void MapEndpoints(IEndpointRouteBuilder endpoints)
-    {
-        var group = endpoints.MapApiGroup();
-        group.MapPost("/limited", (Request request) => Results.NoContent())
-            .LimitEachAccount(limits => limits.NameChanges);
-        group.MapPost("/free", (Request request) => Results.NoContent());
-    }
-
     private WebApplicationFactory<Program> Start(TestApi api, string? limit = null) =>
-        api.WithEndpoints(MapEndpoints, _clock, limit is null ? [] : [("LIMIT_NAME_CHANGES", limit)]);
+        api.WithControllers().WithEndpoints(_ => { }, _clock, limit is null ? [] : [("LIMIT_NAME_CHANGES", limit)]);
 
     /// <summary>A new account, and the keys of its sessions.</summary>
     private async Task<(Guid Account, string[] Keys)> LogInAsync(int sessions = 1)
@@ -57,7 +43,7 @@ public class AccountLimitTests(TestDatabase database) : IClassFixture<TestDataba
         WebApplicationFactory<Program> app, string? key, string body = Valid, string path = "limited", string from = Address)
     {
         using var client = app.ConnectFrom("127.0.0.1", from);
-        using var request = new HttpRequestMessage(HttpMethod.Post, new Uri($"/api/v1/{path}", UriKind.Relative))
+        using var request = new HttpRequestMessage(HttpMethod.Post, new Uri($"/api/v1/test/{path}", UriKind.Relative))
         {
             Content = new StringContent(body, Encoding.UTF8, "application/json"),
         };
@@ -208,10 +194,10 @@ public class AccountLimitTests(TestDatabase database) : IClassFixture<TestDataba
         await using var app = Start(api, "1");
         var key = (await LogInAsync()).Keys[0];
 
-        Assert.Equal(204, await StatusOfAsync(app, key, path: "free"));
+        Assert.Equal(204, await StatusOfAsync(app, key, path: "private"));
         Assert.Equal(204, await StatusOfAsync(app, key));
         Assert.Equal(429, await StatusOfAsync(app, key));
-        Assert.Equal(204, await StatusOfAsync(app, key, path: "free"));
+        Assert.Equal(204, await StatusOfAsync(app, key, path: "private"));
     }
 
     // As agreed in contracts/openapi.yaml.
@@ -224,7 +210,7 @@ public class AccountLimitTests(TestDatabase database) : IClassFixture<TestDataba
 
         var text = await (await provider.GetOpenApiDocumentAsync(Cancel)).SerializeAsJsonAsync(OpenApiSpecVersion.OpenApi3_1, Cancel);
 
-        var refusal = JsonElement.Parse(text).GetProperty("paths").GetProperty("/api/v1/limited").GetProperty("post")
+        var refusal = JsonElement.Parse(text).GetProperty("paths").GetProperty("/api/v1/test/limited").GetProperty("post")
             .GetProperty("responses").GetProperty("429");
         Assert.Equal("too_many_requests", refusal.GetProperty("description").GetString());
         Assert.True(refusal.GetProperty("headers").TryGetProperty("Retry-After", out _));

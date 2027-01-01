@@ -79,6 +79,19 @@ public sealed class AccountRepository(AppDbContext database) : IAccountRepositor
         database.Users.Where(one => one.Id == id)
             .ExecuteUpdateAsync(set => set.SetProperty(one => one.PasswordHash, passwordHash));
 
+    public Task SetDisplayNameAsync(Guid id, string displayName, string name) =>
+        database.Users.Where(one => one.Id == id)
+            .ExecuteUpdateAsync(set => set
+                .SetProperty(one => one.UserName, displayName)
+                .SetProperty(one => one.NormalizedUserName, name));
+
+    public async Task DeleteAsync(Guid id, DateTimeOffset now)
+    {
+        // The database deletes and empties the rest with it.
+        await database.Users.Where(one => one.Id == id).ExecuteDeleteAsync();
+        database.DeletedAccounts.Add(new DeletedAccount { AccountId = id, DeletedAt = now });
+    }
+
     private static AccountState? ToState(Account? account) =>
         account is null ? null : new(
             account.Id,

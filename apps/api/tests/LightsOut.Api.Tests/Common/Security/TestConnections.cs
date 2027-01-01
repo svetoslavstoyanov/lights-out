@@ -14,7 +14,7 @@ internal static class TestConnections
     private const string RemoteAddressHeader = "Test-Remote-Address";
 
     public static WebApplicationFactory<Program> WithEndpoints(
-        this TestApi api,
+        this WebApplicationFactory<Program> api,
         Action<IEndpointRouteBuilder> endpoints,
         TimeProvider? clock = null,
         params (string Name, string Value)[] settings) =>

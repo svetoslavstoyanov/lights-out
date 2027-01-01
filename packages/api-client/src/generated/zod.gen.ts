@@ -86,27 +86,6 @@ export const zStatusReport = z.object({
     checkedAt: z.iso.datetime({ offset: true })
 });
 
-export const zChangeDisplayNameBody = zChangeDisplayNameRequest;
-
-/**
- * Changed
- */
-export const zChangeDisplayNameResponse = z.void();
-
-export const zChangePasswordBody = zChangePasswordRequest;
-
-/**
- * Changed. The session goes on with a new key, and the old one stops working.
- */
-export const zChangePasswordResponse = z.void();
-
-export const zDeleteAccountBody = zDeleteAccountRequest;
-
-/**
- * Deleted. All sessions have ended.
- */
-export const zDeleteAccountResponse = z.void();
-
 /**
  * The API works. The database may still be unavailable.
  */
@@ -155,3 +134,24 @@ export const zResetPasswordResponse = z.void();
  * The account
  */
 export const zGetAccountResponse = zAccountDetails;
+
+export const zChangeDisplayNameBody = zChangeDisplayNameRequest;
+
+/**
+ * Changed
+ */
+export const zChangeDisplayNameResponse = z.void();
+
+export const zChangePasswordBody = zChangePasswordRequest;
+
+/**
+ * Changed. The session goes on with a new key, and the old one stops working.
+ */
+export const zChangePasswordResponse = z.void();
+
+export const zDeleteAccountBody = zDeleteAccountRequest;
+
+/**
+ * Deleted. All sessions have ended.
+ */
+export const zDeleteAccountResponse = z.void();

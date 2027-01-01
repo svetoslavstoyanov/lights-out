@@ -83,6 +83,10 @@ public sealed class TestController : ControllerBase
     [AllowAnonymous]
     public NoContent AddTicket(Ticket ticket) => TypedResults.NoContent();
 
+    [HttpPost("limited")]
+    [LimitEachAccount(AccountLimit.NameChanges)]
+    public NoContent AddLimited(Team team) => TypedResults.NoContent();
+
     [HttpPost("private")]
     public NoContent AddPrivate(Team team) => TypedResults.NoContent();
 }

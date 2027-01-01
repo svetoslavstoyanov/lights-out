@@ -2,33 +2,20 @@ using System.Net;
 using LightsOut.Api.Common.Errors;
 using LightsOut.Api.Common.Passwords;
 using LightsOut.Api.Data;
-using LightsOut.Api.Features.Accounts.Entities;
 using LightsOut.Api.Features.Accounts.Repositories;
 using LightsOut.Api.Features.Sessions.Contracts;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.EntityFrameworkCore;
 
 namespace LightsOut.Api.Features.Accounts.Services;
 
-/// <summary>
-/// Asks a logged-in player for their password before a change that matters. It counts as a login
-/// attempt for the address of the account.
-/// </summary>
-public sealed class CurrentPassword(AppDbContext database, ILoginLock logins, Argon2idHasher hasher)
+public sealed class CurrentPassword(
+    ITransactions transactions, IAccountRepository accounts, ILoginLock logins, Argon2idHasher hasher) : ICurrentPassword
 {
-    /// <summary>
-    /// Does <paramref name="work"/> if the password is right, and returns null. Otherwise it returns the
-    /// reason, and nothing has changed except the counted attempt.
-    /// The work gets the account as it is now and uses the same database context, in a transaction that
-    /// is saved and committed after it. If it returns a reason or throws, all of it is undone. It
-    /// holds the lock of the account, so it must not hash a password, nor wait for a security record
-    /// with a connection of its own, which would wait for this lock forever.
-    /// </summary>
     public async Task<ProblemHttpResult?> ConfirmAsync(
-        Guid accountId, string password, IPAddress visitor, Func<Account, Task<ProblemHttpResult?>> work)
+        Guid accountId, string password, IPAddress visitor, Func<AccountState, Task<ProblemHttpResult?>> work)
     {
-        if (await FindAsync(accountId) is not { NormalizedEmail: { } email })
+        if (await accounts.FindAsync(accountId) is not { NormalizedEmail: var email })
         {
             return NotLoggedIn();
         }
@@ -39,13 +26,13 @@ public sealed class CurrentPassword(AppDbContext database, ILoginLock logins, Ar
         }
 
         // Again and again only while others change the hash. A new password then fails the check.
-        while (await FindAsync(accountId) is { } account)
+        while (await accounts.FindAsync(accountId) is { } account)
         {
             // It takes long, so nothing in the database is locked meanwhile.
-            if (await hasher.VerifyAsync(account.PasswordHash!, password) == PasswordVerificationResult.Failed)
+            if (await hasher.VerifyAsync(account.PasswordHash, password) == PasswordVerificationResult.Failed)
             {
                 await logins.FailAsync(email, visitor);
-                if (await FindAsync(accountId) is null)
+                if (await accounts.FindAsync(accountId) is null)
                 {
                     break;
                 }
@@ -53,8 +40,8 @@ public sealed class CurrentPassword(AppDbContext database, ILoginLock logins, Ar
                 return ApiErrors.Problem(StatusCodes.Status400BadRequest, "wrong_password");
             }
 
-            await using var transaction = await database.Database.BeginTransactionAsync();
-            var current = await database.LockAccountByIdAsync(accountId);
+            await using var transaction = await transactions.BeginAsync();
+            var current = await accounts.LockForChangeAsync(accountId);
             if (current is null || current.PasswordHash != account.PasswordHash)
             {
                 continue;
@@ -66,7 +53,6 @@ public sealed class CurrentPassword(AppDbContext database, ILoginLock logins, Ar
                 return refusal;
             }
 
-            await database.SaveChangesAsync();
             await transaction.CommitAsync();
             return null;
         }
@@ -76,9 +62,6 @@ public sealed class CurrentPassword(AppDbContext database, ILoginLock logins, Ar
         await logins.ForgetAsync(email);
         return NotLoggedIn();
     }
-
-    private Task<Account?> FindAsync(Guid accountId) =>
-        database.Users.AsNoTracking().SingleOrDefaultAsync(one => one.Id == accountId);
 
     private static ProblemHttpResult NotLoggedIn() =>
         ApiErrors.Problem(StatusCodes.Status401Unauthorized, "not_logged_in");

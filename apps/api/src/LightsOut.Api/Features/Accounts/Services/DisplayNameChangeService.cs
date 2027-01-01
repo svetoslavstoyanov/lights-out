@@ -5,30 +5,28 @@ using LightsOut.Api.Data;
 using LightsOut.Api.Features.Accounts.Repositories;
 using LightsOut.Api.Features.Accounts.Requests;
 using Microsoft.AspNetCore.Http.HttpResults;
-using Microsoft.EntityFrameworkCore;
 
 namespace LightsOut.Api.Features.Accounts.Services;
 
-/// <summary>Changes the display name of a logged-in player.</summary>
-public sealed class DisplayNameChanges(AppDbContext database, IDisplayNameRepository names, ISecurityRecorder recorder)
+public sealed class DisplayNameChangeService(
+    ITransactions transactions,
+    IDisplayNameRepository names,
+    IAccountRepository accounts,
+    ISecurityRecorder recorder) : IDisplayNameChangeService
 {
-    /// <summary>
-    /// Returns null if the account has the name now, and otherwise the reason. The name it already has
-    /// is accepted, and then nothing is saved or recorded.
-    /// </summary>
     public async Task<ProblemHttpResult?> ChangeAsync(Guid accountId, string displayName, IPAddress visitor)
     {
-        await using var transaction = await database.Database.BeginTransactionAsync();
+        await using var transaction = await transactions.BeginAsync();
         // The name first, as in a sign-up.
         var name = await names.LockAsync(displayName);
-        var account = await database.LockAccountByIdAsync(accountId);
+        var account = await accounts.LockForChangeAsync(accountId);
         if (account is null)
         {
             // It was deleted after its session was found.
             return ApiErrors.Problem(StatusCodes.Status401Unauthorized, "not_logged_in");
         }
 
-        if (account.UserName == displayName)
+        if (account.DisplayName == displayName)
         {
             return null;
         }
@@ -38,15 +36,10 @@ public sealed class DisplayNameChanges(AppDbContext database, IDisplayNameReposi
             return ApiErrors.InvalidFields((nameof(ChangeDisplayNameRequest.DisplayName), "taken"));
         }
 
-        await database.Users.Where(one => one.Id == accountId)
-            .ExecuteUpdateAsync(set => set
-                .SetProperty(one => one.UserName, displayName)
-                .SetProperty(one => one.NormalizedUserName, name));
+        await accounts.SetDisplayNameAsync(accountId, displayName, name);
         // It would still hold the name after the next change.
-        await database.ReservedNames.Where(one => one.AccountId == accountId && one.NormalizedName == name)
-            .ExecuteDeleteAsync();
+        await names.ReleaseAsync(accountId, name);
         recorder.Add(SecurityRecordType.DisplayNameChanged, visitor, accountId);
-        await database.SaveChangesAsync();
         await transaction.CommitAsync();
         return null;
     }

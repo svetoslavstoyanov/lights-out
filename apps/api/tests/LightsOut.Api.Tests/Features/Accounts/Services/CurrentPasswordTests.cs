@@ -9,6 +9,7 @@ using LightsOut.Api.Common.Passwords;
 using LightsOut.Api.Common.Security;
 using LightsOut.Api.Data;
 using LightsOut.Api.Features.Accounts.Entities;
+using LightsOut.Api.Features.Accounts.Repositories;
 using LightsOut.Api.Features.Accounts.Services;
 using LightsOut.Api.Features.Sessions.Contracts;
 using LightsOut.Api.Features.Sessions.Entities;
@@ -76,7 +77,10 @@ public sealed class CurrentPasswordTests : IClassFixture<TestDatabase>, IAsyncDi
         await using var request = _app.Services.CreateAsyncScope();
         var data = request.ServiceProvider.GetRequiredService<AppDbContext>();
         var refusal = await new CurrentPassword(
-                data, request.ServiceProvider.GetRequiredService<ILoginLock>(), new Argon2idHasher(places ?? new SemaphoreSlim(1)))
+                new Transactions(data),
+                new AccountRepository(data),
+                request.ServiceProvider.GetRequiredService<ILoginLock>(),
+                new Argon2idHasher(places ?? new SemaphoreSlim(1)))
             .ConfirmAsync(account.Id, password, Visitor, async current =>
             {
                 _worked++;

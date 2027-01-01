@@ -2,30 +2,23 @@ using System.Net;
 using LightsOut.Api.Common.Errors;
 using LightsOut.Api.Common.Passwords;
 using LightsOut.Api.Common.Security;
-using LightsOut.Api.Data;
 using LightsOut.Api.Features.Accounts.Entities;
+using LightsOut.Api.Features.Accounts.Repositories;
 using LightsOut.Api.Features.Accounts.Requests;
 using LightsOut.Api.Features.Sessions.Contracts;
 using Microsoft.AspNetCore.Http.HttpResults;
-using Microsoft.EntityFrameworkCore;
 
 namespace LightsOut.Api.Features.Accounts.Services;
 
-/// <summary>Changes the password of a logged-in player.</summary>
-public sealed class PasswordChanges(
-    AppDbContext database,
-    CurrentPassword currentPassword,
+public sealed class PasswordChangeService(
+    ICurrentPassword currentPassword,
+    IAccountRepository accounts,
     Argon2idHasher hasher,
     IAccountSessions sessions,
     IEmailLinkService links,
     IAccountEmails emails,
-    ISecurityRecorder recorder)
+    ISecurityRecorder recorder) : IPasswordChangeService
 {
-    /// <summary>
-    /// Ends all sessions of the account, and returns the new one for the browser with
-    /// <paramref name="key"/>, or the reason why nothing has changed. It does not stop when the browser
-    /// hangs up.
-    /// </summary>
     public async Task<((string Key, bool StayLoggedIn)? Session, ProblemHttpResult? Refusal)> ChangeAsync(
         Guid accountId, ChangePasswordRequest request, string? key, IPAddress visitor)
     {
@@ -42,8 +35,7 @@ public sealed class PasswordChanges(
                 return ApiErrors.Problem(StatusCodes.Status401Unauthorized, "not_logged_in");
             }
 
-            await database.Users.Where(one => one.Id == accountId)
-                .ExecuteUpdateAsync(set => set.SetProperty(one => one.PasswordHash, passwordHash));
+            await accounts.SetPasswordHashAsync(accountId, passwordHash);
             await links.UseAllAsync(accountId, EmailLinkPurpose.ResetPassword);
             recorder.Add(SecurityRecordType.PasswordChanged, visitor, accountId);
             return null;

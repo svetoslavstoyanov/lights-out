@@ -19,64 +19,6 @@ export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends 
 };
 
 /**
- * Change the display name of the logged-in player
- *
- * Every request counts towards the limit of the account, also one that is refused.
- */
-export const changeDisplayName = <ThrowOnError extends boolean = false>(options: Options<ChangeDisplayNameData, ThrowOnError>): RequestResult<ChangeDisplayNameResponses, ChangeDisplayNameErrors, ThrowOnError> => options.client.post<ChangeDisplayNameResponses, ChangeDisplayNameErrors, ThrowOnError>({
-    responseValidator: async (data) => await zChangeDisplayNameResponse.parseAsync(data),
-    security: [{
-            in: 'cookie',
-            name: 'session',
-            type: 'apiKey'
-        }],
-    url: '/api/v1/display-name-changes',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
-});
-
-/**
- * Set a new password and end all other sessions
- */
-export const changePassword = <ThrowOnError extends boolean = false>(options: Options<ChangePasswordData, ThrowOnError>): RequestResult<ChangePasswordResponses, ChangePasswordErrors, ThrowOnError> => options.client.post<ChangePasswordResponses, ChangePasswordErrors, ThrowOnError>({
-    responseValidator: async (data) => await zChangePasswordResponse.parseAsync(data),
-    security: [{
-            in: 'cookie',
-            name: 'session',
-            type: 'apiKey'
-        }],
-    url: '/api/v1/password-changes',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
-});
-
-/**
- * Delete the account of the logged-in player for good
- *
- * A POST, because the content of a DELETE has no meaning in HTTP.
- */
-export const deleteAccount = <ThrowOnError extends boolean = false>(options: Options<DeleteAccountData, ThrowOnError>): RequestResult<DeleteAccountResponses, DeleteAccountErrors, ThrowOnError> => options.client.post<DeleteAccountResponses, DeleteAccountErrors, ThrowOnError>({
-    responseValidator: async (data) => await zDeleteAccountResponse.parseAsync(data),
-    security: [{
-            in: 'cookie',
-            name: 'session',
-            type: 'apiKey'
-        }],
-    url: '/api/v1/account-deletions',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
-});
-
-/**
  * Report whether the API and database work
  */
 export const getStatus = <ThrowOnError extends boolean = false>(options: Options<GetStatusData, ThrowOnError>): RequestResult<GetStatusResponses, GetStatusErrors, ThrowOnError> => options.client.get<GetStatusResponses, GetStatusErrors, ThrowOnError>({
@@ -207,4 +149,62 @@ export const getAccount = <ThrowOnError extends boolean = false>(options: Option
         }],
     url: '/api/v1/account',
     ...options
+});
+
+/**
+ * Change the display name of the logged-in player
+ *
+ * Every request counts towards the limit of the account, also one that is refused.
+ */
+export const changeDisplayName = <ThrowOnError extends boolean = false>(options: Options<ChangeDisplayNameData, ThrowOnError>): RequestResult<ChangeDisplayNameResponses, ChangeDisplayNameErrors, ThrowOnError> => options.client.post<ChangeDisplayNameResponses, ChangeDisplayNameErrors, ThrowOnError>({
+    responseValidator: async (data) => await zChangeDisplayNameResponse.parseAsync(data),
+    security: [{
+            in: 'cookie',
+            name: 'session',
+            type: 'apiKey'
+        }],
+    url: '/api/v1/display-name-changes',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Set a new password and end all other sessions
+ */
+export const changePassword = <ThrowOnError extends boolean = false>(options: Options<ChangePasswordData, ThrowOnError>): RequestResult<ChangePasswordResponses, ChangePasswordErrors, ThrowOnError> => options.client.post<ChangePasswordResponses, ChangePasswordErrors, ThrowOnError>({
+    responseValidator: async (data) => await zChangePasswordResponse.parseAsync(data),
+    security: [{
+            in: 'cookie',
+            name: 'session',
+            type: 'apiKey'
+        }],
+    url: '/api/v1/password-changes',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Delete the account of the logged-in player for good
+ *
+ * A POST, because the content of a DELETE has no meaning in HTTP.
+ */
+export const deleteAccount = <ThrowOnError extends boolean = false>(options: Options<DeleteAccountData, ThrowOnError>): RequestResult<DeleteAccountResponses, DeleteAccountErrors, ThrowOnError> => options.client.post<DeleteAccountResponses, DeleteAccountErrors, ThrowOnError>({
+    responseValidator: async (data) => await zDeleteAccountResponse.parseAsync(data),
+    security: [{
+            in: 'cookie',
+            name: 'session',
+            type: 'apiKey'
+        }],
+    url: '/api/v1/account-deletions',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
 });

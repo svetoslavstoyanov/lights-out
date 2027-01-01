@@ -68,4 +68,15 @@ public interface IAccountRepository
     Task ConfirmEmailAsync(Guid id);
 
     Task SetPasswordHashAsync(Guid id, string passwordHash);
+
+    /// <param name="id">The account.</param>
+    /// <param name="displayName">The name as the player wrote it.</param>
+    /// <param name="name">What <see cref="IDisplayNameRepository.LockAsync"/> returned.</param>
+    Task SetDisplayNameAsync(Guid id, string displayName, string name);
+
+    /// <summary>
+    /// Deletes the account with everything that belongs to it, and empties the account in its security
+    /// records. The transaction saves with its commit that it was deleted, for a restored backup.
+    /// </summary>
+    Task DeleteAsync(Guid id, DateTimeOffset now);
 }
