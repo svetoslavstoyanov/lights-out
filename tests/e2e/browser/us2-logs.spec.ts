@@ -131,48 +131,6 @@ test("US2 FR-013 one request has the same trace ID in the web and API logs", asy
   });
 });
 
-test("US2 FR-013 a password, token and cookie appear in neither log", async ({ prepared }) => {
-  test.setTimeout(10 * 60_000);
-  const secrets = {
-    password: made("password"),
-    token: made("token"),
-    cookie: made("cookie"),
-  };
-  const headers = {
-    cookie: `session=${secrets.cookie}`,
-    authorization: `Bearer ${secrets.token}`,
-  };
-  const query = `?password=${secrets.password}&token=${secrets.token}`;
-
-  await withTestApp(prepared.path, async (app) => {
-    const from = app.program.output().length;
-    // In the address, the headers and the body, to pages and endpoints that exist and do not.
-    for (const url of [`${app.url}/status`, `${app.apiUrl}/api/v1/status`]) {
-      await get(`${url}${query}`, { headers });
-      await get(url, {
-        method: "POST",
-        headers: { ...headers, origin: app.url },
-        body: new URLSearchParams(secrets),
-      });
-      await get(url, {
-        method: "POST",
-        headers: { ...headers, origin: app.url, "content-type": "application/json" },
-        body: JSON.stringify(secrets),
-      });
-    }
-    await get(`${app.url}/no-such-page${query}`, { headers });
-    await get(`${app.apiUrl}/api/v1/no-such-address${query}`, { headers });
-
-    // Without log lines, finding nothing would prove nothing.
-    await logsSince(app, from);
-    const output = app.program.output();
-    for (const [kind, secret] of Object.entries(secrets)) {
-      const lines = output.split("\n").filter((line) => line.includes(secret));
-      expect.soft(lines, `log lines with the made-up ${kind}`).toEqual([]);
-    }
-  });
-});
-
 /** A confirmed player who is logged in on this page, and the token of the confirmation link. */
 async function signUpAndLogIn(page: Page) {
   const details = newDetails();

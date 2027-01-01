@@ -1,44 +1,11 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { type BrowserContext, type Locator, type Page } from "@playwright/test";
 import { expectNoAccessibilityViolations } from "./accessibility.ts";
-import { repositoryRoot } from "./commands.ts";
+import { main, productDomain } from "./accounts.ts";
 import { expect } from "./connection.ts";
+import { productName, supportEmail } from "./status.ts";
 
-// The checks that every page with a form gets: the test language, axe in both colour modes, a
-// small screen and only the keyboard.
-
-export const translations = (language: string): Record<string, string> =>
-  JSON.parse(readFileSync(join(repositoryRoot, `apps/web/messages/${language}.json`), "utf8"));
-
-export function translated(key: string): string {
-  const found = translations("en-XA")[key];
-  expect(found, `${key} in en-XA.json`).toBeDefined();
-  return found;
-}
-
-/** The message of the limit of one connection, which has a form for one minute and for more. */
-export function tooManyMessage(language: string): RegExp {
-  const message = translations(language).error_too_many_requests_minutes as unknown as {
-    match: Record<string, string>;
-  }[];
-  const forms = Object.values(message[0].match).map((form) =>
-    form
-      .split("{minutes}")
-      .map((part) => part.replaceAll(/[.*+?^${}()|[\]\\]/g, "\\$&"))
-      .join("\\d+"),
-  );
-  return new RegExp(`^(?:${forms.join("|")})$`);
-}
-
-/** The test language, without the marks of the links inside a text. */
-export const testWords = <Name extends string>(keys: Record<Name, string>): Record<Name, string> =>
-  Object.fromEntries(
-    Object.entries<string>(keys).map(([name, key]) => [
-      name,
-      translated(key).replaceAll(/\{[#/]\w+\}/g, ""),
-    ]),
-  ) as Record<Name, string>;
+// The one check that every page gets: axe in both colour modes, a small screen, only the keyboard
+// and the test language.
 
 export const chooseTestLanguage = (context: BrowserContext, url: string) =>
   context.addCookies([{ name: "PARAGLIDE_LOCALE", value: "en-XA", url }]);
@@ -121,16 +88,6 @@ export async function expectFitsSmallScreen(page: Page, state: string): Promise<
   await page.setViewportSize(before);
 }
 
-/** Presses Tab until the control has the focus. */
-export async function tabTo(page: Page, target: Locator): Promise<void> {
-  await expect(target).toHaveCount(1);
-  for (let presses = 0; presses < 30; presses++) {
-    await page.keyboard.press("Tab");
-    if (await target.evaluate((element) => element === document.activeElement)) return;
-  }
-  throw new Error(`The keyboard does not reach ${target}`);
-}
-
 export const skipLink = (page: Page) => page.getByRole("link", { name: "Skip to content" });
 export const bannerLink = (page: Page, name: string) =>
   page.getByRole("banner").getByRole("link", { name, exact: true });
@@ -168,26 +125,49 @@ export async function expectTabOrder(page: Page, controls: [string, Locator][]):
   }
 }
 
-/** Keeps every form that is sent waiting until `release`, as a very slow server would. */
-export async function holdForms(page: Page) {
-  const { promise: gate, resolve: release } = Promise.withResolvers<void>();
-  const sent: string[] = [];
-  await page.route("**/*", async (route) => {
-    if (route.request().method() !== "POST") return route.fallback();
-    sent.push(route.request().url());
-    await gate;
-    await route.continue();
-  });
-  return { sent, release };
+export interface PageCheck {
+  /** The controls after the header, in the order of Tab. Leave out for a page of plain text. */
+  controls?: [string, Locator][];
+  /** The button of a form: pressing it with empty fields shows the errors. */
+  submit?: Locator;
+  /** The page has account data or a link's token, so the browser must not store it. */
+  notStored?: boolean;
+  /** What the player typed or chose, which no language changes. */
+  values?: string[];
+  status?: number;
 }
 
-/** Opens a page without waiting for its scripts, which are held back until the call returns. */
-export async function openWithoutScriptsYet(page: Page, path: string): Promise<() => void> {
-  const { promise, resolve } = Promise.withResolvers<void>();
-  await page.route("**/_app/**/*.js", async (route) => {
-    await promise;
-    await route.continue();
-  });
-  await page.goto(path, { waitUntil: "commit" });
-  return resolve;
+export async function checkPage(page: Page, path: string, check: PageCheck = {}): Promise<void> {
+  const { controls, submit, notStored, values = [], status = 200 } = check;
+  const name = new URL(path, "http://app").pathname;
+  // High enough that nothing scrolls between the two pictures of a control.
+  await page.setViewportSize({ width: 1280, height: 1600 });
+  const response = (await page.goto(path, { waitUntil: "networkidle" }))!;
+  expect(response.status()).toBe(status);
+  if (notStored) expect(response.headers()["cache-control"]).toContain("no-store");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+  const look = async (state: string) => {
+    await expectAccessible(page);
+    await expectFitsSmallScreen(page, state);
+  };
+
+  await look(name);
+  if (controls) {
+    await expectTabOrder(page, [
+      ["product name", bannerLink(page, productName())],
+      ["account link", bannerLink(page, "Account")],
+      ...controls,
+    ]);
+  }
+  if (submit) {
+    for (const input of await main(page).locator("input[type=text]").all()) await input.fill("");
+    await submit.click();
+    await expect(main(page).locator("[aria-invalid=true]").first()).toBeVisible();
+    await look(`${name} with errors`);
+  }
+
+  await chooseTestLanguage(page.context(), response.url());
+  await page.reload({ waitUntil: "networkidle" });
+  await expectTranslated(page, name, [productName(), supportEmail(), productDomain(), ...values]);
+  await expectFitsSmallScreen(page, `${name} in the test language`);
 }

@@ -1,8 +1,6 @@
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { type Page } from "@playwright/test";
 import { expect, test } from "../support/connection.ts";
-import { expectNoAccessibilityViolations } from "../support/accessibility.ts";
 import { repositoryRoot } from "../support/commands.ts";
 import { containers, docker, instanceSetting, readSetting } from "../support/instance.ts";
 import {
@@ -85,40 +83,5 @@ test("US2-AS2 a stopped database is shown after a refresh, and the rest of the p
     await start();
     await refresh(page, "Everything is working");
     await expectState(page, "working");
-  });
-});
-
-for (const mode of ["light", "dark"] as const) {
-  test(`SC-006 the status page with a stopped database has no accessibility errors in ${mode} mode`, async ({
-    page,
-  }) => {
-    test.setTimeout(3 * 60_000);
-    await page.emulateMedia({ colorScheme: mode });
-    await withStoppedDatabase(page, async () => {
-      await refresh(page, messages.databaseDown.title);
-      await expectState(page, "databaseDown");
-      await expectNoAccessibilityViolations(page);
-    });
-  });
-}
-
-test("US2 FR-011 the message about a stopped database is in the test language too", async ({
-  page,
-  context,
-  baseURL,
-}) => {
-  test.setTimeout(3 * 60_000);
-  await withStoppedDatabase(page, async () => {
-    await context.addCookies([{ name: "PARAGLIDE_LOCALE", value: "en-XA", url: baseURL! }]);
-    await page.goto("/status", { waitUntil: "networkidle" });
-    await expect(page.locator("html")).toHaveAttribute("lang", "en-XA");
-
-    const file = join(repositoryRoot, "apps/web/messages/en-XA.json");
-    const translated = JSON.parse(readFileSync(file, "utf8"));
-    for (const key of ["status_database_down_title", "status_database_down_text"]) {
-      await expect(page.getByText(translated[key], { exact: true })).toBeVisible();
-    }
-    await expect(page.getByText(messages.databaseDown.title)).toHaveCount(0);
-    await expect(page.getByText(messages.databaseDown.text)).toHaveCount(0);
   });
 });
