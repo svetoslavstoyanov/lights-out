@@ -41,7 +41,7 @@ Later features add their own codes. Another status without its own code uses `re
 - There is no exception text or stack trace, in any environment.
 - An answer has only the fields shown above. The standard `type`, `title`, `detail` and `instance` are removed.
 - Field names match the JSON request, also when a property has another name there. A field inside another is written `parent.child`, and one in a list `items[0].child`.
-- Field codes come from the server's request models: each rule names its code as its error message, such as `[MinLength(3, ErrorMessage = "too_short")]`, and .NET's own validation checks them. An endpoint adds codes for what only it can find, such as a name that is `taken`. A rule without a code sends `invalid`, never .NET's text.
+- Field codes come from the FluentValidation validator of the request (since 004, [0007](../../../docs/decisions/0007-api-structure.md)): each rule names its code, such as `MinimumLength(3).WithErrorCode("too_short")`. An endpoint adds codes for what only it can find, such as a name that is `taken`. A rule without a code sends `invalid`, never the name or text of the library.
 - A value of the wrong JSON type cannot be read, so it is `bad_request`, not `validation_failed`.
 - `retryAfter` is present only with status 429. It is at least 1 and has the same value as the `Retry-After` header.
 - `method_not_allowed` keeps the `Allow` header, as HTTP requires.
