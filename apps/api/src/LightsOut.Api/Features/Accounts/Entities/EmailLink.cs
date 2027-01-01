@@ -1,8 +1,9 @@
 using System.Text.Json.Serialization;
+using LightsOut.Api.Common;
 
 namespace LightsOut.Api.Features.Accounts.Entities;
 
-[JsonConverter(typeof(JsonStringEnumConverter<EmailLinkPurpose>))]
+[JsonConverter(typeof(ExactEnumConverter<EmailLinkPurpose>))]
 public enum EmailLinkPurpose
 {
     [JsonStringEnumMemberName("confirmEmail")]

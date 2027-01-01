@@ -19,103 +19,6 @@ export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends 
 };
 
 /**
- * Create an unconfirmed account and send an email
- *
- * The answer is the same whether or not the email address has an account.
- */
-export const signUp = <ThrowOnError extends boolean = false>(options: Options<SignUpData, ThrowOnError>): RequestResult<SignUpResponses, SignUpErrors, ThrowOnError> => options.client.post<SignUpResponses, SignUpErrors, ThrowOnError>({
-    url: '/api/v1/accounts',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
-});
-
-/**
- * The account of the logged-in player
- */
-export const getAccount = <ThrowOnError extends boolean = false>(options: Options<GetAccountData, ThrowOnError>): RequestResult<GetAccountResponses, GetAccountErrors, ThrowOnError> => options.client.get<GetAccountResponses, GetAccountErrors, ThrowOnError>({
-    responseValidator: async (data) => await zGetAccountResponse.parseAsync(data),
-    security: [{
-            in: 'cookie',
-            name: 'session',
-            type: 'apiKey'
-        }],
-    url: '/api/v1/account',
-    ...options
-});
-
-/**
- * Send a new confirmation link
- *
- * The answer is the same for every email address. Only an unconfirmed account gets an email.
- */
-export const requestConfirmationEmail = <ThrowOnError extends boolean = false>(options: Options<RequestConfirmationEmailData, ThrowOnError>): RequestResult<RequestConfirmationEmailResponses, RequestConfirmationEmailErrors, ThrowOnError> => options.client.post<RequestConfirmationEmailResponses, RequestConfirmationEmailErrors, ThrowOnError>({
-    url: '/api/v1/confirmation-emails',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
-});
-
-/**
- * Send a link to set a new password
- *
- * The answer is the same for every email address. A confirmed account gets the link. An unconfirmed one gets an email that leads to the sign-up page.
- */
-export const requestPasswordResetEmail = <ThrowOnError extends boolean = false>(options: Options<RequestPasswordResetEmailData, ThrowOnError>): RequestResult<RequestPasswordResetEmailResponses, RequestPasswordResetEmailErrors, ThrowOnError> => options.client.post<RequestPasswordResetEmailResponses, RequestPasswordResetEmailErrors, ThrowOnError>({
-    url: '/api/v1/password-reset-emails',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
-});
-
-/**
- * Report whether a link still works, without using it
- *
- * A POST, so that the token is never part of an address.
- */
-export const checkEmailLink = <ThrowOnError extends boolean = false>(options: Options<CheckEmailLinkData, ThrowOnError>): RequestResult<CheckEmailLinkResponses, CheckEmailLinkErrors, ThrowOnError> => options.client.post<CheckEmailLinkResponses, CheckEmailLinkErrors, ThrowOnError>({
-    responseValidator: async (data) => await zCheckEmailLinkResponse.parseAsync(data),
-    url: '/api/v1/email-link-checks',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
-});
-
-/**
- * Confirm an email address with a link and the password
- */
-export const confirmEmail = <ThrowOnError extends boolean = false>(options: Options<ConfirmEmailData, ThrowOnError>): RequestResult<ConfirmEmailResponses, ConfirmEmailErrors, ThrowOnError> => options.client.post<ConfirmEmailResponses, ConfirmEmailErrors, ThrowOnError>({
-    responseValidator: async (data) => await zConfirmEmailResponse.parseAsync(data),
-    url: '/api/v1/email-confirmations',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
-});
-
-/**
- * Set a new password with a link and end all sessions
- */
-export const resetPassword = <ThrowOnError extends boolean = false>(options: Options<ResetPasswordData, ThrowOnError>): RequestResult<ResetPasswordResponses, ResetPasswordErrors, ThrowOnError> => options.client.post<ResetPasswordResponses, ResetPasswordErrors, ThrowOnError>({
-    responseValidator: async (data) => await zResetPasswordResponse.parseAsync(data),
-    url: '/api/v1/password-resets',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
-});
-
-/**
  * Change the display name of the logged-in player
  *
  * Every request counts towards the limit of the account, also one that is refused.
@@ -206,5 +109,102 @@ export const logOut = <ThrowOnError extends boolean = false>(options: Options<Lo
             type: 'apiKey'
         }],
     url: '/api/v1/sessions/current',
+    ...options
+});
+
+/**
+ * Create an unconfirmed account and send an email
+ *
+ * The answer is the same whether or not the email address has an account.
+ */
+export const signUp = <ThrowOnError extends boolean = false>(options: Options<SignUpData, ThrowOnError>): RequestResult<SignUpResponses, SignUpErrors, ThrowOnError> => options.client.post<SignUpResponses, SignUpErrors, ThrowOnError>({
+    url: '/api/v1/accounts',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Send a new confirmation link
+ *
+ * The answer is the same for every email address. Only an unconfirmed account gets an email.
+ */
+export const requestConfirmationEmail = <ThrowOnError extends boolean = false>(options: Options<RequestConfirmationEmailData, ThrowOnError>): RequestResult<RequestConfirmationEmailResponses, RequestConfirmationEmailErrors, ThrowOnError> => options.client.post<RequestConfirmationEmailResponses, RequestConfirmationEmailErrors, ThrowOnError>({
+    url: '/api/v1/confirmation-emails',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Send a link to set a new password
+ *
+ * The answer is the same for every email address. A confirmed account gets the link. An unconfirmed one gets an email that leads to the sign-up page.
+ */
+export const requestPasswordResetEmail = <ThrowOnError extends boolean = false>(options: Options<RequestPasswordResetEmailData, ThrowOnError>): RequestResult<RequestPasswordResetEmailResponses, RequestPasswordResetEmailErrors, ThrowOnError> => options.client.post<RequestPasswordResetEmailResponses, RequestPasswordResetEmailErrors, ThrowOnError>({
+    url: '/api/v1/password-reset-emails',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Report whether a link still works, without using it
+ *
+ * A POST, so that the token is never part of an address.
+ */
+export const checkEmailLink = <ThrowOnError extends boolean = false>(options: Options<CheckEmailLinkData, ThrowOnError>): RequestResult<CheckEmailLinkResponses, CheckEmailLinkErrors, ThrowOnError> => options.client.post<CheckEmailLinkResponses, CheckEmailLinkErrors, ThrowOnError>({
+    responseValidator: async (data) => await zCheckEmailLinkResponse.parseAsync(data),
+    url: '/api/v1/email-link-checks',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Confirm an email address with a link and the password
+ */
+export const confirmEmail = <ThrowOnError extends boolean = false>(options: Options<ConfirmEmailData, ThrowOnError>): RequestResult<ConfirmEmailResponses, ConfirmEmailErrors, ThrowOnError> => options.client.post<ConfirmEmailResponses, ConfirmEmailErrors, ThrowOnError>({
+    responseValidator: async (data) => await zConfirmEmailResponse.parseAsync(data),
+    url: '/api/v1/email-confirmations',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Set a new password with a link and end all sessions
+ */
+export const resetPassword = <ThrowOnError extends boolean = false>(options: Options<ResetPasswordData, ThrowOnError>): RequestResult<ResetPasswordResponses, ResetPasswordErrors, ThrowOnError> => options.client.post<ResetPasswordResponses, ResetPasswordErrors, ThrowOnError>({
+    responseValidator: async (data) => await zResetPasswordResponse.parseAsync(data),
+    url: '/api/v1/password-resets',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * The account of the logged-in player
+ */
+export const getAccount = <ThrowOnError extends boolean = false>(options: Options<GetAccountData, ThrowOnError>): RequestResult<GetAccountResponses, GetAccountErrors, ThrowOnError> => options.client.get<GetAccountResponses, GetAccountErrors, ThrowOnError>({
+    responseValidator: async (data) => await zGetAccountResponse.parseAsync(data),
+    security: [{
+            in: 'cookie',
+            name: 'session',
+            type: 'apiKey'
+        }],
+    url: '/api/v1/account',
     ...options
 });

@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Text.Json;
 using System.Text.Json.Serialization;
 using LightsOut.Api.Common.Security;
 using LightsOut.Api.Common.Validation;
@@ -53,10 +54,12 @@ public static class ApiDocument
             });
             options.AddSchemaTransformer((schema, context, _) =>
             {
-                // ASP.NET Core lists the values of an enum without saying that they are texts.
-                if (context.JsonTypeInfo.Type.IsEnum)
+                // ASP.NET Core does not say that the values of an enum are texts, and knows them only with its
+                // own converter.
+                if (context.JsonTypeInfo.Type is { IsEnum: true } type)
                 {
                     schema.Type = JsonSchemaType.String;
+                    schema.Enum = [.. Enum.GetValues(type).Cast<object>().Select(value => JsonSerializer.SerializeToNode(value, type)!)];
                 }
 
                 // A field that is left out when it is null is never sent as null.
@@ -73,11 +76,17 @@ public static class ApiDocument
                     schema.Format = "email";
                 }
 
-                foreach (var field in context.JsonTypeInfo.Properties
-                    .Where(one => one.AttributeProvider?.IsDefined(typeof(RequiredFieldAttribute), inherit: false) == true))
+                // In the order of the fields.
+                string[] required =
+                [
+                    .. context.JsonTypeInfo.Properties
+                        .Where(one => schema.Required?.Contains(one.Name) == true
+                            || one.AttributeProvider?.IsDefined(typeof(RequiredFieldAttribute), inherit: false) == true)
+                        .Select(one => one.Name),
+                ];
+                if (required.Length > 0)
                 {
-                    schema.Required ??= new HashSet<string>();
-                    schema.Required.Add(field.Name);
+                    schema.Required = new HashSet<string>(required);
                 }
 
                 return Task.CompletedTask;

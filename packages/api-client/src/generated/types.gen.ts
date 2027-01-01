@@ -105,219 +105,6 @@ export type StatusReport = {
     checkedAt: string;
 };
 
-export type SignUpData = {
-    body: SignUpRequest;
-    path?: never;
-    query?: never;
-    url: '/api/v1/accounts';
-};
-
-export type SignUpErrors = {
-    /**
-     * validation_failed or bad_request
-     */
-    400: ApiError;
-    /**
-     * too_many_requests
-     */
-    429: ApiError;
-    /**
-     * Unexpected failure
-     */
-    500: ApiError;
-};
-
-export type SignUpError = SignUpErrors[keyof SignUpErrors];
-
-export type SignUpResponses = {
-    /**
-     * Accepted. An email follows.
-     */
-    202: unknown;
-};
-
-export type GetAccountData = {
-    body?: never;
-    path?: never;
-    query?: never;
-    url: '/api/v1/account';
-};
-
-export type GetAccountErrors = {
-    /**
-     * not_logged_in
-     */
-    401: ApiError;
-    /**
-     * Unexpected failure
-     */
-    500: ApiError;
-};
-
-export type GetAccountError = GetAccountErrors[keyof GetAccountErrors];
-
-export type GetAccountResponses = {
-    /**
-     * The account
-     */
-    200: AccountDetails;
-};
-
-export type GetAccountResponse = GetAccountResponses[keyof GetAccountResponses];
-
-export type RequestConfirmationEmailData = {
-    body: EmailRequest;
-    path?: never;
-    query?: never;
-    url: '/api/v1/confirmation-emails';
-};
-
-export type RequestConfirmationEmailErrors = {
-    /**
-     * validation_failed or bad_request
-     */
-    400: ApiError;
-    /**
-     * too_many_requests
-     */
-    429: ApiError;
-    /**
-     * Unexpected failure
-     */
-    500: ApiError;
-};
-
-export type RequestConfirmationEmailError = RequestConfirmationEmailErrors[keyof RequestConfirmationEmailErrors];
-
-export type RequestConfirmationEmailResponses = {
-    /**
-     * Accepted
-     */
-    202: unknown;
-};
-
-export type RequestPasswordResetEmailData = {
-    body: EmailRequest;
-    path?: never;
-    query?: never;
-    url: '/api/v1/password-reset-emails';
-};
-
-export type RequestPasswordResetEmailErrors = {
-    /**
-     * validation_failed or bad_request
-     */
-    400: ApiError;
-    /**
-     * too_many_requests
-     */
-    429: ApiError;
-    /**
-     * Unexpected failure
-     */
-    500: ApiError;
-};
-
-export type RequestPasswordResetEmailError = RequestPasswordResetEmailErrors[keyof RequestPasswordResetEmailErrors];
-
-export type RequestPasswordResetEmailResponses = {
-    /**
-     * Accepted
-     */
-    202: unknown;
-};
-
-export type CheckEmailLinkData = {
-    body: EmailLinkCheckRequest;
-    path?: never;
-    query?: never;
-    url: '/api/v1/email-link-checks';
-};
-
-export type CheckEmailLinkErrors = {
-    /**
-     * validation_failed or bad_request
-     */
-    400: ApiError;
-    /**
-     * Unexpected failure
-     */
-    500: ApiError;
-};
-
-export type CheckEmailLinkError = CheckEmailLinkErrors[keyof CheckEmailLinkErrors];
-
-export type CheckEmailLinkResponses = {
-    /**
-     * The state of the link
-     */
-    200: EmailLinkCheck;
-};
-
-export type CheckEmailLinkResponse = CheckEmailLinkResponses[keyof CheckEmailLinkResponses];
-
-export type ConfirmEmailData = {
-    body: ConfirmEmailRequest;
-    path?: never;
-    query?: never;
-    url: '/api/v1/email-confirmations';
-};
-
-export type ConfirmEmailErrors = {
-    /**
-     * validation_failed, wrong_password, or one of the link codes
-     */
-    400: ApiError;
-    /**
-     * login_locked or too_many_requests
-     */
-    429: ApiError;
-    /**
-     * Unexpected failure
-     */
-    500: ApiError;
-};
-
-export type ConfirmEmailError = ConfirmEmailErrors[keyof ConfirmEmailErrors];
-
-export type ConfirmEmailResponses = {
-    /**
-     * Confirmed
-     */
-    204: void;
-};
-
-export type ConfirmEmailResponse = ConfirmEmailResponses[keyof ConfirmEmailResponses];
-
-export type ResetPasswordData = {
-    body: ResetPasswordRequest;
-    path?: never;
-    query?: never;
-    url: '/api/v1/password-resets';
-};
-
-export type ResetPasswordErrors = {
-    /**
-     * validation_failed or one of the link codes
-     */
-    400: ApiError;
-    /**
-     * Unexpected failure
-     */
-    500: ApiError;
-};
-
-export type ResetPasswordError = ResetPasswordErrors[keyof ResetPasswordErrors];
-
-export type ResetPasswordResponses = {
-    /**
-     * The new password is set
-     */
-    204: void;
-};
-
-export type ResetPasswordResponse = ResetPasswordResponses[keyof ResetPasswordResponses];
-
 export type ChangeDisplayNameData = {
     body: ChangeDisplayNameRequest;
     path?: never;
@@ -519,3 +306,216 @@ export type LogOutResponses = {
 };
 
 export type LogOutResponse = LogOutResponses[keyof LogOutResponses];
+
+export type SignUpData = {
+    body: SignUpRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/accounts';
+};
+
+export type SignUpErrors = {
+    /**
+     * validation_failed or bad_request
+     */
+    400: ApiError;
+    /**
+     * too_many_requests
+     */
+    429: ApiError;
+    /**
+     * Unexpected failure
+     */
+    500: ApiError;
+};
+
+export type SignUpError = SignUpErrors[keyof SignUpErrors];
+
+export type SignUpResponses = {
+    /**
+     * Accepted. An email follows.
+     */
+    202: unknown;
+};
+
+export type RequestConfirmationEmailData = {
+    body: EmailRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/confirmation-emails';
+};
+
+export type RequestConfirmationEmailErrors = {
+    /**
+     * validation_failed or bad_request
+     */
+    400: ApiError;
+    /**
+     * too_many_requests
+     */
+    429: ApiError;
+    /**
+     * Unexpected failure
+     */
+    500: ApiError;
+};
+
+export type RequestConfirmationEmailError = RequestConfirmationEmailErrors[keyof RequestConfirmationEmailErrors];
+
+export type RequestConfirmationEmailResponses = {
+    /**
+     * Accepted
+     */
+    202: unknown;
+};
+
+export type RequestPasswordResetEmailData = {
+    body: EmailRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/password-reset-emails';
+};
+
+export type RequestPasswordResetEmailErrors = {
+    /**
+     * validation_failed or bad_request
+     */
+    400: ApiError;
+    /**
+     * too_many_requests
+     */
+    429: ApiError;
+    /**
+     * Unexpected failure
+     */
+    500: ApiError;
+};
+
+export type RequestPasswordResetEmailError = RequestPasswordResetEmailErrors[keyof RequestPasswordResetEmailErrors];
+
+export type RequestPasswordResetEmailResponses = {
+    /**
+     * Accepted
+     */
+    202: unknown;
+};
+
+export type CheckEmailLinkData = {
+    body: EmailLinkCheckRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/email-link-checks';
+};
+
+export type CheckEmailLinkErrors = {
+    /**
+     * validation_failed or bad_request
+     */
+    400: ApiError;
+    /**
+     * Unexpected failure
+     */
+    500: ApiError;
+};
+
+export type CheckEmailLinkError = CheckEmailLinkErrors[keyof CheckEmailLinkErrors];
+
+export type CheckEmailLinkResponses = {
+    /**
+     * The state of the link
+     */
+    200: EmailLinkCheck;
+};
+
+export type CheckEmailLinkResponse = CheckEmailLinkResponses[keyof CheckEmailLinkResponses];
+
+export type ConfirmEmailData = {
+    body: ConfirmEmailRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/email-confirmations';
+};
+
+export type ConfirmEmailErrors = {
+    /**
+     * validation_failed, wrong_password, or one of the link codes
+     */
+    400: ApiError;
+    /**
+     * login_locked or too_many_requests
+     */
+    429: ApiError;
+    /**
+     * Unexpected failure
+     */
+    500: ApiError;
+};
+
+export type ConfirmEmailError = ConfirmEmailErrors[keyof ConfirmEmailErrors];
+
+export type ConfirmEmailResponses = {
+    /**
+     * Confirmed
+     */
+    204: void;
+};
+
+export type ConfirmEmailResponse = ConfirmEmailResponses[keyof ConfirmEmailResponses];
+
+export type ResetPasswordData = {
+    body: ResetPasswordRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/password-resets';
+};
+
+export type ResetPasswordErrors = {
+    /**
+     * validation_failed or one of the link codes
+     */
+    400: ApiError;
+    /**
+     * Unexpected failure
+     */
+    500: ApiError;
+};
+
+export type ResetPasswordError = ResetPasswordErrors[keyof ResetPasswordErrors];
+
+export type ResetPasswordResponses = {
+    /**
+     * The new password is set
+     */
+    204: void;
+};
+
+export type ResetPasswordResponse = ResetPasswordResponses[keyof ResetPasswordResponses];
+
+export type GetAccountData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/account';
+};
+
+export type GetAccountErrors = {
+    /**
+     * not_logged_in
+     */
+    401: ApiError;
+    /**
+     * Unexpected failure
+     */
+    500: ApiError;
+};
+
+export type GetAccountError = GetAccountErrors[keyof GetAccountErrors];
+
+export type GetAccountResponses = {
+    /**
+     * The account
+     */
+    200: AccountDetails;
+};
+
+export type GetAccountResponse = GetAccountResponses[keyof GetAccountResponses];

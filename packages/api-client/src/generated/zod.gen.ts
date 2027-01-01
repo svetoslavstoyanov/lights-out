@@ -86,38 +86,6 @@ export const zStatusReport = z.object({
     checkedAt: z.iso.datetime({ offset: true })
 });
 
-export const zSignUpBody = zSignUpRequest;
-
-/**
- * The account
- */
-export const zGetAccountResponse = zAccountDetails;
-
-export const zRequestConfirmationEmailBody = zEmailRequest;
-
-export const zRequestPasswordResetEmailBody = zEmailRequest;
-
-export const zCheckEmailLinkBody = zEmailLinkCheckRequest;
-
-/**
- * The state of the link
- */
-export const zCheckEmailLinkResponse = zEmailLinkCheck;
-
-export const zConfirmEmailBody = zConfirmEmailRequest;
-
-/**
- * Confirmed
- */
-export const zConfirmEmailResponse = z.void();
-
-export const zResetPasswordBody = zResetPasswordRequest;
-
-/**
- * The new password is set
- */
-export const zResetPasswordResponse = z.void();
-
 export const zChangeDisplayNameBody = zChangeDisplayNameRequest;
 
 /**
@@ -155,3 +123,35 @@ export const zLogInResponse = z.void();
  * Logged out
  */
 export const zLogOutResponse = z.void();
+
+export const zSignUpBody = zSignUpRequest;
+
+export const zRequestConfirmationEmailBody = zEmailRequest;
+
+export const zRequestPasswordResetEmailBody = zEmailRequest;
+
+export const zCheckEmailLinkBody = zEmailLinkCheckRequest;
+
+/**
+ * The state of the link
+ */
+export const zCheckEmailLinkResponse = zEmailLinkCheck;
+
+export const zConfirmEmailBody = zConfirmEmailRequest;
+
+/**
+ * Confirmed
+ */
+export const zConfirmEmailResponse = z.void();
+
+export const zResetPasswordBody = zResetPasswordRequest;
+
+/**
+ * The new password is set
+ */
+export const zResetPasswordResponse = z.void();
+
+/**
+ * The account
+ */
+export const zGetAccountResponse = zAccountDetails;

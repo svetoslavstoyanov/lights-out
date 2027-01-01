@@ -17,6 +17,7 @@ public static class AccountServices
             .AddScoped<IDisplayNameRepository, DisplayNameRepository>()
             .AddScoped<IEmailLinkRepository, EmailLinkRepository>()
             .AddScoped<ILoginAccounts, LoginAccounts>()
+            .AddScoped<IAccountService, AccountService>()
             .AddScoped<IEmailLinkService, EmailLinkService>()
             .AddScoped<ISignUpService, SignUpService>()
             .AddScoped<IEmailConfirmationService, EmailConfirmationService>()
