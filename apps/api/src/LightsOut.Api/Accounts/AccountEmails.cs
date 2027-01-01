@@ -1,7 +1,7 @@
 using System.Net;
+using LightsOut.Api.Common.Email;
+using LightsOut.Api.Common.Settings;
 using LightsOut.Api.Data;
-using LightsOut.Api.Email;
-using LightsOut.Api.Settings;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 

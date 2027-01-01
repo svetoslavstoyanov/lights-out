@@ -1,5 +1,5 @@
 using System.ComponentModel.DataAnnotations;
-using LightsOut.Api.Passwords;
+using LightsOut.Api.Common.Passwords;
 
 namespace LightsOut.Api.Accounts;
 

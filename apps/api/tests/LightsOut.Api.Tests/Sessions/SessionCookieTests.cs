@@ -1,5 +1,5 @@
+using LightsOut.Api.Common.Settings;
 using LightsOut.Api.Sessions;
-using LightsOut.Api.Settings;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Options;
 

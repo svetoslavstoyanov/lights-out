@@ -1,8 +1,8 @@
 using System.Net.Mime;
 using System.Security.Claims;
+using LightsOut.Api.Common.Errors;
+using LightsOut.Api.Common.Security;
 using LightsOut.Api.Data;
-using LightsOut.Api.Errors;
-using LightsOut.Api.Security;
 using LightsOut.Api.Sessions;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Identity;

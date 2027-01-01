@@ -1,8 +1,9 @@
 using System.Net;
 using System.Security.Cryptography;
 using LightsOut.Api.Accounts;
+using LightsOut.Api.Common.Security;
 using LightsOut.Api.Data;
-using LightsOut.Api.Security;
+using LightsOut.Api.Features.Sessions.Entities;
 using LightsOut.Api.Sessions;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;

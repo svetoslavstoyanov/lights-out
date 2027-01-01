@@ -1,4 +1,4 @@
-using LightsOut.Api.Cleanup;
+using LightsOut.Api.Common.Cleanup;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;

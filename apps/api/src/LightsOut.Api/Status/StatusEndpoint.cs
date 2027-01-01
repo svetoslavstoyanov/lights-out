@@ -1,6 +1,6 @@
 using System.Net.Mime;
-using LightsOut.Api.Errors;
-using LightsOut.Api.Settings;
+using LightsOut.Api.Common.Errors;
+using LightsOut.Api.Common.Settings;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.Extensions.Options;
 using Microsoft.OpenApi;

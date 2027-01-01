@@ -1,4 +1,4 @@
-using LightsOut.Api.Settings;
+using LightsOut.Api.Common.Settings;
 using Microsoft.Extensions.Options;
 using Microsoft.Net.Http.Headers;
 

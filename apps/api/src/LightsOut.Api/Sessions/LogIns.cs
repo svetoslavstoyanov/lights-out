@@ -1,9 +1,10 @@
 using System.Net;
 using LightsOut.Api.Accounts;
+using LightsOut.Api.Common.Errors;
+using LightsOut.Api.Common.Passwords;
+using LightsOut.Api.Common.Security;
 using LightsOut.Api.Data;
-using LightsOut.Api.Errors;
-using LightsOut.Api.Passwords;
-using LightsOut.Api.Security;
+using LightsOut.Api.Features.Sessions.Services;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;

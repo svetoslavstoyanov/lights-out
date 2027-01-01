@@ -1,5 +1,5 @@
 using System.Net.Mime;
-using LightsOut.Api.Errors;
+using LightsOut.Api.Common.Errors;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 

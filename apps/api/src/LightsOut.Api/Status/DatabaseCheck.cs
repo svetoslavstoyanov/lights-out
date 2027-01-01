@@ -1,6 +1,6 @@
 using System.Diagnostics;
+using LightsOut.Api.Common.Logging;
 using LightsOut.Api.Data;
-using LightsOut.Api.Logging;
 using Microsoft.EntityFrameworkCore;
 
 namespace LightsOut.Api.Status;

@@ -1,8 +1,8 @@
 using System.Net;
+using LightsOut.Api.Common.Email;
+using LightsOut.Api.Common.Passwords;
+using LightsOut.Api.Common.Security;
 using LightsOut.Api.Data;
-using LightsOut.Api.Email;
-using LightsOut.Api.Passwords;
-using LightsOut.Api.Security;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 

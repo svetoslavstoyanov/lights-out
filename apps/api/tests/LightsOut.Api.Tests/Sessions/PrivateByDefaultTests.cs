@@ -1,9 +1,9 @@
 using System.ComponentModel.DataAnnotations;
 using System.Text;
 using System.Text.Json;
-using LightsOut.Api.Security;
+using LightsOut.Api.Common.Security;
 using LightsOut.Api.Sessions;
-using LightsOut.Api.Tests.Security;
+using LightsOut.Api.Tests.Common.Security;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
