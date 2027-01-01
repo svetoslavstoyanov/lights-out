@@ -1,3 +1,5 @@
+using LightsOut.Api.Features.Accounts.Repositories;
+using LightsOut.Api.Features.Accounts.Contracts;
 using Microsoft.AspNetCore.Identity;
 
 namespace LightsOut.Api.Accounts;
@@ -10,6 +12,7 @@ public static class AccountServices
     /// </summary>
     public static void AddAccounts(this IServiceCollection services) =>
         services
+            .AddScoped<ILoginAccounts, LoginAccounts>()
             .AddSingleton<EmailLinks>()
             .AddSingleton<AccountEmails>()
             .AddScoped<DisplayNames>()

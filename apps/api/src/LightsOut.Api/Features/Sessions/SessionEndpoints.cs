@@ -1,12 +1,10 @@
 using System.Net.Mime;
 using LightsOut.Api.Common.Errors;
 using LightsOut.Api.Common.Security;
-using LightsOut.Api.Data;
 using LightsOut.Api.Features.Sessions.Contracts;
 using LightsOut.Api.Features.Sessions.Requests;
 using LightsOut.Api.Features.Sessions.Services;
 using Microsoft.AspNetCore.Http.HttpResults;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi;
 
 namespace LightsOut.Api.Features.Sessions;
@@ -58,9 +56,9 @@ public static class SessionEndpoints
     }
 
     private static async Task<Results<NoContent, ProblemHttpResult>> LogInAsync(
-        LogInRequest request, LogIns logIns, SessionCookie cookie, HttpContext http)
+        LogInRequest request, ILoginService logins, SessionCookie cookie, HttpContext http)
     {
-        var (key, refusal) = await logIns.LogInAsync(request, cookie.Read(http.Request), http.Connection.RemoteIpAddress!);
+        var (key, refusal) = await logins.LogInAsync(request, cookie.Read(http.Request), http.Connection.RemoteIpAddress!);
         if (refusal is not null)
         {
             return refusal;
@@ -71,23 +69,10 @@ public static class SessionEndpoints
         return TypedResults.NoContent();
     }
 
-    private static async Task<NoContent> LogOutAsync(
-        AppDbContext database, ISecurityRecorder recorder, SessionCookie cookie, HttpContext http)
+    private static async Task<NoContent> LogOutAsync(ILoginService logins, SessionCookie cookie, HttpContext http)
     {
-        await using var transaction = await database.Database.BeginTransactionAsync();
-        // The record needs the account, and a deletion locks the account before its sessions. In another
-        // order, the two would wait for each other. If the account is gone, so is the session.
-        await database.Database.ExecuteSqlAsync(
-            $"""SELECT 1 FROM "Accounts" WHERE "Id" = {SignedInPlayer.AccountOf(http.User)} FOR KEY SHARE""");
-        // Null if another request has ended the session since this one found it, such as after two
-        // clicks. That one has the record, and this player is logged out too.
-        if (await SessionStore.EndAsync(database, cookie.Read(http.Request)) is { } accountId)
-        {
-            recorder.Add(SecurityRecordType.LoggedOut, http.Connection.RemoteIpAddress!, accountId);
-            await database.SaveChangesAsync();
-        }
-
-        await transaction.CommitAsync();
+        await logins.LogOutAsync(
+            SignedInPlayer.AccountOf(http.User), cookie.Read(http.Request), http.Connection.RemoteIpAddress!);
         cookie.Remove(http.Response);
         return TypedResults.NoContent();
     }

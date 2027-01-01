@@ -1,3 +1,4 @@
+using LightsOut.Api.Tests.Features.Sessions;
 using System.ComponentModel.DataAnnotations;
 using System.Net;
 using System.Text.Json;
@@ -47,7 +48,7 @@ public class AccountLimitTests(TestDatabase database) : IClassFixture<TestDataba
         account.Id = Guid.NewGuid();
         await using var data = database.Open();
         data.Users.Add(account);
-        var store = new SessionStore(_clock);
+        var store = new TestSessions(_clock);
         string[] keys = [.. Enumerable.Range(0, sessions).Select(_ => store.Add(data, account.Id, stayLoggedIn: true))];
         await data.SaveChangesAsync(Cancel);
         return (account.Id, keys);

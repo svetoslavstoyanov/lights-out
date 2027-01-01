@@ -1,94 +1,71 @@
 using System.Net;
 using System.Security.Cryptography;
 using System.Text;
-using LightsOut.Api.Accounts;
 using LightsOut.Api.Common.Security;
 using LightsOut.Api.Data;
-using Microsoft.EntityFrameworkCore;
+using LightsOut.Api.Features.Accounts.Contracts;
+using LightsOut.Api.Features.Sessions.Contracts;
+using LightsOut.Api.Features.Sessions.Repositories;
 
 namespace LightsOut.Api.Features.Sessions.Services;
 
-/// <summary>
-/// Locks an email address after 5 wrong passwords, with or without an account. Whoever checks a
-/// password calls <see cref="TryStartAsync"/> before it, and one of the others after it. Every address
-/// here is a normalised one. Whoever needs the row of an account too locks that one first, so that
-/// nobody waits in a circle.
-/// </summary>
-public sealed class LoginLock(IDbContextFactory<AppDbContext> databases, TimeProvider time)
+public sealed class LoginLock(ILoginAttemptRepository callersAttempts, IServiceScopeFactory scopes, TimeProvider time)
+    : ILoginLock
 {
     private const int Allowed = 5;
 
     /// <summary>How long an attempt counts, and how long the lock takes.</summary>
     internal static readonly TimeSpan Period = TimeSpan.FromMinutes(15);
 
-    /// <summary>
-    /// Counts an attempt before its password is checked, so that many at the same moment cannot pass
-    /// together. The result is null if the password may be checked. Otherwise it is the time to wait,
-    /// and nothing has changed.
-    /// </summary>
     public async Task<TimeSpan?> TryStartAsync(string email)
     {
-        // A context of its own, because one that knows the row already would keep its old values.
-        await using var database = await databases.CreateDbContextAsync();
-        await using var transaction = await database.Database.BeginTransactionAsync();
-        // Creates the row or locks the one that is there, in one step. The update changes nothing.
-        var row = (await database.LoginAttempts
-            .FromSql($"""
-                INSERT INTO "LoginAttempts" ("EmailHash", "Attempts") VALUES ({HashOf(email)}, ARRAY[]::timestamptz[])
-                ON CONFLICT ("EmailHash") DO UPDATE SET "EmailHash" = excluded."EmailHash"
-                RETURNING *
-                """)
-            .ToListAsync()).Single();
+        // A scope has a database context of its own. That of the request would keep the values of an earlier
+        // attempt, and could be in a transaction that is undone.
+        await using var scope = scopes.CreateAsyncScope();
+        var attempts = scope.ServiceProvider.GetRequiredService<ILoginAttemptRepository>();
+        await using var transaction = await BeginAsync(scope);
+        var hash = HashOf(email);
+        var state = await attempts.LockAsync(hash);
         var now = time.GetUtcNow();
-        if (row.LockedUntil > now)
+        if (state.LockedUntil > now)
         {
-            return row.LockedUntil - now;
+            return state.LockedUntil - now;
         }
 
-        List<DateTimeOffset> recent = [.. row.Attempts.Where(at => at + Period > now)];
+        List<DateTimeOffset> recent = [.. state.Attempts.Where(at => at + Period > now)];
         if (recent.Count >= Allowed)
         {
             // All are still being checked, or the API stopped before it knew the results.
             return recent.Min() + Period - now;
         }
 
-        row.Attempts = [.. recent, now];
-        row.LockedUntil = null;
-        await database.SaveChangesAsync();
+        await attempts.SetAttemptsAsync(hash, [.. recent, now]);
         await transaction.CommitAsync();
         return null;
     }
 
-    /// <summary>Records a wrong password. After the last attempt that was left, the lock starts.</summary>
     public async Task FailAsync(string email, IPAddress visitor)
     {
-        await using var database = await databases.CreateDbContextAsync();
-        await using var transaction = await database.Database.BeginTransactionAsync();
+        await using var scope = scopes.CreateAsyncScope();
+        var recorder = scope.ServiceProvider.GetRequiredService<ISecurityRecorder>();
+        await using var transaction = await BeginAsync(scope);
         // The account cannot be deleted before the records with it are saved.
-        var account = await database.LockAccountAsync(email);
-        new SecurityRecorder(database, time).Add(SecurityRecordType.LoginFailed, visitor, account?.Id);
-        var hash = HashOf(email);
-        var lockedUntil = time.GetUtcNow() + Period;
+        var account = await scope.ServiceProvider.GetRequiredService<ILoginAccounts>().LockAsync(email);
+        recorder.Add(SecurityRecordType.LoginFailed, visitor, account?.Id);
         // It empties the list, so of several failures at the same moment only one starts the lock.
-        if (await database.LoginAttempts
-            .Where(one => one.EmailHash == hash && one.Attempts.Count >= Allowed)
-            .ExecuteUpdateAsync(set => set
-                .SetProperty(one => one.LockedUntil, lockedUntil)
-                .SetProperty(one => one.Attempts, new List<DateTimeOffset>())) > 0)
+        if (await scope.ServiceProvider.GetRequiredService<ILoginAttemptRepository>()
+            .TryLockAddressAsync(HashOf(email), Allowed, time.GetUtcNow() + Period))
         {
-            new SecurityRecorder(database, time).Add(SecurityRecordType.LoginLocked, visitor, account?.Id);
+            recorder.Add(SecurityRecordType.LoginLocked, visitor, account?.Id);
         }
 
-        await database.SaveChangesAsync();
         await transaction.CommitAsync();
     }
 
-    /// <summary>After the right password, in the transaction of the caller.</summary>
-    public static Task ForgetAsync(AppDbContext database, string email)
-    {
-        var hash = HashOf(email);
-        return database.LoginAttempts.Where(one => one.EmailHash == hash).ExecuteDeleteAsync();
-    }
+    public Task ForgetAsync(string email) => callersAttempts.DeleteAsync(HashOf(email));
+
+    private static Task<ITransaction> BeginAsync(AsyncServiceScope scope) =>
+        scope.ServiceProvider.GetRequiredService<ITransactions>().BeginAsync();
 
     private static byte[] HashOf(string email) => SHA256.HashData(Encoding.UTF8.GetBytes(email));
 }

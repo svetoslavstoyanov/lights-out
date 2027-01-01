@@ -1,33 +1,25 @@
 using System.Net;
-using LightsOut.Api.Accounts;
 using LightsOut.Api.Common.Errors;
 using LightsOut.Api.Common.Passwords;
 using LightsOut.Api.Common.Security;
 using LightsOut.Api.Data;
+using LightsOut.Api.Features.Accounts.Contracts;
+using LightsOut.Api.Features.Sessions.Contracts;
 using LightsOut.Api.Features.Sessions.Requests;
-using LightsOut.Api.Features.Sessions.Services;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.EntityFrameworkCore;
 
 namespace LightsOut.Api.Features.Sessions.Services;
 
-/// <summary>
-/// Starts sessions with an email address and a password. A caller must not learn whether an address has
-/// an account: every failed login has the same answer and, as far as possible, the same work.
-/// </summary>
-public sealed class LogIns(
-    AppDbContext database,
-    LoginLock logins,
+public sealed class LoginService(
+    ITransactions transactions,
+    ILoginAccounts accounts,
+    ILoginLock logins,
     Argon2idHasher hasher,
     ILookupNormalizer normalizer,
-    SessionStore sessions,
-    ISecurityRecorder recorder)
+    ISessionService sessions,
+    ISecurityRecorder recorder) : ILoginService
 {
-    /// <summary>
-    /// Returns the key of a new session, or the reason why there is none. <paramref name="oldKey"/> is
-    /// the one that the browser had. Its session ends only if the login succeeds.
-    /// </summary>
     public async Task<(string? Key, ProblemHttpResult? Refusal)> LogInAsync(
         LogInRequest request, string? oldKey, IPAddress visitor)
     {
@@ -39,7 +31,7 @@ public sealed class LogIns(
 
         while (await CheckAsync(email, request.Password!) is var (account, hash))
         {
-            if (await TryStartSessionAsync(account, hash, request.StayLoggedIn!.Value, oldKey, visitor) is { } key)
+            if (await TryStartSessionAsync(email, account, hash, request.StayLoggedIn!.Value, oldKey, visitor) is { } key)
             {
                 return (key, null);
             }
@@ -51,14 +43,30 @@ public sealed class LogIns(
         return (null, ApiErrors.Problem(StatusCodes.Status401Unauthorized, "invalid_credentials"));
     }
 
+    public async Task LogOutAsync(Guid accountId, string? key, IPAddress visitor)
+    {
+        await using var transaction = await transactions.BeginAsync();
+        // The record needs the account, and a deletion locks the account before its sessions. In another
+        // order, the two would wait for each other. If the account is gone, so is the session.
+        await accounts.KeepAsync(accountId);
+        // Null if another request has ended the session since this one found it, such as after two
+        // clicks. That one has the record, and this player is logged out too.
+        if (await sessions.EndAsync(key) is { } endedFor)
+        {
+            recorder.Add(SecurityRecordType.LoggedOut, visitor, endedFor);
+        }
+
+        await transaction.CommitAsync();
+    }
+
     /// <summary>
     /// The account that may log in with this password, or null. The hash is the one to store, which is
     /// new if the settings of the stored one are not today's. It takes long, so nothing in the database
     /// is locked meanwhile.
     /// </summary>
-    private async Task<(Account Account, string Hash)?> CheckAsync(string email, string password)
+    private async Task<(LoginAccount Account, string Hash)?> CheckAsync(string email, string password)
     {
-        var account = await database.Users.AsNoTracking().SingleOrDefaultAsync(one => one.NormalizedEmail == email);
+        var account = await accounts.FindAsync(email);
         if (account is null)
         {
             // Only for the same work. It costs as much as a check.
@@ -67,7 +75,7 @@ public sealed class LogIns(
         }
 
         // The password first, so that an unconfirmed address takes as long as any other.
-        var result = await hasher.VerifyAsync(account.PasswordHash!, password);
+        var result = await hasher.VerifyAsync(account.PasswordHash, password);
         if (result == PasswordVerificationResult.Failed || !account.EmailConfirmed)
         {
             return null;
@@ -75,17 +83,17 @@ public sealed class LogIns(
 
         return (account, result == PasswordVerificationResult.SuccessRehashNeeded
             ? await hasher.HashAsync(password)
-            : account.PasswordHash!);
+            : account.PasswordHash);
     }
 
     /// <summary>Returns the key, or null if the password changed or the account was deleted since the check.</summary>
     private async Task<string?> TryStartSessionAsync(
-        Account account, string hash, bool stayLoggedIn, string? oldKey, IPAddress visitor)
+        string email, LoginAccount account, string hash, bool stayLoggedIn, string? oldKey, IPAddress visitor)
     {
-        await using var transaction = await database.Database.BeginTransactionAsync();
-        var current = await database.LockAccountAsync(account.NormalizedEmail!);
+        await using var transaction = await transactions.BeginAsync();
+        var current = await accounts.LockAsync(email);
         // Every hash has its own salt, so it changes even with the same password, such as when another
-        // login has just stored a new hash.
+        // login has just stored a new hash. This needs the values of now, not those of the check.
         if (current?.PasswordHash != account.PasswordHash)
         {
             return null;
@@ -93,15 +101,13 @@ public sealed class LogIns(
 
         if (hash != account.PasswordHash)
         {
-            await database.Users.Where(one => one.Id == account.Id)
-                .ExecuteUpdateAsync(set => set.SetProperty(one => one.PasswordHash, hash));
+            await accounts.SetPasswordHashAsync(account.Id, hash);
         }
 
-        await LoginLock.ForgetAsync(database, account.NormalizedEmail!);
-        await SessionStore.EndAsync(database, oldKey);
-        var key = sessions.Add(database, account.Id, stayLoggedIn);
+        await logins.ForgetAsync(email);
+        await sessions.EndAsync(oldKey);
+        var key = sessions.Add(account.Id, stayLoggedIn);
         recorder.Add(SecurityRecordType.LoggedIn, visitor, account.Id);
-        await database.SaveChangesAsync();
         await transaction.CommitAsync();
         return key;
     }

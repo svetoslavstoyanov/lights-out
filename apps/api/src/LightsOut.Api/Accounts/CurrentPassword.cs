@@ -1,9 +1,9 @@
+using LightsOut.Api.Features.Sessions.Contracts;
 using System.Net;
 using LightsOut.Api.Common.Errors;
 using LightsOut.Api.Common.Passwords;
 using LightsOut.Api.Common.Security;
 using LightsOut.Api.Data;
-using LightsOut.Api.Features.Sessions.Services;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -14,7 +14,7 @@ namespace LightsOut.Api.Accounts;
 /// Asks a logged-in player for their password before a change that matters. It counts as a login
 /// attempt for the address of the account.
 /// </summary>
-public sealed class CurrentPassword(AppDbContext database, LoginLock logins, Argon2idHasher hasher)
+public sealed class CurrentPassword(AppDbContext database, ILoginLock logins, Argon2idHasher hasher)
 {
     /// <summary>
     /// Does <paramref name="work"/> if the password is right, and returns null. Otherwise it returns the
@@ -59,7 +59,7 @@ public sealed class CurrentPassword(AppDbContext database, LoginLock logins, Arg
                 continue;
             }
 
-            await LoginLock.ForgetAsync(database, email);
+            await logins.ForgetAsync(email);
             if (await work(current) is { } refusal)
             {
                 return refusal;
@@ -72,7 +72,7 @@ public sealed class CurrentPassword(AppDbContext database, LoginLock logins, Arg
 
         // The account was deleted, perhaps before the attempt was counted, so nothing else would remove
         // it. If someone has signed up with the address since, their failed attempts are forgotten too.
-        await LoginLock.ForgetAsync(database, email);
+        await logins.ForgetAsync(email);
         return NotLoggedIn();
     }
 

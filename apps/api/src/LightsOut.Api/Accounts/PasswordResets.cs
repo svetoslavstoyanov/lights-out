@@ -1,8 +1,8 @@
+using LightsOut.Api.Features.Sessions.Contracts;
 using System.Net;
 using LightsOut.Api.Common.Passwords;
 using LightsOut.Api.Common.Security;
 using LightsOut.Api.Data;
-using LightsOut.Api.Features.Sessions.Services;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 
@@ -12,6 +12,8 @@ namespace LightsOut.Api.Accounts;
 public sealed class PasswordResets(
     AppDbContext database,
     EmailLinks links,
+    ILoginLock logins,
+    IAccountSessions sessions,
     Argon2idHasher hasher,
     AccountEmails emails,
     ISecurityRecorder recorder)
@@ -63,8 +65,8 @@ public sealed class PasswordResets(
 
         await database.Users.Where(one => one.Id == link.AccountId)
             .ExecuteUpdateAsync(set => set.SetProperty(one => one.PasswordHash, passwordHash));
-        await database.Sessions.Where(one => one.AccountId == link.AccountId).ExecuteDeleteAsync();
-        await LoginLock.ForgetAsync(database, email);
+        await sessions.EndAllAsync(link.AccountId);
+        await logins.ForgetAsync(email);
         recorder.Add(SecurityRecordType.PasswordReset, visitor, link.AccountId);
         await database.SaveChangesAsync();
         await transaction.CommitAsync();

@@ -59,7 +59,7 @@ public sealed class SessionLookupTests : IClassFixture<TestDatabase>, IAsyncDisp
         account.Id = Guid.NewGuid();
         await using var data = _database.Open();
         data.Users.Add(account);
-        var key = new SessionStore(_clock).Add(data, account.Id, stayLoggedIn);
+        var key = new TestSessions(_clock).Add(data, account.Id, stayLoggedIn);
         await data.SaveChangesAsync(Cancel);
         return (key, account.Id);
     }
@@ -230,7 +230,7 @@ public sealed class SessionLookupTests : IClassFixture<TestDatabase>, IAsyncDisp
     private async Task<Guid?> EndAsync(string? key)
     {
         await using var data = _database.Open();
-        return await SessionStore.EndAsync(data, key);
+        return await new TestSessions(_clock).In(data).EndAsync(key);
     }
 
     // Replacing
@@ -275,7 +275,7 @@ public sealed class SessionLookupTests : IClassFixture<TestDatabase>, IAsyncDisp
     private async Task<string> AddAsync(Guid account, bool stayLoggedIn)
     {
         await using var data = _database.Open();
-        var key = new SessionStore(_clock).Add(data, account, stayLoggedIn);
+        var key = new TestSessions(_clock).Add(data, account, stayLoggedIn);
         await data.SaveChangesAsync(Cancel);
         return key;
     }
@@ -284,7 +284,7 @@ public sealed class SessionLookupTests : IClassFixture<TestDatabase>, IAsyncDisp
     {
         await using var data = _database.Open();
         await using var transaction = await data.Database.BeginTransactionAsync(Cancel);
-        var session = await new SessionStore(_clock).ReplaceAllAsync(data, account, key);
+        var session = await new TestSessions(_clock).In(data).ReplaceAllAsync(account, key);
         await data.SaveChangesAsync(Cancel);
         await transaction.CommitAsync(Cancel);
         return session;

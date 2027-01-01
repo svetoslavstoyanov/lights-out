@@ -1,3 +1,4 @@
+using LightsOut.Api.Tests.Features.Sessions;
 using System.Net.Http.Json;
 using System.Net;
 using System.Text.Json;
@@ -40,7 +41,7 @@ public sealed class GetAccountTests : IClassFixture<TestDatabase>, IAsyncDisposa
         account.Id = Guid.NewGuid();
         await using var data = _database.Open();
         data.Users.Add(account);
-        var key = new SessionStore(_clock).Add(data, account.Id, stayLoggedIn: false);
+        var key = new TestSessions(_clock).Add(data, account.Id, stayLoggedIn: false);
         await data.SaveChangesAsync(Cancel);
         // So that the request writes its activity, for which it waits after it found the session.
         _clock.Advance(TimeSpan.FromHours(1));

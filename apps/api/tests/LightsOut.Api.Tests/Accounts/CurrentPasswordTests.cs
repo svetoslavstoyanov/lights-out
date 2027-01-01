@@ -1,3 +1,8 @@
+using LightsOut.Api.Features.Sessions.Contracts;
+using LightsOut.Api.Features.Sessions.Repositories;
+using LightsOut.Api.Tests.Common.Security;
+using Microsoft.AspNetCore.Mvc.Testing;
+using LightsOut.Api.Tests.Features.Sessions;
 using System.Diagnostics;
 using System.Globalization;
 using System.Net;
@@ -21,7 +26,7 @@ namespace LightsOut.Api.Tests.Accounts;
 
 /// <summary>The steps of research.md 1 in 003. The steps of the lock itself are in LoginLockTests.</summary>
 [Trait("Needs", "Docker")]
-public sealed class CurrentPasswordTests(TestDatabase database) : IClassFixture<TestDatabase>
+public sealed class CurrentPasswordTests : IClassFixture<TestDatabase>, IAsyncDisposable
 {
     private const string Password = "violet kettle orbit 9";
     private const string WrongPassword = "copper lantern river 4";
@@ -29,7 +34,23 @@ public sealed class CurrentPasswordTests(TestDatabase database) : IClassFixture<
     private static readonly IPAddress Visitor = IPAddress.Parse("192.0.2.1");
 
     private readonly StoppedClock _clock = new();
+    private readonly TestDatabase _database;
+    private readonly TestApi _api;
+    private readonly WebApplicationFactory<Program> _app;
     private int _worked;
+
+    public CurrentPasswordTests(TestDatabase database)
+    {
+        _database = database;
+        _api = new TestApi(database.Port);
+        _app = _api.WithEndpoints(_ => { }, _clock);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        await _app.DisposeAsync();
+        await _api.DisposeAsync();
+    }
 
     private static CancellationToken Cancel => TestContext.Current.CancellationToken;
 
@@ -41,7 +62,7 @@ public sealed class CurrentPasswordTests(TestDatabase database) : IClassFixture<
         account.Id = Guid.NewGuid();
         account.PasswordHash = await HashAsync(Password);
         account.EmailConfirmed = true;
-        await using var data = database.Open();
+        await using var data = _database.Open();
         data.Users.Add(account);
         await data.SaveChangesAsync(Cancel);
         return account;
@@ -51,10 +72,11 @@ public sealed class CurrentPasswordTests(TestDatabase database) : IClassFixture<
     private async Task<(int Status, string Code, int? Wait)?> ConfirmAsync(
         Account account, string password, Func<AppDbContext, ProblemHttpResult?>? end = null, SemaphoreSlim? places = null)
     {
-        var databases = database.Services.GetRequiredService<IDbContextFactory<AppDbContext>>();
-        await using var data = database.Open();
+        // As one request uses them.
+        await using var request = _app.Services.CreateAsyncScope();
+        var data = request.ServiceProvider.GetRequiredService<AppDbContext>();
         var refusal = await new CurrentPassword(
-                data, new LoginLock(databases, _clock), new Argon2idHasher(places ?? new SemaphoreSlim(1)))
+                data, request.ServiceProvider.GetRequiredService<ILoginLock>(), new Argon2idHasher(places ?? new SemaphoreSlim(1)))
             .ConfirmAsync(account.Id, password, Visitor, async current =>
             {
                 _worked++;
@@ -70,7 +92,7 @@ public sealed class CurrentPasswordTests(TestDatabase database) : IClassFixture<
         }
 
         // The answer that the caller would send.
-        await using var scope = database.Services.CreateAsyncScope();
+        await using var scope = _database.Services.CreateAsyncScope();
         var http = new DefaultHttpContext { RequestServices = scope.ServiceProvider };
         http.Response.Body = new MemoryStream();
         // The error has its trace ID.
@@ -83,16 +105,18 @@ public sealed class CurrentPasswordTests(TestDatabase database) : IClassFixture<
             wait.Length == 0 ? null : int.Parse(wait, CultureInfo.InvariantCulture));
     }
 
+    private static byte[] HashOf(Account account) => SHA256.HashData(Encoding.UTF8.GetBytes(account.NormalizedEmail!));
+
     private async Task<LoginAttempts?> AttemptsAsync(Account account)
     {
-        var hash = SHA256.HashData(Encoding.UTF8.GetBytes(account.NormalizedEmail!));
-        await using var data = database.Open();
+        var hash = HashOf(account);
+        await using var data = _database.Open();
         return await data.LoginAttempts.SingleOrDefaultAsync(one => one.EmailHash == hash, Cancel);
     }
 
     private async Task<SecurityRecordType[]> RecordsAsync(Account account)
     {
-        await using var data = database.Open();
+        await using var data = _database.Open();
         var records = await data.SecurityRecords.Where(one => one.AccountId == account.Id).ToListAsync(Cancel);
         Assert.All(records, one => Assert.Equal((Visitor, _clock.GetUtcNow()), (one.IpAddress, one.At)));
         return [.. records.Select(one => one.Type).Order()];
@@ -100,13 +124,13 @@ public sealed class CurrentPasswordTests(TestDatabase database) : IClassFixture<
 
     private async Task<string> LanguageAsync(Account account)
     {
-        await using var data = database.Open();
+        await using var data = _database.Open();
         return (await data.Users.SingleAsync(one => one.Id == account.Id, Cancel)).Language;
     }
 
     private async Task WaitUntilBlockedAsync(Task answer)
     {
-        while (!await database.OneWaitsAsync())
+        while (!await _database.OneWaitsAsync())
         {
             Assert.False(answer.IsCompleted, "The check did not wait for the other transaction");
             await Task.Delay(20, Cancel);
@@ -136,8 +160,8 @@ public sealed class CurrentPasswordTests(TestDatabase database) : IClassFixture<
     public async Task TheFifthWrongPasswordStartsTheLockAndLeavesTheSession()
     {
         var account = await SaveAsync();
-        await using var data = database.Open();
-        new SessionStore(_clock).Add(data, account.Id, stayLoggedIn: false);
+        await using var data = _database.Open();
+        new TestSessions(_clock).Add(data, account.Id, stayLoggedIn: false);
         await data.SaveChangesAsync(Cancel);
 
         for (var time = 0; time < 5; time++)
@@ -196,7 +220,7 @@ public sealed class CurrentPasswordTests(TestDatabase database) : IClassFixture<
         // Until it waits for its place.
         await Task.Delay(300, Cancel);
         Assert.False(answer.IsCompleted);
-        await using (var data = database.Open())
+        await using (var data = _database.Open())
         {
             Assert.Equal(0, await data.Database.SqlQuery<int>($"""
                 SELECT count(*)::int AS "Value" FROM pg_stat_activity WHERE state LIKE 'idle in transaction%'
@@ -215,7 +239,7 @@ public sealed class CurrentPasswordTests(TestDatabase database) : IClassFixture<
     {
         var account = await SaveAsync();
         var newHash = await HashAsync(newPassword);
-        await using var data = database.Open();
+        await using var data = _database.Open();
         await using var transaction = await data.Database.BeginTransactionAsync(Cancel);
         await data.Users.Where(one => one.Id == account.Id)
             .ExecuteUpdateAsync(set => set.SetProperty(one => one.PasswordHash, newHash), Cancel);
@@ -252,17 +276,17 @@ public sealed class CurrentPasswordTests(TestDatabase database) : IClassFixture<
         var account = await SaveAsync();
         // Its row is what the next attempt waits for, if the deletion has it already.
         Assert.Equal("wrong_password", (await ConfirmAsync(account, WrongPassword))?.Code);
-        await using var data = database.Open();
+        await using var data = _database.Open();
         await using var transaction = await data.Database.BeginTransactionAsync(Cancel);
         await data.Users.Where(one => one.Id == account.Id).ExecuteDeleteAsync(Cancel);
         if (moment == "counted")
         {
-            await LoginLock.ForgetAsync(data, account.NormalizedEmail!);
+            await new LoginAttemptRepository(data).DeleteAsync(HashOf(account));
         }
 
         var answer = ConfirmAsync(account, moment == "wrong" ? WrongPassword : Password);
         await WaitUntilBlockedAsync(answer);
-        await LoginLock.ForgetAsync(data, account.NormalizedEmail!);
+        await new LoginAttemptRepository(data).DeleteAsync(HashOf(account));
         var next = TestDatabase.NewAccount(email: account.Email);
         next.Id = Guid.NewGuid();
         next.PasswordHash = account.PasswordHash;

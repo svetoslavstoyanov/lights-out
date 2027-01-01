@@ -1,9 +1,9 @@
+using LightsOut.Api.Features.Sessions.Contracts;
 using System.Net;
 using LightsOut.Api.Common.Errors;
 using LightsOut.Api.Common.Passwords;
 using LightsOut.Api.Common.Security;
 using LightsOut.Api.Data;
-using LightsOut.Api.Features.Sessions.Services;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -14,7 +14,7 @@ namespace LightsOut.Api.Accounts;
 public sealed class EmailConfirmations(
     AppDbContext database,
     EmailLinks links,
-    LoginLock logins,
+    ILoginLock logins,
     Argon2idHasher hasher,
     ISecurityRecorder recorder)
 {
@@ -71,7 +71,7 @@ public sealed class EmailConfirmations(
         }
 
         // The password was right, also if another request has used the link at the same moment.
-        await LoginLock.ForgetAsync(database, account.NormalizedEmail!);
+        await logins.ForgetAsync(account.NormalizedEmail!);
         var used = await links.TryUseAsync(database, link);
         if (used)
         {

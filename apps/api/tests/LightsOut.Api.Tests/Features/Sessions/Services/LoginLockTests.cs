@@ -1,3 +1,5 @@
+using LightsOut.Api.Features.Sessions.Contracts;
+using Microsoft.AspNetCore.Mvc.Testing;
 using System.Net;
 using LightsOut.Api.Accounts;
 using LightsOut.Api.Common.Security;
@@ -13,7 +15,7 @@ namespace LightsOut.Api.Tests.Features.Sessions.Services;
 
 /// <summary>The steps under "Login attempts" in data-model.md. The database is shared, so each test has its own address.</summary>
 [Trait("Needs", "Docker")]
-public class LoginLockTests(TestDatabase database) : IClassFixture<TestDatabase>
+public sealed class LoginLockTests : IClassFixture<TestDatabase>, IAsyncDisposable
 {
     private static readonly IPAddress Visitor = IPAddress.Parse("192.0.2.1");
 
@@ -23,21 +25,48 @@ public class LoginLockTests(TestDatabase database) : IClassFixture<TestDatabase>
 
     private static CancellationToken Cancel => TestContext.Current.CancellationToken;
 
-    private LoginLock Lock
+    private readonly TestDatabase _database;
+    private readonly TestApi _api;
+    private readonly WebApplicationFactory<Program> _app;
+
+    public LoginLockTests(TestDatabase database)
     {
-        get
-        {
-            var databases = database.Services.GetRequiredService<IDbContextFactory<AppDbContext>>();
-            return new(databases, _clock);
-        }
+        _database = database;
+        _api = new TestApi(database.Port);
+        _app = _api.WithEndpoints(_ => { }, _clock);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        await _app.DisposeAsync();
+        await _api.DisposeAsync();
+    }
+
+    // Each call has a scope of its own, as in a request.
+    private async Task<TimeSpan?> TryStartAsync()
+    {
+        await using var scope = _app.Services.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<ILoginLock>().TryStartAsync(_email);
+    }
+
+    private async Task SaveFailureAsync(IPAddress visitor)
+    {
+        await using var scope = _app.Services.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<ILoginLock>().FailAsync(_email, visitor);
+    }
+
+    private async Task ForgetAsync()
+    {
+        await using var scope = _app.Services.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<ILoginLock>().ForgetAsync(_email);
     }
 
     private async Task<TimeSpan?> FailAsync()
     {
-        var wait = await Lock.TryStartAsync(_email);
+        var wait = await TryStartAsync();
         if (wait is null)
         {
-            await Lock.FailAsync(_email, Visitor);
+            await SaveFailureAsync(Visitor);
         }
 
         return wait;
@@ -54,7 +83,7 @@ public class LoginLockTests(TestDatabase database) : IClassFixture<TestDatabase>
     private async Task<LoginAttempts[]> RowsAsync()
     {
         var hash = System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(_email));
-        await using var data = database.Open();
+        await using var data = _database.Open();
         return await data.LoginAttempts.Where(one => one.EmailHash == hash).ToArrayAsync(Cancel);
     }
 
@@ -63,14 +92,14 @@ public class LoginLockTests(TestDatabase database) : IClassFixture<TestDatabase>
     {
         await FailTimesAsync(5);
 
-        Assert.Equal(TimeSpan.FromMinutes(15), await Lock.TryStartAsync(_email));
+        Assert.Equal(TimeSpan.FromMinutes(15), await TryStartAsync());
         _clock.Advance(TimeSpan.FromMinutes(14));
-        Assert.Equal(TimeSpan.FromMinutes(1), await Lock.TryStartAsync(_email));
+        Assert.Equal(TimeSpan.FromMinutes(1), await TryStartAsync());
         var row = Assert.Single(await RowsAsync());
         Assert.Empty(row.Attempts);
         _clock.Advance(TimeSpan.FromMinutes(1));
         await FailTimesAsync(5);
-        Assert.Equal(TimeSpan.FromMinutes(15), await Lock.TryStartAsync(_email));
+        Assert.Equal(TimeSpan.FromMinutes(15), await TryStartAsync());
     }
 
     [Fact]
@@ -85,7 +114,7 @@ public class LoginLockTests(TestDatabase database) : IClassFixture<TestDatabase>
         await FailTimesAsync(1);
         await FailTimesAsync(1);
 
-        Assert.NotNull(await Lock.TryStartAsync(_email));
+        Assert.NotNull(await TryStartAsync());
     }
 
     // Also when the API stops before it knows whether the passwords were right.
@@ -94,15 +123,15 @@ public class LoginLockTests(TestDatabase database) : IClassFixture<TestDatabase>
     {
         for (var time = 0; time < 5; time++)
         {
-            Assert.Null(await Lock.TryStartAsync(_email));
+            Assert.Null(await TryStartAsync());
             _clock.Advance(TimeSpan.FromMinutes(1));
         }
 
         // Until the first of them no longer counts.
-        Assert.Equal(TimeSpan.FromMinutes(10), await Lock.TryStartAsync(_email));
+        Assert.Equal(TimeSpan.FromMinutes(10), await TryStartAsync());
         Assert.Null(Assert.Single(await RowsAsync()).LockedUntil);
         _clock.Advance(TimeSpan.FromMinutes(10));
-        Assert.Null(await Lock.TryStartAsync(_email));
+        Assert.Null(await TryStartAsync());
     }
 
     [Theory]
@@ -113,7 +142,7 @@ public class LoginLockTests(TestDatabase database) : IClassFixture<TestDatabase>
     {
         await FailTimesAsync(before);
 
-        var waits = await Task.WhenAll(Enumerable.Range(0, 20).Select(_ => Lock.TryStartAsync(_email)));
+        var waits = await Task.WhenAll(Enumerable.Range(0, 20).Select(_ => TryStartAsync()));
 
         Assert.Equal(left, waits.Count(wait => wait is null));
         Assert.Equal(5, Assert.Single(await RowsAsync()).Attempts.Count);
@@ -127,11 +156,10 @@ public class LoginLockTests(TestDatabase database) : IClassFixture<TestDatabase>
         {
             for (var time = 0; time < 10; time++)
             {
-                await Lock.TryStartAsync(_email);
+                await TryStartAsync();
                 if (number % 2 == 0)
                 {
-                    await using var data = database.Open();
-                    await LoginLock.ForgetAsync(data, _email);
+                    await ForgetAsync();
                 }
             }
         }));
@@ -141,12 +169,9 @@ public class LoginLockTests(TestDatabase database) : IClassFixture<TestDatabase>
     public async Task ARightPasswordForgetsTheAttempts()
     {
         await FailTimesAsync(4);
-        Assert.Null(await Lock.TryStartAsync(_email));
+        Assert.Null(await TryStartAsync());
 
-        await using (var data = database.Open())
-        {
-            await LoginLock.ForgetAsync(data, _email);
-        }
+        await ForgetAsync();
 
         Assert.Empty(await RowsAsync());
         await FailTimesAsync(4);
@@ -156,7 +181,7 @@ public class LoginLockTests(TestDatabase database) : IClassFixture<TestDatabase>
     public async Task FailuresAreRecordedWithTheAccountAndTheLockOnce()
     {
         var account = TestDatabase.NewAccount(email: _email);
-        await using var data = database.Open();
+        await using var data = _database.Open();
         data.Users.Add(account);
         await data.SaveChangesAsync(Cancel);
 
@@ -175,11 +200,11 @@ public class LoginLockTests(TestDatabase database) : IClassFixture<TestDatabase>
     {
         // Only this test uses this address.
         var visitor = IPAddress.Parse("192.0.2.77");
-        Assert.Null(await Lock.TryStartAsync(_email));
+        Assert.Null(await TryStartAsync());
 
-        await Lock.FailAsync(_email, visitor);
+        await SaveFailureAsync(visitor);
 
-        await using var data = database.Open();
+        await using var data = _database.Open();
         var record = await data.SecurityRecords.SingleAsync(one => one.IpAddress == visitor, Cancel);
         Assert.Equal((SecurityRecordType.LoginFailed, null), (record.Type, record.AccountId));
     }

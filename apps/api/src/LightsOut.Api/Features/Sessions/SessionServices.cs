@@ -1,3 +1,4 @@
+using LightsOut.Api.Features.Sessions.Repositories;
 using LightsOut.Api.Features.Sessions.Contracts;
 using LightsOut.Api.Features.Sessions.Services;
 using Microsoft.AspNetCore.Authentication;
@@ -8,9 +9,13 @@ public static class SessionServices
 {
     public static void AddSessions(this IServiceCollection services)
     {
-        services.AddSingleton<SessionStore>();
         services.AddSingleton<SessionCookie>();
-        services.AddScoped<LogIns>();
+        services.AddScoped<ISessionRepository, SessionRepository>();
+        services.AddScoped<ILoginAttemptRepository, LoginAttemptRepository>();
+        services.AddScoped<ISessionService, SessionService>();
+        services.AddScoped<IAccountSessions, SessionService>();
+        services.AddScoped<ILoginLock, LoginLock>();
+        services.AddScoped<ILoginService, LoginService>();
         services.AddAuthentication(SessionHandler.Name)
             .AddScheme<AuthenticationSchemeOptions, SessionHandler>(SessionHandler.Name, configureOptions: null);
         services.AddAuthorization();

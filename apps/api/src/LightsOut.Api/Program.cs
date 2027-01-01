@@ -30,7 +30,6 @@ builder.Services.AddVisitorAddress();
 builder.Services.AddConnectionLimits();
 builder.Services.AddSingleton<AccountLimits>();
 builder.Services.AddScoped<ITransactions, Transactions>();
-builder.Services.AddSingleton<LoginLock>();
 builder.Services.AddEmails();
 builder.Services.AddPasswords();
 builder.Services.AddAccounts();

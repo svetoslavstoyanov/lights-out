@@ -1,9 +1,9 @@
+using LightsOut.Api.Features.Sessions.Contracts;
 using System.Net;
 using LightsOut.Api.Common.Errors;
 using LightsOut.Api.Common.Passwords;
 using LightsOut.Api.Common.Security;
 using LightsOut.Api.Data;
-using LightsOut.Api.Features.Sessions.Services;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 
@@ -14,7 +14,7 @@ public sealed class PasswordChanges(
     AppDbContext database,
     CurrentPassword currentPassword,
     Argon2idHasher hasher,
-    SessionStore sessions,
+    IAccountSessions sessions,
     EmailLinks links,
     AccountEmails emails,
     ISecurityRecorder recorder)
@@ -33,7 +33,7 @@ public sealed class PasswordChanges(
         (string, bool)? session = null;
         var refusal = await currentPassword.ConfirmAsync(accountId, request.CurrentPassword!, visitor, async _ =>
         {
-            session = await sessions.ReplaceAllAsync(database, accountId, key);
+            session = await sessions.ReplaceAllAsync(accountId, key);
             if (session is null)
             {
                 // It ended since the request began, such as with a logout, which must not be undone.

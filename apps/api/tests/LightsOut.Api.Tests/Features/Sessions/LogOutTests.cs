@@ -43,7 +43,7 @@ public sealed class LogOutTests : IClassFixture<TestDatabase>, IAsyncDisposable
         account.Id = Guid.NewGuid();
         await using var data = _database.Open();
         data.Users.Add(account);
-        var key = new SessionStore(_clock).Add(data, account.Id, stayLoggedIn: false);
+        var key = new TestSessions(_clock).Add(data, account.Id, stayLoggedIn: false);
         await data.SaveChangesAsync(Cancel);
         return (key, account);
     }

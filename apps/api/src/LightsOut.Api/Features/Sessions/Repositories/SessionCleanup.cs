@@ -11,7 +11,17 @@ public sealed class SessionCleanup(IDbContextFactory<AppDbContext> databases) : 
     public async Task DeleteOldAsync(DateTimeOffset now, CancellationToken cancel)
     {
         await using var database = await databases.CreateDbContextAsync(cancel);
-        await SessionStore.DeleteEndedAsync(database, now, cancel);
+
+        // Leaves sessions that someone changes or deletes right now for the next run. A password reset or
+        // change deletes several too, and in another order the two would wait for each other.
+        var lastLong = now - SessionService.IdleTime(stayLoggedIn: true);
+        var lastShort = now - SessionService.IdleTime(stayLoggedIn: false);
+        await database.Database.ExecuteSqlAsync($"""
+            DELETE FROM "Sessions" WHERE "KeyHash" IN
+                (SELECT "KeyHash" FROM "Sessions"
+                WHERE "LastActivityAt" <= CASE WHEN "StayLoggedIn" THEN {lastLong} ELSE {lastShort} END
+                FOR UPDATE SKIP LOCKED)
+            """, cancel);
 
         var firstAttempt = now - LoginLock.Period;
         await database.LoginAttempts

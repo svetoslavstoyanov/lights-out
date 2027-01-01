@@ -1,3 +1,4 @@
+using LightsOut.Api.Tests.Features.Sessions;
 using System.Net.Http.Json;
 using System.Text.Json;
 using LightsOut.Api.Accounts;
@@ -53,7 +54,7 @@ public sealed class DisplayNameChangeTests : IClassFixture<TestDatabase>, IAsync
         account.PasswordHash = await new Argon2idHasher(new SemaphoreSlim(1)).HashAsync(Password);
         await using var data = _database.Open();
         data.Users.Add(account);
-        var sessions = new SessionStore(TimeProvider.System);
+        var sessions = new TestSessions(TimeProvider.System);
         var key = sessions.Add(data, account.Id, stayLoggedIn: false);
         var otherKey = sessions.Add(data, account.Id, stayLoggedIn: true);
         if (reserved is not null)

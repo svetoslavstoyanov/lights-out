@@ -1,3 +1,4 @@
+using LightsOut.Api.Tests.Features.Sessions;
 using System.Net.Http.Json;
 using System.Net;
 using System.Security.Cryptography;
@@ -64,7 +65,7 @@ public sealed class PasswordChangeTests : IClassFixture<TestDatabase>, IAsyncDis
         account.PasswordHash = await new Argon2idHasher(new SemaphoreSlim(1)).HashAsync(Password);
         await using var data = _database.Open();
         data.Users.Add(account);
-        var sessions = new SessionStore(_clock);
+        var sessions = new TestSessions(_clock);
         var key = sessions.Add(data, account.Id, stayLoggedIn: false);
         var otherKey = sessions.Add(data, account.Id, stayLoggedIn: true);
         data.LoginAttempts.Add(new LoginAttempts { EmailHash = HashOf(account), Attempts = [_clock.GetUtcNow()] });
