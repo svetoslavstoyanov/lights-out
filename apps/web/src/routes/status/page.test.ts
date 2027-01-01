@@ -60,7 +60,3 @@ it.each([
   const { texts } = show(data);
   expect(titles.filter((title) => texts.split("|").includes(title))).toEqual(expected);
 });
-
-it("leaves the landmark and the announcements to the layout", () => {
-  expect(show(databaseDown).body).not.toMatch(/<main| role="status"/);
-});

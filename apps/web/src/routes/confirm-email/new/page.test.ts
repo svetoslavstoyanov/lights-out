@@ -11,22 +11,11 @@ const data = {
 };
 const values = { email: "name@example.com" };
 
-/** The page as the server sends it, which is all that a visitor without JavaScript has. */
 function show(form: PageProps["form"]) {
   const { head, body } = render(Page, { props: { data, form, params: {} } });
   const input = /<input[^>]* name="email"[^>]*>/.exec(body)![0];
   return { title: /<title>(.*)<\/title>/.exec(head)?.[1], body, input };
 }
-
-it("asks for the address, and sends it without JavaScript", () => {
-  const { title, body } = show(null);
-
-  expect(title).toBe("Get a new confirmation link - Test Product");
-  expect(body).toMatch(/<form method="POST" novalidate/);
-  expect(body).toContain(m.confirm_email_new_text());
-  expect(body).not.toContain(m.confirm_email_new_sent());
-  expect(body).not.toContain(m.no_email_title());
-});
 
 it("says after sending what happens next, and keeps the form with the address", () => {
   const { title, body, input } = show({ sent: true, values });

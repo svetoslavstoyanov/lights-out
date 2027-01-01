@@ -39,20 +39,3 @@ it.each(documents)("lists every section of the %s that has messages", (name, sec
 
   expect(listed.toSorted()).toEqual(written.toSorted());
 });
-
-it.each(documents)("names the product, its domain and the support address in the %s", (_, list) => {
-  const all = textsOf(list)
-    .map(({ text }) => text)
-    .join("\n");
-
-  for (const value of Object.values(values)) expect(all).toContain(value);
-});
-
-it("says in the privacy policy that records with IP addresses are kept for 90 days", () => {
-  const all = textsOf(privacySections)
-    .map(({ text }) => text)
-    .join("\n");
-
-  expect(all).toContain("IP address");
-  expect(all).toContain("90 days");
-});

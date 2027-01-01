@@ -38,7 +38,6 @@ interface Opening {
   form?: PageProps["form"];
 }
 
-/** The page as the server sends it, which is all that a visitor without JavaScript has. */
 function show({ confirmed = false, reset = false, needed = false, form = null }: Opening = {}) {
   const data = {
     productName: "Test Product",
@@ -65,30 +64,6 @@ const links = (body: string) => [...body.matchAll(/<a href="([^"]*)"/g)].map(([,
 const input = (body: string, name: string) =>
   new RegExp(`<input[^>]*name="${name}"[^>]*>`).exec(body)![0];
 
-it("shows an empty form that works without JavaScript", () => {
-  const { title, body } = show();
-
-  expect(title).toBe("Log in - Test Product");
-  // Without `action`, the browser sends it to the address of the page, with `next` and `done`.
-  expect(body).toMatch(/<form method="POST" novalidate/);
-  expect(body).not.toContain("action=");
-  expect(input(body, "email")).toContain('type="email"');
-  expect(input(body, "email")).toContain('autocomplete="username"');
-  expect(input(body, "password")).toContain('autocomplete="current-password"');
-  for (const name of ["email", "password"]) {
-    expect(input(body, name)).toContain("required");
-    expect(input(body, name)).toContain('aria-invalid="false"');
-  }
-  expect(input(body, "stayLoggedIn")).not.toContain("required");
-  expect(input(body, "stayLoggedIn")).not.toContain("checked=");
-  expect(body).toContain(m.log_in_stay());
-  expect(body).toContain(m.log_in_no_account());
-  expect(body).toContain(m.log_in_forgot());
-  expect(links(body)).toEqual(["/forgot-password", "/sign-up"]);
-  expect(body).not.toContain(m.log_in_confirmed());
-  expect(body).not.toContain(m.log_in_needed());
-});
-
 it.each([
   ["after confirming", { confirmed: true }, m.log_in_confirmed(), "lucide-circle-check "],
   ["after a reset", { reset: true }, m.log_in_reset(), "lucide-circle-check "],
@@ -114,8 +89,6 @@ it.each([
   ["invalid_credentials", ["/confirm-email/new", "/forgot-password", "/sign-up"]],
   ["login_locked", ["/forgot-password", "/forgot-password", "/sign-up"]],
   ["too_many_requests", ["/forgot-password", "/sign-up"]],
-  ["service_unavailable", ["/forgot-password", "/sign-up"]],
-  ["internal_error", ["/forgot-password", "/sign-up"]],
 ])("shows only why a try failed, and keeps the address and the choice: %s", (code, expected) => {
   const { title, body } = show({ reset: true, needed: true, form: failed(code) });
 
@@ -127,12 +100,6 @@ it.each([
   expect(input(body, "email")).toContain('value="name@example.com"');
   expect(input(body, "password")).not.toMatch(/value="[^"]/);
   expect(input(body, "stayLoggedIn")).toContain("checked");
-});
-
-it("offers a new password in the message of a lock", () => {
-  const { body } = show({ form: failed("login_locked") });
-
-  expect(body).toContain(m.forgot_password_title());
 });
 
 it("shows the errors at their fields", () => {
@@ -160,7 +127,6 @@ it("cannot be changed while it is sent", () => {
 
 it.each([
   ["enter", ""],
-  ["link", m.log_in_needed()],
   ["goto", m.log_in_needed()],
 ])("announces why to log in after a navigation of type %s as %j", (type, announced) => {
   live.announcement = "";

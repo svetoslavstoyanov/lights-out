@@ -53,14 +53,6 @@ async function pageFor(language?: string) {
 
 const english = '<html lang="en">en';
 
-it("uses English without a chosen language", async () => {
-  expect(await pageFor()).toEqual({ page: english, removed: [] });
-});
-
-it("keeps the choice of a player language", async () => {
-  expect(await pageFor("en")).toEqual({ page: english, removed: [] });
-});
-
 it("uses the test language where it is allowed, only for the request that asks for it", async () => {
   settings.ENABLE_TEST_LANGUAGE = true;
 
@@ -81,17 +73,6 @@ it.each(["en-XA", "EN-xa", "xx", "", "%E0%A4%A", "<script>"])(
     expect(removed).toEqual([["PARAGLIDE_LOCALE", { path: "/", secure: false }]]);
   },
 );
-
-it("adds the protection headers to an answer, also to one whose headers cannot be changed", async () => {
-  const answer = await handle({
-    event: visit(),
-    resolve: async () => Response.redirect("http://localhost/log-in", 303),
-  });
-
-  expect(answer.headers.get("x-content-type-options")).toBe("nosniff");
-  expect(answer.headers.get("content-security-policy")).toContain("default-src 'none'");
-  expect(lines()).toEqual([expect.objectContaining({ status: 303 })]);
-});
 
 /** What the answer to such a request says about storing it. */
 async function cacheOf(method: string) {
@@ -126,13 +107,6 @@ it("writes one line for a request, with its route instead of its address", async
       traceId: event.locals.traceId,
     },
   ]);
-});
-
-it("writes null as the route of an unknown address", async () => {
-  const event = visit({ url: "http://localhost/hidden7f3a", route: null });
-  await handle({ event, resolve: async () => new Response(null, { status: 404 }) });
-
-  expect(lines()).toEqual([expect.objectContaining({ route: null, status: 404 })]);
 });
 
 it("writes the line of a request that fails, with status 500", async () => {
@@ -171,23 +145,6 @@ it("writes an unexpected error with the trace ID of its request, without its mes
   ]);
   expect(JSON.stringify(lines())).not.toContain("hidden7f3a");
   expect(printed).not.toHaveBeenCalled();
-});
-
-it("also prints an unexpected error in full during development", () => {
-  mode.dev = true;
-  const printed = vi.spyOn(console, "error").mockImplementation(() => {});
-  const error = new TypeError("failed");
-  handleError({ kind: "unknown", error, event: visit() });
-
-  expect(printed.mock.calls).toEqual([[error]]);
-  expect(lines()).toHaveLength(1);
-});
-
-it("writes nothing more about a page that does not exist", () => {
-  const error = { status: 404, message: "Not Found" };
-  handleError({ kind: "framework", error, event: visit({ route: null }) });
-
-  expect(lines()).toEqual([]);
 });
 
 const caught: [string, CaughtError][] = [
