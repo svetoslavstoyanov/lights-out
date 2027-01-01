@@ -4,7 +4,12 @@
     "baseRef": "head"
   },
   "permissions": {
-    "allow": ["Bash(vp run clean)"],
+    "allow": [
+      "Bash(vp run clean)",
+      "mcp__chrome-devtools__wait_for",
+      "mcp__penpot__high_level_overview",
+      "mcp__chrome-devtools__list_console_messages"
+    ],
     "deny": [
       "Read(**/.env.local)",
       "Read(**/.env.*.local)",
