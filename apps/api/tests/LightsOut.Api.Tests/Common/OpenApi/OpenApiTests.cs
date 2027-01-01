@@ -8,7 +8,7 @@ public class OpenApiTests
 {
     private static JsonElement ReadDocument([CallerFilePath] string thisFile = "") =>
         JsonElement.Parse(File.ReadAllText(
-            Path.Combine(Path.GetDirectoryName(thisFile)!, "../../openapi/v1.json")));
+            Path.Combine(Path.GetDirectoryName(thisFile)!, "../../../../openapi/v1.json")));
 
     [Fact]
     public void TheDocumentIsTheSameOnEveryComputer()
