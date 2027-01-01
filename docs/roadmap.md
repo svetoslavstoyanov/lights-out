@@ -34,8 +34,8 @@ The first drafts of the stories for 003 and of the roles in 006 are in `specs/00
 
 **Milestones: the first deployments.** The order was decided on 2027-01-01:
 
-1. After 004: a private development environment.
-2. Then 005.
+1. First 005.
+2. Then a private development environment.
 3. Then the public production environment. From then on, every later feature is published as it is finished.
 
 Each of the two environments gets its own short spec, without a number in the table.
