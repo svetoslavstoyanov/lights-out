@@ -11,7 +11,7 @@ interface ActionFormOptions<Values> {
   rules: Rules;
   /** The values of an empty form. */
   values: Values;
-  /** The `form` of the page, when it opens after a try without JavaScript. */
+  /** The `form` of the page, when it was sent before the scripts of the page had loaded. */
   answer: FailedForm | null | undefined;
   /** Announced while the form is sent. */
   busyText: string;
@@ -22,9 +22,8 @@ interface ActionFormOptions<Values> {
 }
 
 /**
- * A form with a form action, which works without JavaScript. With it, TanStack Form keeps the
- * values and checks them with our own rules, and SvelteKit sends them. Call it while the
- * page is created. research.md 10 of specs/002-accounts says how both work together.
+ * A form with a form action. TanStack Form keeps the values and checks them with our own rules, and
+ * SvelteKit sends them. Call it while the page is created. research.md 10 of specs/002-accounts says how both work together.
  */
 export function createActionForm<Values extends FailedForm["values"]>({
   rules,
@@ -180,7 +179,7 @@ export function createActionForm<Values extends FailedForm["values"]>({
       if (result.type === "success") return finish(focused, formElement);
       if (result.type !== "failure") return;
       const answered = result.data as unknown as FailedForm;
-      // As without JavaScript: only what the server sent back, which is never the password.
+      // Only what the server sent back, which is never the password.
       api.reset({ ...values, ...answered.values });
       showErrors(answered.errors);
       await fail(answered, formElement);

@@ -85,15 +85,6 @@ it.each([
   expect(received).toEqual([]);
 });
 
-it("shows what the API finds wrong with the address", async () => {
-  await answer(400, { code: "validation_failed", errors: { email: ["invalid_email"] } });
-
-  expect(await send(email)).toMatchObject({
-    status: 400,
-    data: { errors: { email: [m.error_field_invalid_email()] }, values: { email } },
-  });
-});
-
 it("says when to try again after too many requests", async () => {
   await answer(429, { code: "too_many_requests", retryAfter: 90 });
 

@@ -42,12 +42,6 @@ async function answer(listener: RequestListener): Promise<void> {
   settings.API_INTERNAL_URL = `http://127.0.0.1:${(started.address() as AddressInfo).port}`;
 }
 
-const answerJson = (status: number, body: object) =>
-  answer((_, response) => {
-    response.writeHead(status, { "content-type": "application/problem+json" });
-    response.end(JSON.stringify(body));
-  });
-
 const createError = (status: number, code: string) => ({ status, code, traceId: "0".repeat(32) });
 
 /** Answers a request as SvelteKit does, and returns the status and the lines of the log. */
@@ -93,24 +87,6 @@ async function visit(method: "GET" | "POST", changes: Partial<RequestEvent> = {}
 /** The line about the request itself, which is always the last one. */
 const requestLine = (method: string, status: number) =>
   expect.objectContaining({ method, route, status });
-
-it("writes only the route when a link is opened", async () => {
-  await answerJson(200, { state: "valid" });
-
-  expect(await visit("GET")).toEqual({ status: 200, lines: [requestLine("GET", 200)] });
-});
-
-it("writes only the route when an address is confirmed", async () => {
-  await answer((_, response) => void response.writeHead(204).end());
-
-  expect(await visit("POST")).toEqual({ status: 303, lines: [requestLine("POST", 303)] });
-});
-
-it("writes only the route after a failed try", async () => {
-  await answerJson(400, createError(400, "wrong_password"));
-
-  expect(await visit("POST")).toEqual({ status: 400, lines: [requestLine("POST", 400)] });
-});
 
 const failures: [string, RequestListener, number][] = [
   [

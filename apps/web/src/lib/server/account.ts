@@ -5,7 +5,7 @@ import { openErrorPage } from "./errors.ts";
 
 /** Leads to the login page, and after logging in back to this private page. */
 export function askToLogIn({ url }: Pick<RequestEvent, "url">): never {
-  // Not 307: after a form without JavaScript, the browser would send that form again.
+  // Not 307: after a form that the browser sent itself, it would send that form again.
   redirect(303, `/log-in?next=${url.pathname}`);
 }
 

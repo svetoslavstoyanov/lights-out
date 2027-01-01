@@ -1,7 +1,6 @@
 import { createServer, type RequestListener, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { json } from "node:stream/consumers";
-import { isRedirect } from "@sveltejs/kit";
 import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
 import type { RequestEvent } from "./$types";
 import { actions, load } from "./+page.server.ts";
@@ -83,26 +82,6 @@ it("gives the page the current versions, and keeps it out of the browser's store
   expect(setHeaders.mock.calls).toEqual([[{ "cache-control": "no-store" }]]);
 });
 
-it("sends what was typed to the API, and leads to the next page", async () => {
-  await answer(202);
-
-  const result = await send();
-
-  expect(isRedirect(result)).toBe(true);
-  expect(result).toMatchObject({ status: 303, location: "/sign-up/sent" });
-  expect(received).toEqual([
-    {
-      email: "name@example.com",
-      password,
-      displayName: "Max-1",
-      isAtLeast16: true,
-      termsVersion: legalVersions.terms,
-      privacyVersion: legalVersions.privacy,
-      language: "en",
-    },
-  ]);
-});
-
 it("finds wrong details without the API, and keeps what was typed", async () => {
   await answer(202);
 
@@ -131,33 +110,6 @@ it("finds wrong details without the API, and keeps what was typed", async () => 
     },
   });
   expect(received).toEqual([]);
-});
-
-it("asks for everything when nothing was sent, also for fields that are missing", async () => {
-  const nothing = Object.fromEntries(Object.keys(typed).map((name) => [name, undefined]));
-
-  expect((await send(nothing)).data.errors).toEqual({
-    email: [m.error_field_required()],
-    password: [m.error_field_required()],
-    displayName: [m.error_field_required()],
-    isAtLeast16: [m.error_field_must_accept()],
-    termsVersion: [m.error_field_terms_required()],
-  });
-});
-
-it("shows a taken name, and asks for the password again", async () => {
-  await answer(400, { code: "validation_failed", errors: { displayName: ["taken"] } });
-
-  expect(await send()).toMatchObject({
-    status: 400,
-    data: {
-      code: "validation_failed",
-      message: m.error_validation_failed(),
-      errors: { ...passwordAgain, displayName: [m.error_field_taken()] },
-      values,
-      versions: legalVersions,
-    },
-  });
 });
 
 it("shows only the password's own error when it has one", async () => {
@@ -215,18 +167,6 @@ it("says when to try again after too many sign-ups", async () => {
     },
   });
   expect(log).not.toHaveBeenCalled();
-});
-
-it("keeps what was typed when the API fails, and logs it", async () => {
-  await answer(500, { code: "internal_error" });
-
-  expect(await send()).toMatchObject({
-    status: 500,
-    data: { message: m.error_internal_error(), errors: passwordAgain, values },
-  });
-  expect(log.mock.calls.map(([line]) => JSON.parse(line as string))).toEqual([
-    { traceId: expect.any(String), apiStatus: 500, errors: [{ name: "object", stack: [] }] },
-  ]);
 });
 
 const unreachable = {

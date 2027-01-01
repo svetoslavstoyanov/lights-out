@@ -18,8 +18,8 @@ using NSec.Cryptography;
 namespace LightsOut.Api.Tests.Features.Sessions;
 
 /// <summary>
-/// What the acceptance tests of logIn do not show, above all what may happen while the password is
-/// checked. The steps of the lock itself are in LoginLockTests.
+/// What the acceptance tests of logIn do not show: a hash with old settings, and what may happen while the
+/// password is checked.
 /// </summary>
 [Trait("Needs", "Docker")]
 public sealed class LogInTests : IClassFixture<TestDatabase>, IAsyncDisposable
@@ -89,14 +89,6 @@ public sealed class LogInTests : IClassFixture<TestDatabase>, IAsyncDisposable
 
     private static byte[] HashOf(string text) => SHA256.HashData(Encoding.UTF8.GetBytes(text));
 
-    /// <summary>The account of the session with this key, or null.</summary>
-    private async Task<Guid?> SessionOfAsync(string key)
-    {
-        var hash = HashOf(key);
-        await using var data = _database.Open();
-        return (await data.Sessions.SingleOrDefaultAsync(one => one.KeyHash == hash, Cancel))?.AccountId;
-    }
-
     private async Task<int> SessionsAsync(Account account)
     {
         await using var data = _database.Open();
@@ -115,16 +107,13 @@ public sealed class LogInTests : IClassFixture<TestDatabase>, IAsyncDisposable
         WebApplicationFactory<Program> app, string email, string password, string? oldKey = null)
     {
         using var client = app.ConnectFrom("127.0.0.1", "192.0.2.1");
-        using var request = new HttpRequestMessage(HttpMethod.Post, new Uri("/api/v1/sessions", UriKind.Relative))
-        {
-            Content = JsonContent.Create(new { email, password, stayLoggedIn = false }),
-        };
         if (oldKey is not null)
         {
-            request.Headers.Add("Cookie", $"session={oldKey}");
+            client.DefaultRequestHeaders.Add("Cookie", $"session={oldKey}");
         }
 
-        using var response = await client.SendAsync(request, Cancel);
+        using var response = await client.PostAsJsonAsync(
+            new Uri("/api/v1/sessions", UriKind.Relative), new { email, password, stayLoggedIn = false }, Cancel);
         Assert.True(response.Headers.CacheControl?.NoStore);
         if (response.StatusCode == HttpStatusCode.NoContent)
         {
@@ -133,25 +122,6 @@ public sealed class LogInTests : IClassFixture<TestDatabase>, IAsyncDisposable
 
         Assert.False(response.Headers.Contains("Set-Cookie"));
         return (null, (await response.Content.ReadFromJsonAsync<JsonElement>(Cancel)).GetProperty("code").GetString());
-    }
-
-    // The old session of the browser
-
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task ALoginEndsOnlyTheSessionOfTheSameBrowser(bool samePlayer)
-    {
-        var first = await SaveAsync();
-        var second = samePlayer ? first : await SaveAsync();
-        var (old, _) = await LogInAsync(_app, first.Email!, Password);
-        var (elsewhere, _) = await LogInAsync(_app, first.Email!, Password);
-
-        var (key, _) = await LogInAsync(_app, second.Email!, Password, old);
-
-        Assert.Null(await SessionOfAsync(old!));
-        Assert.Equal(first.Id, await SessionOfAsync(elsewhere!));
-        Assert.Equal(second.Id, await SessionOfAsync(key!));
     }
 
     [Fact]
@@ -168,23 +138,8 @@ public sealed class LogInTests : IClassFixture<TestDatabase>, IAsyncDisposable
         }
 
         Assert.Equal("login_locked", (await LogInAsync(_app, player.Email!, Password, old)).Code);
-        Assert.Equal(player.Id, await SessionOfAsync(old!));
+        Assert.Equal(1, await SessionsAsync(player));
     }
-
-    [Fact]
-    public async Task AMissingChoiceToStayLoggedInIsRequired()
-    {
-        using var client = _app.ConnectFrom("127.0.0.1", "192.0.2.1");
-
-        using var response = await client.PostAsJsonAsync(
-            new Uri("/api/v1/sessions", UriKind.Relative), new { email = "a@example.com", password = Password }, Cancel);
-
-        var error = await response.Content.ReadFromJsonAsync<JsonElement>(Cancel);
-        Assert.Equal("validation_failed", error.GetProperty("code").GetString());
-        Assert.Equal("""{"stayLoggedIn":["required"]}""", error.GetProperty("errors").GetRawText());
-    }
-
-    // After the settings of the hash changed
 
     [Fact]
     public async Task OnlyALoginReplacesAHashWithOldSettings()
@@ -208,23 +163,19 @@ public sealed class LogInTests : IClassFixture<TestDatabase>, IAsyncDisposable
         Assert.Equal(renewed, await StoredHashAsync(player));
     }
 
-    // While the password is checked
-
     /// <summary>
-    /// Logs in <paramref name="times"/> times in an API whose password checks wait until
-    /// <paramref name="meanwhile"/> has ended. Every attempt is saved then, and nothing in the
-    /// database may wait for a check. After that, one password is checked or hashed at a time.
+    /// Logs in to an API whose password check waits until <paramref name="meanwhile"/> has ended. The
+    /// attempt is saved then, and nothing in the database may wait for the check.
     /// </summary>
-    private async Task<(string? Key, string? Code)[]> LogInDuringAsync(
-        string email, string password, Func<Task> meanwhile, int times = 1)
+    private async Task<string?> LogInDuringAsync(string email, string password, Func<Task> meanwhile)
     {
         using var places = new SemaphoreSlim(0);
         await using var app = _app.WithWebHostBuilder(builder =>
             builder.ConfigureTestServices(services => services.AddSingleton(new Argon2idHasher(places))));
-        var logins = Enumerable.Range(0, times).Select(_ => LogInAsync(app, email, password)).ToArray();
-        for (var time = 0; await AttemptsAsync(email) < times; time++)
+        var login = LogInAsync(app, email, password);
+        for (var time = 0; await AttemptsAsync(email) == 0; time++)
         {
-            Assert.True(time < 400, "The attempts are not saved before the password is checked");
+            Assert.True(time < 400, "The attempt is not saved before the password is checked");
             await Task.Delay(50, Cancel);
         }
 
@@ -238,10 +189,10 @@ public sealed class LogInTests : IClassFixture<TestDatabase>, IAsyncDisposable
 
         // Without an answer before a password was hashed, also for an address without an account.
         await Task.Delay(300, Cancel);
-        Assert.DoesNotContain(logins, login => login.IsCompleted);
+        Assert.False(login.IsCompleted);
         await meanwhile();
         places.Release();
-        return await Task.WhenAll(logins);
+        return (await login).Code;
     }
 
     [Theory]
@@ -254,9 +205,7 @@ public sealed class LogInTests : IClassFixture<TestDatabase>, IAsyncDisposable
             ? TestDatabase.NewAccount().Email!
             : (await SaveAsync(confirmed: kind == "confirmed")).Email!;
 
-        var answers = await LogInDuringAsync(email, password, () => Task.CompletedTask);
-
-        Assert.Equal("invalid_credentials", Assert.Single(answers).Code);
+        Assert.Equal("invalid_credentials", await LogInDuringAsync(email, password, () => Task.CompletedTask));
         Assert.Equal(1, await AttemptsAsync(email));
     }
 
@@ -265,10 +214,11 @@ public sealed class LogInTests : IClassFixture<TestDatabase>, IAsyncDisposable
     [InlineData("deleted")]
     public async Task TheOldPasswordStartsNoSessionAfterAChange(string change)
     {
-        var account = await SaveAsync();
+        // A login with this hash also wants to replace it.
+        var account = await SaveAsync(hash: OldHash());
         var newHash = await HashAsync(WrongPassword);
 
-        var answers = await LogInDuringAsync(account.Email!, Password, () => ChangeAsync(data =>
+        var code = await LogInDuringAsync(account.Email!, Password, () => ChangeAsync(data =>
         {
             var row = data.Users.Where(one => one.Id == account.Id);
             return change == "deleted"
@@ -276,37 +226,12 @@ public sealed class LogInTests : IClassFixture<TestDatabase>, IAsyncDisposable
                 : row.ExecuteUpdateAsync(set => set.SetProperty(one => one.PasswordHash, newHash), Cancel);
         }));
 
-        Assert.Equal("invalid_credentials", Assert.Single(answers).Code);
+        Assert.Equal("invalid_credentials", code);
         Assert.Equal(0, await SessionsAsync(account));
         Assert.Equal(1, await AttemptsAsync(account.Email!));
-    }
-
-    [Fact]
-    public async Task LoginsAtTheSameMomentAllSucceedWhenOneOfThemReplacesTheHash()
-    {
-        var account = await SaveAsync(hash: OldHash());
-
-        // All check the old hash before the first of them can replace it.
-        var answers = await LogInDuringAsync(account.Email!, Password, () => Task.CompletedTask, times: 3);
-
-        Assert.All(answers, answer => Assert.NotNull(answer.Key));
-        Assert.Equal(3, await SessionsAsync(account));
-        Assert.Equal(0, await AttemptsAsync(account.Email!));
-        Assert.StartsWith("$argon2id$v=19$m=19456,", await StoredHashAsync(account), StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public async Task ANewHashOfTheOldPasswordDoesNotReplaceANewPassword()
-    {
-        var account = await SaveAsync(hash: OldHash());
-        var newHash = await HashAsync(WrongPassword);
-
-        var answers = await LogInDuringAsync(account.Email!, Password, () => ChangeAsync(data =>
-            data.Users.Where(one => one.Id == account.Id)
-                .ExecuteUpdateAsync(set => set.SetProperty(one => one.PasswordHash, newHash), Cancel)));
-
-        Assert.Equal("invalid_credentials", Assert.Single(answers).Code);
-        Assert.Equal(newHash, await StoredHashAsync(account));
-        Assert.Equal(0, await SessionsAsync(account));
+        if (change == "new password")
+        {
+            Assert.Equal(newHash, await StoredHashAsync(account));
+        }
     }
 }

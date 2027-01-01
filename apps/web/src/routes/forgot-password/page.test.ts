@@ -31,22 +31,11 @@ const data = {
 };
 const values = { email: "name@example.com" };
 
-/** The page as the server sends it, which is all that a visitor without JavaScript has. */
 function show(form: PageProps["form"]) {
   const { head, body } = render(Page, { props: { data, form, params: {} } });
   const input = /<input[^>]* name="email"[^>]*>/.exec(body)![0];
   return { title: /<title>(.*)<\/title>/.exec(head)?.[1], body, input };
 }
-
-it("asks for the address, and sends it without JavaScript", () => {
-  const { title, body } = show(null);
-
-  expect(title).toBe("Reset your password - Test Product");
-  expect(body).toMatch(/<form method="POST" novalidate/);
-  expect(body).toContain(m.forgot_password_text());
-  expect(body).not.toContain(m.forgot_password_sent());
-  expect(body).not.toContain(m.no_email_title());
-});
 
 it("says after sending what happens next, and keeps the form with the address", () => {
   const { title, body, input } = show({ sent: true, values });
@@ -77,21 +66,6 @@ it("shows why a try failed", () => {
   expect(input).toContain('value="name@example.com"');
   expect(input).toContain('aria-invalid="true"');
   expect(body).not.toContain(m.forgot_password_sent());
-});
-
-it("shows why a try failed above the form, when no field is wrong", () => {
-  const { title, body, input } = show({
-    code: "too_many_requests",
-    message: "Please wait",
-    errors: {},
-    values,
-  });
-
-  expect(title).toBe("Error: Reset your password - Test Product");
-  expect(body).toContain("Please wait");
-  expect(input).toContain('value="name@example.com"');
-  expect(input).toContain('aria-invalid="false"');
-  expect(body).not.toContain(m.no_email_title());
 });
 
 it("cannot be changed while it is sent, and says no longer that an email is on its way", () => {

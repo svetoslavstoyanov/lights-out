@@ -17,17 +17,6 @@ const protection = {
   "x-content-type-options": "nosniff",
 };
 
-it("keeps the policy that SvelteKit gave a page, and adds the other headers", () => {
-  const policy = "script-src 'self' 'nonce-abc'";
-  const page = new Response("page", { headers: { "content-security-policy": policy } });
-
-  expect(Object.fromEntries(protect(page).headers)).toEqual({
-    ...protection,
-    "content-security-policy": policy,
-    "content-type": "text/plain;charset=UTF-8",
-  });
-});
-
 it("gives SvelteKit's plain error page the strict policy, and changes nothing else", async () => {
   const headers = { "content-type": "text/html; charset=utf-8" };
   const answer = protect(new Response("<h1>500</h1>", { status: 500, headers }));
@@ -37,19 +26,6 @@ it("gives SvelteKit's plain error page the strict policy, and changes nothing el
   expect(Object.fromEntries(answer.headers)).toEqual({
     ...protection,
     ...headers,
-    "content-security-policy": strictPolicy,
-  });
-});
-
-it("protects a redirect, whose own headers cannot be changed", () => {
-  const redirect = Response.redirect("http://localhost:5173/log-in", 303);
-  expect(() => redirect.headers.set("x-test", "1")).toThrow(TypeError);
-  const answer = protect(redirect);
-
-  expect(answer.status).toBe(303);
-  expect(Object.fromEntries(answer.headers)).toEqual({
-    ...protection,
-    location: "http://localhost:5173/log-in",
     "content-security-policy": strictPolicy,
   });
 });

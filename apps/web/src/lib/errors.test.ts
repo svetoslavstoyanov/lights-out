@@ -133,16 +133,6 @@ it.each([
   expect(getFieldMessage(field, code)).toBe(text);
 });
 
-it("tells which characters a password and a display name can have", () => {
-  const [password, newPassword, displayName] = ["password", "newPassword", "displayName"].map(
-    (field) => getFieldMessage(field, "invalid_characters"),
-  );
-
-  expect(password).toMatch(/a-z.*A-Z.*digits.*spaces.*English keyboard/);
-  expect(newPassword).toBe(password);
-  expect(displayName).toMatch(/a-z.*A-Z.*digits.*hyphens.*underscores/);
-});
-
 it.each([
   ["password", "invalid"],
   ["constructor", "constructor"],

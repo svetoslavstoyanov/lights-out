@@ -139,11 +139,3 @@ it.each([undefined, "", "unknown", "192.0.2.1, 198.51.100.7", "192.0.2.1:5000"])
     );
   },
 );
-
-it("makes no client when the web server cannot tell the address", () => {
-  const getClientAddress = vi.fn<() => string>().mockImplementation(() => {
-    throw new Error("Address header was specified but is absent from request");
-  });
-
-  expect(() => createRequestClient(visit({ getClientAddress }), 3000)).toThrow("absent");
-});

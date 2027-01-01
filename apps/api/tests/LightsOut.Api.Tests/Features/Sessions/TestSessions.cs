@@ -8,7 +8,6 @@ namespace LightsOut.Api.Tests.Features.Sessions;
 internal sealed class TestSessions(TimeProvider clock)
 {
     /// <summary>Adds a session that the caller saves, and returns its key.</summary>
-    public string Add(AppDbContext data, Guid accountId, bool stayLoggedIn) => In(data).Add(accountId, stayLoggedIn);
-
-    public SessionService In(AppDbContext data) => new(new SessionRepository(data), clock);
+    public string Add(AppDbContext data, Guid accountId, bool stayLoggedIn) =>
+        new SessionService(new SessionRepository(data), clock).Add(accountId, stayLoggedIn);
 }

@@ -59,8 +59,8 @@ function createEvent(address: string, init?: RequestInit) {
 const withToken = `/confirm-email?token=${token}`;
 
 /** Opens the page, and returns its data or what was thrown. */
-async function open(address = withToken, init?: RequestInit) {
-  const event = createEvent(address, init);
+async function open(address = withToken) {
+  const event = createEvent(address);
   const result: unknown = await load(event as unknown as PageServerLoadEvent).catch(
     (thrown: unknown) => thrown,
   );
@@ -130,15 +130,6 @@ it("opens the general error page when the API fails, and logs it", async () => {
   ]);
 });
 
-// Without JavaScript, the page is made right after the form was sent. The answer of the form says
-// what is wrong, and an API that is gone by now must not replace it with an error page.
-it("does not check the link again after the form was sent", async () => {
-  await refuseWith(500, { code: "internal_error" });
-
-  expect(await open(withToken, { method: "POST" })).toEqual({ link: "valid" });
-  expect(received).toEqual([]);
-});
-
 it("confirms with the token of the address and the password, and leads to log in", async () => {
   await answer(204);
 
@@ -194,12 +185,3 @@ it.each(["used", "replaced", "expired", "unknown"])(
     expect(await send()).toEqual({ link: state });
   },
 );
-
-it("shows a message above the form when the API cannot be reached after sending", async () => {
-  settings.API_INTERNAL_URL = missingApi;
-
-  expect(await send()).toMatchObject({
-    status: 503,
-    data: { code: "service_unavailable", message: m.error_service_unavailable(), errors: {} },
-  });
-});

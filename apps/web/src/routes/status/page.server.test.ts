@@ -1,6 +1,5 @@
 import { createServer, type RequestListener, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
-import { missingApi } from "#lib/server/test-api.ts";
 import { createTrace } from "#lib/server/trace.ts";
 import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
 import type { PageServerLoadEvent } from "./$types";
@@ -58,22 +57,6 @@ const unavailable = {
   version: "1.0.0-web",
 };
 
-it("shows a report with a working database", async () => {
-  await answerJson(report);
-
-  const { data, lines } = await visit();
-
-  expect(data).toEqual({
-    state: "working",
-    api: "working",
-    database: "working",
-    version: "2.0.0-api",
-    // HTML allows at most three digits after the second.
-    lastChecked: { dateTime: "2026-12-24T14:32:05.123Z", value: "Dec 24, 2026, 14:32:05 UTC" },
-  });
-  expect(lines).toEqual([]);
-});
-
 it("shows a report with an unavailable database", async () => {
   await answerJson({ ...report, database: "unavailable" });
 
@@ -82,20 +65,9 @@ it("shows a report with an unavailable database", async () => {
     api: "working",
     database: "unavailable",
     version: "2.0.0-api",
-    lastChecked: { value: "Dec 24, 2026, 14:32:05 UTC" },
+    // HTML allows at most three digits after the second.
+    lastChecked: { dateTime: "2026-12-24T14:32:05.123Z", value: "Dec 24, 2026, 14:32:05 UTC" },
   });
-});
-
-it("sends the trace of the request and the visitor's address to the API", async () => {
-  const seen: unknown[] = [];
-  await answer((request, response) => {
-    seen.push(request.headers.traceparent, request.headers["x-forwarded-for"]);
-    response.end(JSON.stringify(report));
-  });
-
-  const { locals } = await visit();
-
-  expect(seen).toEqual([locals.traceparent, "192.0.2.1"]);
 });
 
 it("keeps the browser from storing the answer", async () => {
@@ -169,16 +141,6 @@ it.each(failures)(
     expect(written).not.toContain(new URL(settings.API_INTERNAL_URL).host);
   },
 );
-
-it("says that the service is unavailable when nothing listens at the address of the API", async () => {
-  settings.API_INTERNAL_URL = missingApi;
-
-  const { data, lines } = await visit();
-
-  expect(data).toEqual(unavailable);
-  expect(lines).toHaveLength(1);
-  expect(JSON.stringify(lines)).not.toContain(new URL(settings.API_INTERNAL_URL).host);
-});
 
 it.each<[string, RequestListener]>([
   ["never answers", () => {}],

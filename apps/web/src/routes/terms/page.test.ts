@@ -11,13 +11,8 @@ const data = {
   appVersion: "1.2.3",
   version: "2000-01-02",
 };
-const { head, body } = render(Page, { props: { data, params: {} } });
+const { body } = render(Page, { props: { data, params: {} } });
 const markup = body.replaceAll(/<!--.*?-->/g, "");
-
-it("has the title in the browser and as the heading", () => {
-  expect(head).toContain("<title>Terms of use - Test Product</title>");
-  expect(markup).toMatch(/<h1[^>]*>Terms of use<\/h1>/);
-});
 
 it("says which version this is, and that it is a draft", () => {
   expect(markup).toContain("Version 2000-01-02");

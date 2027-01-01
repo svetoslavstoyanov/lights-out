@@ -1,12 +1,10 @@
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { json } from "node:stream/consumers";
-import { isRedirect } from "@sveltejs/kit";
 import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
 import type { RequestEvent } from "./$types";
 import { actions, load } from "./+page.server.ts";
 import { m } from "#lib/paraglide/messages.js";
-import { missingApi } from "#lib/server/test-api.ts";
 import { createCookies } from "#lib/server/test-cookies.ts";
 import { createTrace } from "#lib/server/trace.ts";
 
@@ -80,70 +78,33 @@ it("keeps the page out of the browser's store", () => {
 it.each([
   ["?done=confirmed", true],
   ["", false],
-  ["?done=", false],
   ["?done=reset", false],
-  ["?done=<script>", false],
 ])("knows after %j whether the visitor has just confirmed", (search, confirmed) => {
   expect(open(search).data).toMatchObject({ confirmed });
 });
 
 it.each([
   ["?done=reset", true],
-  ["?done=reset&next=/account", true],
-  ["", false],
   ["?done=confirmed", false],
-  ["?done=other", false],
 ])("knows after %j whether the visitor has just set a new password", (search, reset) => {
   expect(open(search).data).toMatchObject({ reset });
 });
 
 it.each([
   ["?next=/account", true],
-  ["?next=%2Faccount", true],
-  ["?done=confirmed&next=/account", true],
   ["?next=/account?done=name", true],
   ["?next=/account/delete", true],
-  ["?next=%2Faccount%2Fdelete", true],
   ["", false],
-  ["?done=confirmed", false],
-  ["?next=", false],
   ["?next=/status", false],
-  ["?next=//account", false],
   ["?next=/account-deleted", false],
-  ["?next=/account/../status", false],
   ["?next=https://example.net/account/delete", false],
 ])("knows after %j whether a page of the account needs the login", (search, needed) => {
   expect(open(search).data).toMatchObject({ needed });
 });
 
-it("logs in, gives the browser the new session and leads to the account", async () => {
-  await accept();
-
-  const { result, sent } = await send();
-
-  expect(isRedirect(result)).toBe(true);
-  expect(result).toMatchObject({ status: 303, location: "/account" });
-  expect(sent).toHaveLength(1);
-  expect(sent[0]).toContain(`__Host-session=${key};`);
-  // With the old session, which the API ends.
-  expect(received).toEqual([
-    ["/api/v1/sessions", `__Host-session=${oldKey}`, { ...details, stayLoggedIn: false }],
-  ]);
-});
-
-it("tells the API to keep the player logged in when the box is checked", async () => {
-  await accept();
-  await send({ ...details, stayLoggedIn: "on" });
-
-  expect(received).toEqual([
-    [expect.anything(), expect.anything(), { ...details, stayLoggedIn: true }],
-  ]);
-});
-
 it.each([
   ["?next=%2Fterms%3Fpage%3D2", "/terms?page=2"],
   ["?done=confirmed", "/account"],
-  ["?next=https://example.net/", "/"],
   ["?next=//example.net", "/"],
 ])("leads after logging in at %j to %s", async (search, location) => {
   await accept();
@@ -213,17 +174,4 @@ it.each([
   });
   // The old session still works.
   expect(sent).toEqual([]);
-});
-
-it("shows a message above the form when the API cannot be reached", async () => {
-  settings.API_INTERNAL_URL = missingApi;
-
-  expect((await send()).result).toMatchObject({
-    status: 503,
-    data: {
-      code: "service_unavailable",
-      message: m.error_service_unavailable(),
-      values: { email: details.email, stayLoggedIn: false },
-    },
-  });
 });

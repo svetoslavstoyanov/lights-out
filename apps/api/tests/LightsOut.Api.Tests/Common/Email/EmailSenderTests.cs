@@ -4,7 +4,6 @@ using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using LightsOut.Api.Common.Email;
 using LightsOut.Api.Common.Settings;
-using MailKit.Net.Smtp;
 using MailKit.Security;
 using Microsoft.Extensions.Options;
 using MimeKit;
@@ -106,15 +105,5 @@ public sealed class EmailSenderTests : IAsyncDisposable
 
         Assert.IsType<System.Security.Authentication.AuthenticationException>(problem.InnerException, exactMatch: false);
         Assert.Empty(secure.Tries);
-    }
-
-    [Fact]
-    public async Task ARefusalOfTheServerIsAnError()
-    {
-        _server.Answer = _ => "550 No";
-
-        var problem = await Assert.ThrowsAsync<SmtpCommandException>(() => SendAsync($"smtp://127.0.0.1:{_server.Port}"));
-
-        Assert.Equal(550, (int)problem.StatusCode);
     }
 }

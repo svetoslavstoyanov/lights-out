@@ -17,7 +17,8 @@ export async function checkLink(
 ): Promise<{ link: EmailLinkState }> {
   const token = readToken(event.url);
   if (!token) return { link: "unknown" };
-  // The form was sent without JavaScript. The action has the news, and an error here would hide them.
+  // The form was sent before the scripts of the page had loaded. The action has the news, and an error
+  // here would hide them.
   if (event.request.method === "POST") return { link: "valid" };
 
   const client = createRequestClient(event, 3000);

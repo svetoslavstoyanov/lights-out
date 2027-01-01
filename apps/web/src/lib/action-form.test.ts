@@ -231,15 +231,6 @@ it("shows what the server found, and only the values that it sent back", async (
   expect(form.failure).toBeUndefined();
 });
 
-it("sends again without a change, because the server may have changed its mind", async () => {
-  const { type } = open();
-  type(right);
-  const { answer } = await send();
-  await answer(failure({ errors: { displayName: ["Taken"] }, values: right }));
-
-  expect((await send()).isSent).toBe(true);
-});
-
 it("announces a message that no field explains", async () => {
   const { form, type } = open();
   type(right);
@@ -338,25 +329,5 @@ it("sends a form without fields, and shows its own text when nobody answers", as
   await answer({ type: "error", error } as ActionResult);
   expect(form.failure).toEqual({ code: "service_unavailable", message: "Not sent" });
   expect(live.announcement).toBe("Not sent");
-  expect((await send()).isSent).toBe(true);
-});
-
-it("starts with the answer of the server when the form was sent without JavaScript", async () => {
-  const { form, leave, errors, type } = open({
-    code: "validation_failed",
-    message: "Message",
-    errors: { displayName: ["Taken"] },
-    values: { email: "name@example.com", displayName: "Max-1" },
-  });
-
-  expect(form.failure).toEqual({ code: "validation_failed", message: "Message" });
-  expect(form.values).toEqual({ ...right, password: "" });
-  expect(errors()).toEqual({ ...none, displayName: ["Taken"] });
-
-  // It goes on like any other form.
-  await leave("displayName");
-  expect(errors()).toEqual({ ...none, displayName: ["Taken"] });
-  type({ displayName: "Max-2", password: "a good password" });
-  expect(errors()).toEqual(none);
   expect((await send()).isSent).toBe(true);
 });

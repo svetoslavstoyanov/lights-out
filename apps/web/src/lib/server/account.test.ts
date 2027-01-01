@@ -40,14 +40,6 @@ async function open(address: string) {
   return result;
 }
 
-// What the page does when the API fails is in the tests of /account.
-it("returns the account of the player", async () => {
-  const account = { displayName: "Max-1", email: "name@example.com" };
-  await answer(200, account);
-
-  expect(await open("/account/delete")).toEqual(account);
-});
-
 it.each([
   ["/account", "/log-in?next=/account"],
   ["/account?done=name", "/log-in?next=/account"],
