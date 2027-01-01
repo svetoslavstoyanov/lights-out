@@ -70,7 +70,7 @@ These tasks run one at a time. Unit tests move with their code. Give DEV tasks o
 
 ### Check User Story 2
 
-- [ ] T022 [QA] [US2] Run all checks except `verify:tooling`. Compare the published description with `develop`: only lengths and patterns may differ. Check the forms' messages in the browser.
+- [X] T022 [QA] [US2] Run all checks except `verify:tooling`. Compare the published description with `develop`: only lengths and patterns may differ. Check the forms' messages in the browser.
 
 **Checkpoint**: push, and fix failed checks.
 
