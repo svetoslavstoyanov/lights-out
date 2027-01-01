@@ -51,12 +51,12 @@ These tasks run one at a time. Unit tests move with their code. Give DEV tasks o
 ### Acceptance tests for User Story 2
 
 - [X] T009 [QA] [US2] Before any move, add API tests for what controllers can change by accident and no test covers yet (FR-014): headers and cookies, log contents, unreadable body, wrong content type, missing body, number sent as text, order of validation and the two kinds of limits, private by default. Also the same answer time for a sign-up and for a new confirmation link, which `security-coverage.md` lists without a test. In `API-TESTS/LightsOut.Api.AcceptanceTests/`. They pass today.
-- [ ] T030 [QA] [US2] After T011, add one failing API test for each of the two bugs that FR-007 names: an unknown charset answers `unsupported_media_type` on every endpoint with a body, and an undocumented `purpose` (a number, a number as text, two names joined) answers `bad_request`. In `API-TESTS/LightsOut.Api.AcceptanceTests/EndpointTests.cs`. T012 fixes the first, T016 the second.
+- [X] T030 [QA] [US2] After T011, add one failing API test for each of the two bugs that FR-007 names: an unknown charset answers `unsupported_media_type` on every endpoint with a body, and an undocumented `purpose` (a number, a number as text, two names joined) answers `bad_request`. In `API-TESTS/LightsOut.Api.AcceptanceTests/EndpointTests.cs`. T012 fixes the first, T016 the second.
 
 ### Build for User Story 2
 
-- [ ] T010 [DEV] [US2] Structure tests for rules 1 to 4 of `contracts/structure.md` with ArchUnitNET in `API-TESTS/LightsOut.Api.Tests/Architecture/`. Skipped until T019.
-- [ ] T011 [DEV] [US2] Move the technical code to `API/Common/` (Cleanup, Email, Errors, Logging, OpenApi, Passwords, Security, Settings). Files and namespaces change, and each feature's cleanup moves to that feature, as `contracts/structure.md` says. Where it needs a feature, follow the last paragraph of `contracts/structure.md`.
+- [X] T010 [DEV] [US2] Structure tests for rules 1 to 4 of `contracts/structure.md` with ArchUnitNET in `API-TESTS/LightsOut.Api.Tests/Architecture/`. Skipped until T019.
+- [X] T011 [DEV] [US2] Move the technical code to `API/Common/` (Cleanup, Email, Errors, Logging, OpenApi, Passwords, Security, Settings). Files and namespaces change, and each feature's cleanup moves to that feature, as `contracts/structure.md` says. Where it needs a feature, follow the last paragraph of `contracts/structure.md`.
 - [ ] T012 [DEV] [US2] Add controller support in `API/Program.cs` with what `plan.md` lists: `bad_request` for unreadable bodies, no implicit required, JSON options, field names in `ApiErrorWriter`, private by default.
 - [ ] T013 [DEV] [US2] Add the FluentValidation package, the shared asynchronous validation filter and the marker attributes for required and email in `API/Common/Validation/`.
 - [ ] T014 [DEV] [US2] Move Status to `API/Features/Status/` as a controller. This is the first pattern the other features follow.
