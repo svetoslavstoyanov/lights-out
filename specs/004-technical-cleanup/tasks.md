@@ -61,10 +61,10 @@ These tasks run one at a time. Unit tests move with their code. Give DEV tasks o
 - [X] T013 [DEV] [US2] Add the FluentValidation package, the shared asynchronous validation filter and the marker attributes for required and email in `API/Common/Validation/`.
 - [X] T014 [DEV] [US2] Move Status to `API/Features/Status/` as a controller. This is the first pattern the other features follow.
 - [X] T015 [DEV] [US2] Move Sessions to `API/Features/Sessions/`: controller, services, repositories, interfaces, validators, the login lock and the cleanup of sessions and login attempts.
-- [ ] T016 [DEV] [US2] Move sign-up, confirmation, reset and the current account to `API/Features/Accounts/`, the same way.
-- [ ] T017 [DEV] [US2] Move name change, password change and deletion to `API/Features/Accounts/`. Transactions and lock order stay.
-- [ ] T018 [DEV] [US2] Make the limits work on controller actions, and remove the Minimal API code and .NET's `AddValidation`.
-- [ ] T019 [DEV] [US2] Turn on the structure tests and fix what they find. Only here may `API-TESTS/LightsOut.Api.Tests/Architecture/` be changed, to remove the skip.
+- [X] T016 [DEV] [US2] Move sign-up, confirmation, reset and the current account to `API/Features/Accounts/`, the same way.
+- [X] T017 [DEV] [US2] Move name change, password change and deletion to `API/Features/Accounts/`. Transactions and lock order stay.
+- [X] T018 [DEV] [US2] Make the limits work on controller actions, and remove the Minimal API code and .NET's `AddValidation`.
+- [X] T019 [DEV] [US2] Turn on the structure tests and fix what they find. Only here may `API-TESTS/LightsOut.Api.Tests/Architecture/` be changed, to remove the skip.
 - [ ] T020 [DEV] [US2] Regenerate the API client (`vp run generate`) and write the lost lengths and patterns by hand in the `rules.ts` files under `apps/web/src/routes/` and `apps/web/src/lib/server/email-links.ts`, with the same error codes.
 - [ ] T021 [DEV] [US2] Record the decision in `docs/decisions/0007-api-structure.md` and update paths in `CLAUDE.md`.
 
