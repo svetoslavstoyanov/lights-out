@@ -1,7 +1,5 @@
-using System.ComponentModel.DataAnnotations;
 using System.Text;
 using System.Text.Json;
-using LightsOut.Api.Common.Security;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -13,7 +11,7 @@ using Microsoft.OpenApi;
 
 namespace LightsOut.Api.Tests.Common.Security;
 
-/// <summary>Every endpoint needs a session, unless it is marked as public.</summary>
+/// <summary>Every action needs a session, unless it is marked as public.</summary>
 public sealed class PrivateByDefaultTests : IAsyncDisposable
 {
     private const string TraceId = "4bf92f3577b34da6a3ce929d0e0e4736";
@@ -33,23 +31,14 @@ public sealed class PrivateByDefaultTests : IAsyncDisposable
 
     private readonly TestApi _api = new();
     private readonly WebApplicationFactory<Program> _app;
-    private int _runs;
 
-    public PrivateByDefaultTests() => _app = _api.WithEndpoints(
-        endpoints =>
-        {
-            // The same group as in Program.cs.
-            var group = endpoints.MapApiGroup();
-            group.MapPost("/private", (Request request) => Interlocked.Increment(ref _runs))
-                .LimitEachConnection(limits => limits.Logins);
-            group.MapGet("/forbidden", () => Results.Forbid()).AllowAnonymous();
-            endpoints.MapGet("/api/v1/outside", () => Results.NoContent());
-        },
+    public PrivateByDefaultTests() => _app = _api.WithControllers().WithEndpoints(
+        endpoints => endpoints.MapGet("/api/v1/outside", () => Results.NoContent()),
         settings: ("LIMIT_LOGINS", "1"));
 
-    private static CancellationToken Cancel => TestContext.Current.CancellationToken;
+    private int Runs => _app.Services.GetRequiredService<Runs>().Count;
 
-    public sealed record Request([property: MinLength(3, ErrorMessage = "too_short")] string Name);
+    private static CancellationToken Cancel => TestContext.Current.CancellationToken;
 
     public async ValueTask DisposeAsync()
     {
@@ -64,8 +53,8 @@ public sealed class PrivateByDefaultTests : IAsyncDisposable
     private static string NameOf(RouteEndpoint endpoint) =>
         $"{string.Join(',', endpoint.Metadata.GetMetadata<IHttpMethodMetadata>()?.HttpMethods ?? ["*"])} /{endpoint.RoutePattern.RawText?.TrimStart('/')}";
 
-    /// <summary>Only the group adds this requirement, to its public endpoints too.</summary>
-    private static string[] OutsideTheGroup(WebApplicationFactory<Program> app) =>
+    /// <summary>Every action has this requirement, also a public one.</summary>
+    private static string[] WithoutARequirement(WebApplicationFactory<Program> app) =>
         [.. EndpointsOf(app).Where(one => one.Metadata.GetMetadata<IAuthorizeData>() is null).Select(NameOf)];
 
     private async Task<HttpResponseMessage> SendAsync(HttpMethod method, string path, string? body = null, string? key = null)
@@ -94,7 +83,7 @@ public sealed class PrivateByDefaultTests : IAsyncDisposable
     }
 
     [Fact]
-    public async Task OnlyTheExpectedEndpointsArePublicAndAllAreInTheGroup()
+    public async Task OnlyTheExpectedEndpointsArePublicAndAllAreActions()
     {
         await using var api = new TestApi();
 
@@ -102,13 +91,13 @@ public sealed class PrivateByDefaultTests : IAsyncDisposable
             PublicEndpoints.Order(StringComparer.Ordinal),
             EndpointsOf(api).Where(one => one.Metadata.GetMetadata<IAllowAnonymous>() is not null)
                 .Select(NameOf).Order(StringComparer.Ordinal));
-        Assert.Empty(OutsideTheGroup(api));
+        Assert.Empty(WithoutARequirement(api));
     }
 
     // So that the test above cannot pass only because it finds nothing.
     [Fact]
-    public void AnEndpointOutsideTheGroupIsFound() =>
-        Assert.Equal(["GET /api/v1/outside"], OutsideTheGroup(_app));
+    public void AnEndpointWithoutARequirementIsFound() =>
+        Assert.Equal(["GET /api/v1/outside"], WithoutARequirement(_app));
 
     [Theory]
     [InlineData("""{"name":"long enough"}""")]
@@ -120,7 +109,7 @@ public sealed class PrivateByDefaultTests : IAsyncDisposable
         // More often than its limit allows, which is therefore not reached.
         for (var time = 0; time < 3; time++)
         {
-            using var response = await SendAsync(HttpMethod.Post, "/api/v1/private", body);
+            using var response = await SendAsync(HttpMethod.Post, "/api/v1/test/private", body);
 
             await AssertErrorAsync(response, 401, "not_logged_in");
             Assert.True(response.Headers.CacheControl?.NoStore);
@@ -128,16 +117,16 @@ public sealed class PrivateByDefaultTests : IAsyncDisposable
             Assert.Null(response.Headers.Location);
         }
 
-        Assert.Equal(0, _runs);
+        Assert.Equal(0, Runs);
     }
 
     [Fact]
     public async Task ARefusedRequestHasItsLineInTheLog()
     {
-        using var response = await SendAsync(HttpMethod.Post, "/api/v1/private", "{}");
+        using var response = await SendAsync(HttpMethod.Post, "/api/v1/test/private", "{}");
 
         Assert.Contains(_api.Logs.Lines, line => line.Contains(
-            "[method, POST] [route, /api/v1/private] [status, 401]", StringComparison.Ordinal)
+            "[method, POST] [route, /api/v1/test/private] [status, 401]", StringComparison.Ordinal)
             && line.Contains($"[traceId, {TraceId}]", StringComparison.Ordinal));
     }
 
@@ -145,7 +134,7 @@ public sealed class PrivateByDefaultTests : IAsyncDisposable
     public async Task AnUnknownAddressAndAWrongMethodNeedNoSession()
     {
         using var unknown = await SendAsync(HttpMethod.Get, "/api/v1/nothing");
-        using var wrongMethod = await SendAsync(HttpMethod.Get, "/api/v1/private");
+        using var wrongMethod = await SendAsync(HttpMethod.Get, "/api/v1/test/private");
 
         await AssertErrorAsync(unknown, 404, "not_found");
         await AssertErrorAsync(wrongMethod, 405, "method_not_allowed");
@@ -160,20 +149,20 @@ public sealed class PrivateByDefaultTests : IAsyncDisposable
 
         foreach (var key in new[] { "", "a", possible + "A", new string('A', 20_000) })
         {
-            using var impossible = await SendAsync(HttpMethod.Post, "/api/v1/private", "{}", key);
+            using var impossible = await SendAsync(HttpMethod.Post, "/api/v1/test/private", "{}", key);
             await AssertErrorAsync(impossible, 401, "not_logged_in");
         }
 
-        using var open = await SendAsync(HttpMethod.Get, "/api/v1/forbidden", key: possible);
+        using var open = await SendAsync(HttpMethod.Get, "/api/v1/test/forbidden", key: possible);
         await AssertErrorAsync(open, 403, "request_failed");
         using var unknown = await SendAsync(HttpMethod.Get, "/api/v1/nothing", key: possible);
         await AssertErrorAsync(unknown, 404, "not_found");
-        using var wrongMethod = await SendAsync(HttpMethod.Get, "/api/v1/private", key: possible);
+        using var wrongMethod = await SendAsync(HttpMethod.Get, "/api/v1/test/private", key: possible);
         await AssertErrorAsync(wrongMethod, 405, "method_not_allowed");
 
-        using var hidden = await SendAsync(HttpMethod.Post, "/api/v1/private", "{}", possible);
+        using var hidden = await SendAsync(HttpMethod.Post, "/api/v1/test/private", "{}", possible);
         await AssertErrorAsync(hidden, 500, "internal_error");
-        Assert.Equal(0, _runs);
+        Assert.Equal(0, Runs);
         Assert.All(_api.Logs.Lines, line => Assert.DoesNotContain("AAAAAAAA", line, StringComparison.Ordinal));
     }
 
@@ -181,7 +170,7 @@ public sealed class PrivateByDefaultTests : IAsyncDisposable
     [Fact]
     public async Task AForbiddenRequestHasTheSharedFormat()
     {
-        using var response = await SendAsync(HttpMethod.Get, "/api/v1/forbidden");
+        using var response = await SendAsync(HttpMethod.Get, "/api/v1/test/forbidden");
 
         await AssertErrorAsync(response, 403, "request_failed");
     }
@@ -195,7 +184,7 @@ public sealed class PrivateByDefaultTests : IAsyncDisposable
         var document = JsonElement.Parse(text);
         var paths = document.GetProperty("paths");
 
-        var hidden = paths.GetProperty("/api/v1/private").GetProperty("post");
+        var hidden = paths.GetProperty("/api/v1/test/private").GetProperty("post");
         Assert.Equal("""[{"session":[]}]""", JsonSerializer.Serialize(hidden.GetProperty("security")));
         var refusal = hidden.GetProperty("responses").GetProperty("401");
         Assert.Equal("not_logged_in", refusal.GetProperty("description").GetString());

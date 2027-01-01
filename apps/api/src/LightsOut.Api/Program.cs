@@ -13,9 +13,6 @@ using LightsOut.Api.Features.Accounts.Repositories;
 using LightsOut.Api.Features.Sessions;
 using LightsOut.Api.Features.Sessions.Repositories;
 using LightsOut.Api.Features.Status;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Diagnostics;
-using Microsoft.Extensions.Options;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -26,19 +23,13 @@ builder.Services.AddApiSettings(ApiSettingsExtensions.IsDocumentBuild);
 builder.Services.AddApiDocument();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddVisitorAddress();
-builder.Services.AddConnectionLimits();
-builder.Services.AddSingleton<AccountLimits>();
-builder.Services.AddScoped<ITransactions, Transactions>();
+builder.Services.AddLimits();
+builder.Services.AddDatabase();
 builder.Services.AddEmails();
 builder.Services.AddPasswords();
 builder.Services.AddAccounts();
 builder.Services.AddSessions();
 builder.Services.AddStatus();
-builder.Services.AddDbContextFactory<AppDbContext>((services, options) =>
-    options
-        .UseNpgsql(services.GetRequiredService<IOptions<ApiSettings>>().Value.DatabaseConnection)
-        // One line for each request is enough, not one for each query too.
-        .ConfigureWarnings(events => events.Log((RelationalEventId.CommandExecuted, LogLevel.Debug))));
 // The cleanup runs them in this order.
 builder.Services.AddSingleton<ICleanup, AccountCleanup>();
 builder.Services.AddSingleton<ICleanup, SessionCleanup>();

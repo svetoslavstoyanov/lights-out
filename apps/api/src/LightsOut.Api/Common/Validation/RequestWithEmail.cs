@@ -11,9 +11,9 @@ public abstract class RequestWithEmail
 {
     // In the normal form of Unicode, in which addresses are compared and which can be longer.
     [JsonPropertyOrder(-1)]
-    [NotEmpty(ErrorMessage = "required")]
-    [MaxLength(254, ErrorMessage = "too_long")]
-    [EmailFormat]
+    [RequiredField]
+    [MaxLength(254)]
+    [EmailField]
     public string? Email { get; init => field = Normalize(value?.Trim(' ')); }
 
     // An address with U+FFFE has no normal form: .NET would throw. EmailRules refuses it as it came.

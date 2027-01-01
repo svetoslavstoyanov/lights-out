@@ -1,4 +1,3 @@
-using System.ComponentModel.DataAnnotations;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using LightsOut.Api.Common.Security;
@@ -66,12 +65,12 @@ public static class ApiDocument
                 // A required field can be null in C#, but the check refuses it.
                 var attributes = context.JsonPropertyInfo?.AttributeProvider?.GetCustomAttributes(inherit: false) ?? [];
                 if (attributes.Any(one =>
-                    one is JsonIgnoreAttribute { Condition: JsonIgnoreCondition.WhenWritingNull } or RequiredAttribute or RequiredFieldAttribute))
+                    one is JsonIgnoreAttribute { Condition: JsonIgnoreCondition.WhenWritingNull } or RequiredFieldAttribute))
                 {
                     schema.Type &= ~JsonSchemaType.Null;
                 }
 
-                if (attributes.Any(one => one is EmailFormatAttribute or EmailFieldAttribute))
+                if (attributes.Any(one => one is EmailFieldAttribute))
                 {
                     schema.Format = "email";
                 }

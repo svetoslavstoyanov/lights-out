@@ -2,14 +2,11 @@ using System.Net;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
-using LightsOut.Api.Common.Security;
 using LightsOut.Api.Features.Sessions.Entities;
+using LightsOut.Api.Tests.Common;
 using LightsOut.Api.Tests.Common.Security;
 using LightsOut.Api.Tests.Data;
-using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
 
 namespace LightsOut.Api.Tests.Features.Sessions;
@@ -30,7 +27,7 @@ public sealed class SessionLookupTests : IClassFixture<TestDatabase>, IAsyncDisp
     {
         _database = database;
         _api = new TestApi(database.Port);
-        _app = _api.WithEndpoints(MapEndpoints, _clock);
+        _app = _api.WithControllers().WithEndpoints(_ => { }, _clock);
     }
 
     private static CancellationToken Cancel => TestContext.Current.CancellationToken;
@@ -39,13 +36,6 @@ public sealed class SessionLookupTests : IClassFixture<TestDatabase>, IAsyncDisp
     {
         await _app.DisposeAsync();
         await _api.DisposeAsync();
-    }
-
-    private static void MapEndpoints(IEndpointRouteBuilder endpoints)
-    {
-        var group = endpoints.MapApiGroup();
-        group.MapGet("/private", (HttpContext http) => SignedInPlayer.AccountOf(http.User).ToString());
-        group.MapGet("/public", () => "public").AllowAnonymous();
     }
 
     private static TimeSpan IdleTimeOf(bool stayLoggedIn) => stayLoggedIn ? TimeSpan.FromDays(14) : TimeSpan.FromHours(24);
@@ -72,7 +62,7 @@ public sealed class SessionLookupTests : IClassFixture<TestDatabase>, IAsyncDisp
     private static async Task<string> GetAsync(WebApplicationFactory<Program> app, string path, string? cookie)
     {
         using var client = app.ConnectFrom("127.0.0.1");
-        using var request = new HttpRequestMessage(HttpMethod.Get, new Uri($"/api/v1/{path}", UriKind.Relative));
+        using var request = new HttpRequestMessage(HttpMethod.Get, new Uri($"/api/v1/test/session/{path}", UriKind.Relative));
         if (cookie is not null)
         {
             request.Headers.Add("Cookie", cookie);
@@ -156,7 +146,7 @@ public sealed class SessionLookupTests : IClassFixture<TestDatabase>, IAsyncDisp
     [InlineData("https://web.test", "__Host-session", "session")]
     public async Task OnlyTheCookieOfTheWebAddressCounts(string webUrl, string name, string otherName)
     {
-        await using var app = _api.WithEndpoints(MapEndpoints, _clock, ("WEB_URL", webUrl));
+        await using var app = _api.WithControllers().WithEndpoints(_ => { }, _clock, ("WEB_URL", webUrl));
         var (key, account) = await StartAsync();
 
         Assert.Equal(account.ToString(), await GetAsync(app, "private", $"{name}={key}"));

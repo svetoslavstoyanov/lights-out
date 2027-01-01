@@ -8,7 +8,6 @@ using Microsoft.AspNetCore.Mvc.ApiExplorer;
 using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.AspNetCore.Mvc.Formatters;
 using Microsoft.Extensions.Options;
-using Microsoft.OpenApi;
 
 namespace LightsOut.Api.Common.Security;
 
@@ -60,7 +59,7 @@ public sealed class LimitEachConnectionAttribute(ConnectionLimit limit)
 
     public async Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)
     {
-        if (await ConnectionLimitExtensions.RefuseAsync(context.HttpContext, limits => limits.Of(limit)) is { } refusal)
+        if (await ConnectionLimitExtensions.RefuseAsync(context.HttpContext, limit) is { } refusal)
         {
             context.Result = new RefusalResult(refusal);
             return;
@@ -72,38 +71,19 @@ public sealed class LimitEachConnectionAttribute(ConnectionLimit limit)
 
 public static class ConnectionLimitExtensions
 {
-    public static void AddConnectionLimits(this IServiceCollection services)
+    public static void AddLimits(this IServiceCollection services)
     {
         services.AddScoped<ISecurityRecorder, SecurityRecorder>();
         services.AddSingleton<LimitRecorder>();
         services.AddSingleton<Limits>();
         services.AddSingleton<ConnectionLimits>();
+        services.AddSingleton<AccountLimits>();
     }
 
-    /// <summary>
-    /// Refuses a connection that is over this limit. .NET checks the request model before every
-    /// filter, so a request that breaks a rule there does not count.
-    /// </summary>
-    public static RouteHandlerBuilder LimitEachConnection(
-        this RouteHandlerBuilder endpoint, Func<ConnectionLimits, Limit> choose) =>
-        endpoint
-            .DescribeTooManyRequests()
-            .AddEndpointFilter(async (context, next) =>
-            {
-                var http = context.HttpContext;
-                // Without a body or with an unreadable value, .NET still runs the filters, but not the endpoint.
-                if (http.Response.StatusCode >= StatusCodes.Status400BadRequest)
-                {
-                    return await next(context);
-                }
-
-                return await RefuseAsync(http, choose) ?? await next(context);
-            });
-
     /// <summary>Takes a place in the limit and returns null, or returns the refusal if there is none.</summary>
-    internal static async Task<ProblemHttpResult?> RefuseAsync(HttpContext http, Func<ConnectionLimits, Limit> choose)
+    internal static async Task<ProblemHttpResult?> RefuseAsync(HttpContext http, ConnectionLimit kind)
     {
-        var limit = choose(http.RequestServices.GetRequiredService<ConnectionLimits>());
+        var limit = http.RequestServices.GetRequiredService<ConnectionLimits>().Of(kind);
         var address = http.Connection.RemoteIpAddress!;
         var key = KeyOf(address);
         if (limit.TryEnter(key, out var wait))
@@ -114,25 +94,6 @@ public static class ConnectionLimitExtensions
         await limit.RecordRefusalAsync(key, address);
         return ApiErrors.TooManyRequests("too_many_requests", wait);
     }
-
-    /// <summary>Describes the refusal of a limit, for a connection or an account.</summary>
-    internal static RouteHandlerBuilder DescribeTooManyRequests(this RouteHandlerBuilder endpoint) =>
-        endpoint
-            .Produces<ApiError>(StatusCodes.Status429TooManyRequests, MediaTypeNames.Application.ProblemJson)
-            .AddOpenApiOperationTransformer((operation, _, _) =>
-            {
-                var refusal = (OpenApiResponse)operation.Responses!["429"];
-                refusal.Description = "too_many_requests";
-                refusal.Headers = new Dictionary<string, IOpenApiHeader>
-                {
-                    ["Retry-After"] = new OpenApiHeader
-                    {
-                        Description = "Seconds until the next try",
-                        Schema = new OpenApiSchema { Type = JsonSchemaType.String },
-                    },
-                };
-                return Task.CompletedTask;
-            });
 
     /// <summary>One home usually has all IPv6 addresses with the same first 64 bits, so they count as one.</summary>
     private static string KeyOf(IPAddress address)

@@ -11,8 +11,6 @@ public static class ApiErrors
         // The first writer that can write is used, so it comes before the one of ASP.NET Core.
         services.AddSingleton<IProblemDetailsWriter, ApiErrorWriter>();
         services.AddProblemDetails();
-        // .NET's own check of the request models.
-        services.AddValidation();
         services.ConfigureHttpJsonOptions(options =>
             // Otherwise, the text "7" would be read as a number.
             options.SerializerOptions.NumberHandling = JsonNumberHandling.Strict);

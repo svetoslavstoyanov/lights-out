@@ -1,14 +1,9 @@
-using System.ComponentModel.DataAnnotations;
 using System.Net;
 using System.Text;
 using System.Text.Json;
-using LightsOut.Api.Common.Errors;
 using LightsOut.Api.Common.Security;
 using LightsOut.Api.Tests.Data;
-using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
 
 namespace LightsOut.Api.Tests.Common.Security;
@@ -23,24 +18,10 @@ public class ConnectionLimitTests(TestDatabase database) : IClassFixture<TestDat
 
     private static CancellationToken Cancel => TestContext.Current.CancellationToken;
 
-    public sealed record Request([property: MinLength(3, ErrorMessage = "too_short")] string Name);
-
-    private static void MapEndpoints(IEndpointRouteBuilder endpoints)
-    {
-        endpoints.MapPost("/logins", (Request request) => Results.NoContent())
-            .LimitEachConnection(limits => limits.Logins);
-        endpoints.MapPost("/sign-ups", (Request request) => Results.NoContent())
-            .LimitEachConnection(limits => limits.SignUps);
-        endpoints.MapPost("/email-requests", (Request request) => Results.NoContent())
-            .LimitEachConnection(limits => limits.EmailRequests);
-        endpoints.MapPost("/taken", (Request request) => ApiErrors.InvalidFields(("name", "taken")))
-            .LimitEachConnection(limits => limits.SignUps);
-    }
-
     private static async Task<HttpResponseMessage> SendAsync(HttpClient client, string path, string? body = Valid)
     {
         using var content = body is null ? null : new StringContent(body, Encoding.UTF8, "application/json");
-        return await client.PostAsync(new Uri(path, UriKind.Relative), content, Cancel);
+        return await client.PostAsync(new Uri($"/api/v1/test{path}", UriKind.Relative), content, Cancel);
     }
 
     private static async Task<int> StatusOfAsync(HttpClient client, string path, string? body = Valid)
@@ -58,7 +39,7 @@ public class ConnectionLimitTests(TestDatabase database) : IClassFixture<TestDat
     }
 
     private WebApplicationFactory<Program> Start(TestApi api, params (string, string)[] settings) =>
-        api.WithEndpoints(MapEndpoints, _clock, settings);
+        api.WithControllers().WithEndpoints(_ => { }, _clock, settings);
 
     [Theory]
     [InlineData("/logins", "LIMIT_LOGINS", 30, 15)]
