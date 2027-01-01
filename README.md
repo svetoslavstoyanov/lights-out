@@ -150,7 +150,7 @@ All commands run from the repository root. The project is developed and tested o
 | Install everything | `node scripts/setup.ts` |
 | Start everything | `vp run start` |
 | Stop the local services, keep the data | `vp run stop` |
-| All checks, as on a pull request | `vp run verify` |
+| All checks, also those that a pull request may leave out | `vp run verify` |
 | One group of checks | `vp run verify:web`, `verify:api`, `verify:browser`, `verify:tooling`, `verify:generated` or `verify:secrets` |
 | Fast checks: format, lint, types and unit tests | `vp run verify:fast` |
 | Fix formatting | `vp run format` |

@@ -336,8 +336,8 @@ This feature writes the GitHub Actions workflow `.github/workflows/checks.yml`. 
 |---|---|
 | `web` | Format, lint, colours written directly in components, types, unit tests, build and page size |
 | `api` | Format, analyzer warnings, build, tests with a real database |
-| `browser` | Browser and accessibility tests of the pages, also with a stopped service |
-| `tooling` | Tests of the commands, setup and these checks. They are slow, because they install and start copies of the project, so three runners each take a part: `vp run verify:tooling --shard=1/3` to `3/3`. A test tagged `@alone` measures times, so it runs after the others with no tooling test beside it; it is in part 1. |
+| `browser` | Browser and accessibility tests of the pages, also with a stopped service. Two runners each take a part: `vp run verify:browser --shard=1/2` and `2/2`. The tests with a stopped service run after the others, in a run of their own, because Playwright does not shard a project that others depend on. |
+| `tooling` | Tests of the commands, setup and these checks. They are slow, because they install and start copies of the project, so three runners each take a part: `vp run verify:tooling --shard=1/3` to `3/3`. A test tagged `@alone` measures times, so it runs after the others with no tooling test beside it; it is in part 1. Its steps run only when a file that these tests cover changed in a commit of the pull request, when the pull request goes into `main`, or when git cannot tell; the job always reports ([004, checks](../004-technical-cleanup/contracts/checks.md), which lists the covered files). |
 | `generated` | Outdated OpenAPI file, API client, tokens, test language or licence texts, and database model changes without a migration |
 | `secrets` | Secrets, using Gitleaks |
 | `release-source` | A pull request into `main` from any branch except `develop` |
