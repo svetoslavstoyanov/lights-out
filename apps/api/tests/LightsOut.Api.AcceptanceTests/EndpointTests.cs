@@ -305,6 +305,54 @@ public class EndpointTests(EndpointHost shared) : IClassFixture<EndpointHost>
         Assert.Empty(wrong);
     }
 
+    // A fixed bug: it was internal_error, with an error in the log.
+    [Fact(DisplayName = "004 FR-007 an unknown charset is an unsupported media type for every endpoint with a body, and no error in the log")]
+    public async Task AnUnknownCharsetIsAnUnsupportedMediaType()
+    {
+        var logs = new LogLines();
+        await using var host = await shared.StartAsync("Production", logs);
+        var session = await host.LogInPlayerAsync(await host.ConfirmedPlayerAsync());
+        using var client = host.Connect();
+        var wrong = new List<string>();
+
+        foreach (var operation in WithBody)
+        {
+            var answer = await client.SendRawAsync(
+                operation.Method, operation.Path, "{}", "application/json; charset=made-up", session.Pair);
+            if (answer.Text != RawRequests.Error(415, "unsupported_media_type"))
+            {
+                wrong.Add($"{operation}: {answer.Text}");
+            }
+
+            // So that every line about the request is there.
+            await logs.RequestAsync(answer.TraceId);
+        }
+
+        Assert.Empty(wrong);
+        // Of any request, because not every line has its trace ID.
+        Assert.DoesNotContain(logs.Entries, line => line.Level >= LogLevel.Error);
+    }
+
+    // A fixed bug: these were read as a purpose.
+    [Fact(DisplayName = "004 FR-007 a purpose of an email link that is not one of the two documented texts is a bad request")]
+    public async Task AnUndocumentedPurposeIsABadRequest()
+    {
+        using var client = Host.Connect();
+        var wrong = new List<string>();
+
+        foreach (var purpose in new[] { "0", "1", "\"0\"", "\"confirmEmail, resetPassword\"", "\"ConfirmEmail\"" })
+        {
+            var answer = await client.SendRawAsync(
+                "POST", "/api/v1/email-link-checks", $$"""{"token":"made-up","purpose":{{purpose}}}""");
+            if (answer.Text != RawRequests.Error(400, "bad_request"))
+            {
+                wrong.Add($"{purpose}: {answer.Text}");
+            }
+        }
+
+        Assert.Empty(wrong);
+    }
+
     // The fields
 
     /// <summary>The whole list of errors, in its order: the fields as the models declare them, and their codes.</summary>
