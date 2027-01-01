@@ -24,10 +24,10 @@ Lights Out is a browser racing game about open-wheel racing: practice, qualifyin
 ### II. Small, Tested Slices
 
 - Work is built in thin slices that run end to end. Write no more than about 100 lines before running tests.
-- Every feature has automated tests, and they are never optional: acceptance tests for every scenario in the spec (API, browser and accessibility), and unit or integration tests for the code. `tasks.md` MUST list test tasks before the implementation tasks they cover.
+- Every feature has automated tests. Each rule is tested once. API tests check what a caller of the API gets. Unit tests cover only logic that an API test cannot reach or would be slow to cover. Browser tests cover the main path and main error of each user story, and one accessibility check of each page. Edge cases may be left out and listed for later, except those about security, data protection or permissions. `tasks.md` MUST list test tasks before the implementation tasks they cover.
 - Every bug found outside the automated tests first becomes a failing automated test, then a fix.
 - Acceptance tests are written from the spec's scenarios before the code they test, by someone other than the person or agent who writes that code.
-- Inside each slice, the developer writes a failing unit or integration test first, then the simplest code that makes it pass.
+- Inside each slice, a test that fails comes first, at the level the rules above ask for, then the simplest code that makes it pass.
 - Prefer the simplest change that meets the spec. Extra abstraction needs a reason in the plan.
 - Commit after each verified slice, with one logical change per commit.
 - Change only what the task needs. Record unrelated problems as GitHub issues.
@@ -61,7 +61,7 @@ Lights Out is a browser racing game about open-wheel racing: practice, qualifyin
 
 - The server checks permissions on every request. Hiding a button is not access control.
 - The ADMIN role is granted only by an existing admin or a controlled setup step, never through sign-up.
-- Request rules are defined once, on the server's request models. Browser validation helps the player but never replaces the server's checks.
+- The server checks every request with its own rules. The browser may repeat them by hand to help the player, but never replaces the server's checks.
 - Every admin change is written to an audit log: who, what, when, and the old and new values.
 - A social login is linked to an existing account only when both email addresses are verified.
 - Race results sent by a browser are treated as claims. The server rejects physically impossible ones.
@@ -89,11 +89,11 @@ Lights Out is a browser racing game about open-wheel racing: practice, qualifyin
 | Web app | SvelteKit, TypeScript, `adapter-node` |
 | Components | shadcn-svelte, with design tokens from `packages/tokens` |
 | Forms, data, tables, charts | TanStack |
-| Validation | Zod: generated for the API, handwritten only for form-only rules |
+| Validation | FluentValidation on the server. Zod in the browser: generated types and shapes, handwritten rules |
 | API client | Hey API, generated from OpenAPI, using its thin Fetch client |
 | Translations | Paraglide, with messages in `apps/web/messages` |
 | 3D and physics | Three.js and Rapier |
-| Backend | C# on .NET 10 (LTS), REST with OpenAPI, SignalR for live data |
+| Backend | C# on .NET 10 (LTS), REST with OpenAPI, SignalR for live data, controllers, services and repositories in feature folders |
 | Database | PostgreSQL |
 | Telemetry | Summaries in PostgreSQL, detailed data as compressed files in object storage |
 | Accounts | ASP.NET Core Identity with email login, using secure cookies |
@@ -163,4 +163,4 @@ Agents may write and review code. They may not merge, deploy to production or ch
 - Every plan includes a check against these principles. An exception must be written down with its reason and the simpler option that was rejected.
 - Changes are made by pull request with a version bump: MAJOR for removing or redefining a principle, MINOR for adding one, PATCH for wording.
 
-**Version**: 1.3.1 | **Ratified**: 2026-12-20 | **Last Amended**: 2026-12-25
+**Version**: 2.0.0 | **Ratified**: 2026-12-20 | **Last Amended**: 2027-01-01
