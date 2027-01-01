@@ -104,7 +104,7 @@ Each task writes what it removed to `dropped-tests.md`, with the spec the case c
 
 ## Phase 5: Polish
 
-- [ ] T028 [DEV] Update `docs/roadmap.md`: this is 004, the visual identity 005, and later features move down two numbers. Add a note that a later spec collects the "out of scope" items and `dropped-tests.md`.
+- [X] T028 [DEV] Update `docs/roadmap.md`: this is 004, the visual identity 005, and later features move down two numbers. Add a note that a later spec collects the "out of scope" items and `dropped-tests.md`.
 - [ ] T029 [QA] Full `vp run verify`, and a browser check that no page or message changed.
 
 Then the `code-reviewer` review, fixes, and the human's merge.
