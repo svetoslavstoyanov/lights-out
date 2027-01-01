@@ -28,9 +28,9 @@
 
 ### Build for User Story 1
 
-- [ ] T005 [DEV] [US1] Remove the no-JavaScript promises from `specs/002-accounts/contracts/web.md` and `specs/003-profile-account-deletion/contracts/web.md`. Forms still send by POST.
-- [ ] T006 [DEV] [US1] Split the browser job and add the file condition to the tooling steps in `.github/workflows/checks.yml` and, if needed, `scripts/verify.ts` with its tests.
-- [ ] T007 [DEV] [US1] Update `docs/performance.md`, `docs/decisions/0003-merge-rules.md` (new check names) and `specs/001-project-setup/plan.md`.
+- [X] T005 [DEV] [US1] Remove the no-JavaScript promises from `specs/002-accounts/contracts/web.md` and `specs/003-profile-account-deletion/contracts/web.md`. Forms still send by POST.
+- [X] T006 [DEV] [US1] Split the browser job and add the file condition to the tooling steps in `.github/workflows/checks.yml` and, if needed, `scripts/verify.ts` with its tests.
+- [X] T007 [DEV] [US1] Update `docs/performance.md`, `docs/decisions/0003-merge-rules.md` (new check names) and `specs/001-project-setup/plan.md`.
 
 ### Check User Story 1
 
