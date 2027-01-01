@@ -8,7 +8,7 @@ Places: `A` = `apps/api/tests/LightsOut.Api.AcceptanceTests`, `U` = `apps/api/te
 
 | Rule (spec) | Action | Stays | Also at |
 |---|---|---|---|
-| Private by default (002 FR-014) | every endpoint | `U/Sessions/PrivateByDefaultTests.cs: OnlyTheExpectedEndpointsArePublicAndAllAreInTheGroup` | |
+| Private by default (002 FR-014) | every endpoint | `A/PrivateEndpointTests.cs: OnlyTheKnownEndpointsArePublic`<br>`A/PrivateEndpointTests.cs: EveryEndpointIsDescribed` | `U/Sessions/PrivateByDefaultTests.cs: OnlyTheExpectedEndpointsArePublicAndAllAreInTheGroup` |
 | Only with a valid session (002 FR-014) | see the account | `A/SessionTests.cs: FR014OnlyTheRightKeyCounts` | `W/routes/account/page.server.test.ts: leads to log in without a valid session` |
 | Only the own account (002 FR-014) | see the account | `A/SessionTests.cs: FR014EachPlayerGetsOnlyTheirOwnData` | `E/browser/us2-log-in.spec.ts: FR-014 a second player in the same browser never sees the first player's account` |
 | Only with a valid session (003 FR-001) | delete | `A/AccountDeletionTests.cs: SC003WithoutASessionNothingIsDeleted` | `W/routes/account/delete/page.server.test.ts: leads to log in without a valid session, and then back` |
@@ -57,6 +57,7 @@ Places: `A` = `apps/api/tests/LightsOut.Api.AcceptanceTests`, `U` = `apps/api/te
 | 3 emails per hour to an address (002 FR-010) | new confirmation link | `A/LimitTests.cs: TheFourthLinkEmailToOneAddressIsNotSent` | |
 | 3 emails per hour to an address (002 FR-010) | ask for a reset | `A/PasswordResetTests.cs: FR010OneAddressGetsAtMost3ResetEmails` | `E/browser/us3-reset.spec.ts: US3-AS1 after 3 reset emails to one address, the page stays the same and the newest link works` |
 | 10 name changes per hour (003 FR-011) | change name | `A/DisplayNameTests.cs: FR011TheLimit` | `E/browser/display-name.spec.ts: FR-011 after 10 submitted names in an hour, also refused ones, the page says when to try again and keeps the typed name` |
+| A limit counts only proper requests, after the session and the fields (004 FR-007) | every limit | `A/LimitOrderTests.cs: OnlyAProperRequestTakesAPlace`<br>`A/DisplayNameTests.cs: FR011RefusedChangesCount`<br>`A/LimitOrderTests.cs: AnotherContentTypeDoesNotCountForTheAccount` | |
 | The address of the visitor cannot be faked (002 FR-010) | every limit | `A/LimitTests.cs: ACallerFromAnotherComputerCannotFakeItsAddress` | `W/lib/server/api.test.ts: sends nothing else that the browser sent` |
 
 ## Not revealing whether an address has an account
@@ -70,14 +71,14 @@ Places: `A` = `apps/api/tests/LightsOut.Api.AcceptanceTests`, `U` = `apps/api/te
 | Same time (002 FR-011) | ask for a reset | `A/PasswordResetTests.cs: FR011TheAnswerDoesNotWaitForTheAccount` | |
 | Same answer (002 FR-011) | new confirmation link | `A/ConfirmEmailTests.cs: US1AS4SC004AskingForALinkAnswersTheSameForEveryAddress` | `E/browser/us1-sign-up.spec.ts: US1-AS4 asking for a new link says the same for every address` |
 | Limits show nothing (002 FR-010) | email requests | `A/LimitTests.cs: LinkRequestsDoNotShowWhetherAnAddressHasAnAccount` | |
-| Same time (002 FR-011) | sign up | **No test** | |
-| Same time (002 FR-011) | new confirmation link | **No test** | |
+| Same time (002 FR-011) | sign up | `A/SignUpTimeTests.cs: ASignUpSendsAsManyQueriesForEveryAddress`<br>`A/SignUpTimeTests.cs: ASignUpHashesThePasswordForEveryAddress` | |
+| Same time (002 FR-011) | new confirmation link | `A/ConfirmEmailTests.cs: FR011TheAnswerForANewLinkDoesNotWaitForTheAccount` | |
 
 ## No secrets in logs, web addresses, pages or the repository
 
 | Rule (spec) | Action | Stays | Also at |
 |---|---|---|---|
-| Logs have no header, body or query (001 FR-013) | every API request | `U/Logging/RequestLogTests.cs: NoHeaderBodyOrQueryStringIsLogged` | `E/browser/us2-logs.spec.ts: US2 FR-013 a password, token and cookie appear in neither log` |
+| Logs have no header, body or query (001 FR-013) | every API request | `A/EndpointTests.cs: EachEndpointAnswersWithItsWholeAnswer`<br>`A/EndpointTests.cs: ABodyThatCannotBeReadIsABadRequest` | `U/Logging/RequestLogTests.cs: NoHeaderBodyOrQueryStringIsLogged`<br>`E/browser/us2-logs.spec.ts: US2 FR-013 a password, token and cookie appear in neither log` |
 | Logs of API and web (001 FR-013, 003 SC-002) | reset, name, password, deletion, login | `E/browser/us2-logs.spec.ts: US3 FR-013 and 003 SC-002 no password, token, address or name appears in either log` | `U/Accounts/PasswordResetTests.cs: NoLogLineHasTheTokenThePasswordOrTheAddress`<br>`U/Accounts/PasswordChangeTests.cs: AChangeSendsOneNoticeAndLogsNoSecret`<br>`U/Accounts/DisplayNameChangeTests.cs: AChangeKeepsAnotherNameThatIsReservedThroughTheAddressAndLogsNoName` |
 | Logs (001 FR-013) | confirm | `U/Accounts/EmailConfirmationTests.cs: NoLogLineHasTheTokenThePasswordOrTheAddress` | `W/logs.test.ts: writes only the route when an address is confirmed` |
 | Logs (001 FR-013) | failed email | `U/Accounts/AccountEmailsTests.cs: TheFinalEmailIsTriedThreeTimesAndNoLogLineHasItsAddress` | `U/Email/EmailServiceTests.cs: AfterThreeTriesOneLineTellsTheKindAndTheRequest` |
@@ -110,6 +111,8 @@ Places: `A` = `apps/api/tests/LightsOut.Api.AcceptanceTests`, `U` = `apps/api/te
 | Refused (002 research 11) | new confirmation link | **No test** | |
 | Refused (002 research 11) | ask for a reset | **No test** | |
 | Refused (002 research 11) | reset | **No test** | |
+
+The API takes only JSON for every action, which `A/EndpointTests.cs: AnotherContentTypeIsRefusedBeforeTheSession` proves. That is the second protection behind this one.
 
 The five actions without a test use the same check of SvelteKit as the five with one. The web server is what refuses, so only a browser test or a request to it can prove it.
 
@@ -183,7 +186,7 @@ The five actions without a test use the same check of SvelteKit as the five with
 | Rule (spec) | Action | Stays | Also at |
 |---|---|---|---|
 | Nothing of the account is left (003 FR-007, SC-002) | delete | `A/DeletedDataTests.cs: SC002NothingOfTheAccountIsLeft`<br>`A/DeletedDataTests.cs: SC002NoNameOfARenamedAccountIsLeft` | `U/Accounts/AccountDeletionTests.cs: ADeletionRemovesEverythingAndSendsOneEmailToTheAddressAsItWasWritten` |
-| All or nothing (003 FR-007) | delete | `A/AccountDeletionTests.cs: US1AS2FR007AFailedDeletionChangesNothing` | `E/browser/account-deletion.spec.ts: US1-AS2 a deletion that fails part way deletes nothing, sends nothing and can be tried again` |
+| All or nothing (003 FR-007, 004 FR-007) | every action that changes several tables | `A/AllOrNothingTests.cs: AFailedActionChangesNothing` | `A/AccountDeletionTests.cs: US1AS2FR007AFailedDeletionChangesNothing`<br>`E/browser/account-deletion.spec.ts: US1-AS2 a deletion that fails part way deletes nothing, sends nothing and can be tried again` |
 | The password is required (003 FR-002) | delete | `A/AccountDeletionTests.cs: US1AS3AWrongPasswordDeletesNothing` | |
 | Email links stop working (003 FR-007) | delete | `A/AccountDeletionTests.cs: US1AS4OldEmailLinksDoNotWork`<br>`A/AccountDeletionTests.cs: US1AS4AWaitingResetEmailGivesNoLink` | |
 | The final email (003 FR-007, FR-014) | delete | `A/AccountDeletionTests.cs: US1AS2FR007TheFinalEmail` | |
@@ -198,6 +201,4 @@ The five actions without a test use the same check of SvelteKit as the five with
 
 | Rule | Why it matters |
 |---|---|
-| Same answer time for a sign-up (002 FR-011) | A faster answer could show that an address has an account |
-| Same answer time for a new confirmation link (002 FR-011) | The same |
 | Another website: sign-up, confirm, new link, ask for a reset, reset (002 research 11) | FR-010 asks for one test for each action that a protection guards |
