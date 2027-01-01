@@ -1,0 +1,91 @@
+# Tasks: Technical Cleanup
+
+**Input**: Design documents from `/specs/004-technical-cleanup/`
+
+**Tests**: as the amended constitution asks (T001): each rule once. No behaviour changes, so the existing acceptance tests are the proof. New tests are only for what is new: the checks and the structure rules.
+
+**Design**: no screen changes, so there are no Penpot tasks.
+
+**Paths**: `API` is `apps/api/src/LightsOut.Api`, `API-TESTS` is `apps/api/tests`.
+
+## Phase 1: New rules
+
+- [ ] T001 [DEV] Apply `contracts/constitution-amendment.md` to `.specify/memory/constitution.md`, version 2.0.0. The human approved this change of the constitution on 2027-01-01.
+- [ ] T002 [DEV] Update `.specify/templates/overrides/tasks-template.md`, `.claude/agents/*.md` and `CLAUDE.md` to the new way of testing and of validation.
+
+---
+
+## Phase 2: User Story 1 - Fast checks (Priority: P1) 🎯 MVP
+
+**Goal**: checks under 10 minutes, and nothing about running without JavaScript.
+
+**Independent Test**: the duration of the checks on the pull request.
+
+- [ ] T003 [QA] [US1] Change the workflow tests to `contracts/checks.md`: two browser parts, tooling steps that run only for covered files or into `main`, in `tests/e2e/tooling/us3-workflow.spec.ts`. They fail.
+- [ ] T004 [QA] [US1] Remove every test that turns JavaScript off from `tests/e2e/browser/`. Where one is the only check of a security rule (redirects after logout, reset, deletion, password and name change; secrets never in an address, FR-004), replace it with a test that runs with JavaScript. List what was removed in `specs/004-technical-cleanup/dropped-tests.md`.
+- [ ] T005 [DEV] [US1] Remove the no-JavaScript promises from `specs/002-accounts/contracts/web.md` and `specs/003-profile-account-deletion/contracts/web.md`. Forms still send by POST.
+- [ ] T006 [DEV] [US1] Split the browser job and add the file condition to the tooling steps in `.github/workflows/checks.yml` and, if needed, `scripts/verify.ts` with its tests.
+- [ ] T007 [DEV] [US1] Update `docs/performance.md`, `docs/decisions/0003-merge-rules.md` (new check names) and `specs/001-project-setup/plan.md`.
+- [ ] T008 [QA] [US1] Run all checks, including the tooling tests, and report the durations.
+
+**Checkpoint**: with the human's permission, push and open the draft pull request. The human changes both rulesets to `browser (1)` and `browser (2)`. Read the durations on GitHub.
+
+---
+
+## Phase 3: User Story 2 - A structured API (Priority: P2)
+
+**Goal**: controllers, services, repositories and interfaces in feature folders, with FluentValidation. Same behaviour.
+
+**Independent Test**: the API acceptance tests pass with no change to their files.
+
+These tasks run one at a time. Unit tests move with their code. Give DEV tasks of this story to `developer` with `model: opus`.
+
+- [ ] T009 [QA] [US2] Before any move, add API tests for what controllers can change by accident and no test covers yet: unreadable body, wrong content type, missing body, number sent as text, order of validation and the two kinds of limits, private by default. In `API-TESTS/LightsOut.Api.AcceptanceTests/`. They pass today.
+- [ ] T010 [QA] [US2] Structure tests for rules 1 to 4 of `contracts/structure.md` with ArchUnitNET in `API-TESTS/LightsOut.Api.Tests/Architecture/`. Skipped until T019.
+- [ ] T011 [DEV] [US2] Move the technical code to `API/Common/` (Email, Errors, Logging, OpenApi, Passwords, Security, Settings). Only files and namespaces change. Where it needs a feature, follow the last paragraph of `contracts/structure.md`.
+- [ ] T012 [DEV] [US2] Add controller support in `API/Program.cs` with what `plan.md` lists: `bad_request` for unreadable bodies, no implicit required, JSON options, field names in `ApiErrorWriter`, private by default.
+- [ ] T013 [DEV] [US2] Add the FluentValidation package, the shared asynchronous validation filter and the marker attributes for required and email in `API/Common/Validation/`.
+- [ ] T014 [DEV] [US2] Move Status to `API/Features/Status/` as a controller. This is the first pattern the other features follow.
+- [ ] T015 [DEV] [US2] Move Sessions to `API/Features/Sessions/`: controller, services, repositories, interfaces, validators.
+- [ ] T016 [DEV] [US2] Move sign-up, confirmation, reset and the current account to `API/Features/Accounts/`, the same way.
+- [ ] T017 [DEV] [US2] Move name change, password change and deletion to `API/Features/Accounts/`. Transactions and lock order stay.
+- [ ] T018 [DEV] [US2] Make the limits work on controller actions, and remove the Minimal API code and .NET's `AddValidation`.
+- [ ] T019 [DEV] [US2] Turn on the structure tests and fix what they find. Only here may `API-TESTS/LightsOut.Api.Tests/Architecture/` be changed, to remove the skip.
+- [ ] T020 [DEV] [US2] Regenerate the API client (`vp run generate`) and write the lost lengths and patterns by hand in the `rules.ts` files under `apps/web/src/routes/` and `apps/web/src/lib/server/email-links.ts`, with the same error codes.
+- [ ] T021 [DEV] [US2] Record the decision in `docs/decisions/0007-api-structure.md` and update paths in `CLAUDE.md`.
+- [ ] T022 [QA] [US2] Run all checks except `verify:tooling`. Compare the published description with `develop`: only lengths and patterns may differ. Check the forms' messages in the browser.
+
+**Checkpoint**: push, and fix failed checks.
+
+---
+
+## Phase 4: User Story 3 - Only tests that earn their place (Priority: P3)
+
+**Goal**: at most half the test lines, with every security, data protection and permission rule still tested.
+
+**Independent Test**: FR-008 to FR-011, and the line count.
+
+Each task writes what it removed to `dropped-tests.md`, with the spec the case came from. T023 to T025 write their lists in their reports, and the main session adds them to the file.
+
+- [ ] T023 [QA] [P] [US3] Trim the API acceptance tests in `API-TESTS/LightsOut.Api.AcceptanceTests/`: each rule once.
+- [ ] T024 [QA] [P] [US3] Trim `tests/e2e/browser/`: main path and main error of each user story, one accessibility check of each page, and the security rules that only a browser can show.
+- [ ] T025 [DEV] [P] [US3] Trim the unit tests in `API-TESTS/LightsOut.Api.Tests/` and `apps/web/src/`: remove what an acceptance test already proves.
+- [ ] T026 [QA] [US3] Trim `tests/e2e/tooling/` to one test of each command and hook.
+- [ ] T027 [QA] [US3] Check SC-004: list the security and data protection requirements of 002 and 003 with the test of each, in `specs/004-technical-cleanup/security-coverage.md`. Add what is missing. Report the line count for SC-003.
+
+**Checkpoint**: push, and read the durations on GitHub.
+
+---
+
+## Phase 5: Polish
+
+- [ ] T028 [DEV] Update `docs/roadmap.md`: this is 004, the visual identity 005, and later features move down two numbers. Add a note that a later spec collects the "out of scope" items and `dropped-tests.md`.
+- [ ] T029 [QA] Full `vp run verify`, and a browser check that no page or message changed.
+
+Then the `code-reviewer` review, fixes, and the human's merge.
+
+## Dependencies
+
+- Phase 1 first, then the stories in order: US1 makes the later ones faster, and US3 needs US2 to be finished.
+- `[P]`: only T023 to T025.
+- Smallest useful result: phases 1 and 2.
