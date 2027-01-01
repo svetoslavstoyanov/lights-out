@@ -16,6 +16,7 @@ import {
   open,
   passwordField,
   askedToLogIn,
+  text,
 } from "../support/accounts.ts";
 import { bannerLink } from "../support/checks.ts";
 import { expect, test } from "../support/connection.ts";
@@ -31,9 +32,6 @@ test.describe.configure({ timeout: 60_000 });
 test.use({ actionTimeout: 10_000 });
 
 const needed = "Log in to see your account.";
-const wrongDetails =
-  "The email address or password is wrong, or the email address is not confirmed yet. Please check what you typed and try again.";
-
 const headerAccount = (page: Page) => bannerLink(page, "Account");
 const logOutButton = (page: Page) => button(page, "Log out");
 const sessionCookie = async (context: BrowserContext) =>
@@ -95,7 +93,7 @@ test("US2-AS2 a wrong password gets one general message and starts no session", 
   await open(page, "/log-in", "Log in");
   await logIn(page, { email: account.email, password: newPassword() });
 
-  await expect(shown(page, wrongDetails)).toBeVisible();
+  await expect(shown(page, text.wrongDetails)).toBeVisible();
   await expect(heading(page)).toHaveText("Log in");
   await expect(page).toHaveTitle(errorTitle("Log in"));
   await expect(emailField(page)).toHaveValue(account.email);

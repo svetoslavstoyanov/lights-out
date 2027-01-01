@@ -7,6 +7,7 @@ import {
   expectAccountPage,
   heading,
   link,
+  logIn,
   logInElsewhere,
   logInToAccount,
   main,
@@ -91,6 +92,12 @@ test("US1-AS1 US1-AS2 US1-AS4 a player deletes the account with the password, wh
   await context.addCookies(oldCookies);
   await page.goto("/account", { waitUntil: "networkidle" });
   await expect(page).toHaveURL(askedToLogIn);
+  // The old details now get the answer that any wrong details get.
+  await context.clearCookies();
+  await logIn(page, account);
+  await expect(shown(page, text.wrongDetails)).toBeVisible();
+  await expect(heading(page)).toHaveText("Log in");
+  expect(await sessionCookie(context), "no session").toBeUndefined();
 
   await expect
     .poll(async () => (await deletionEmails(account.email)).length, { timeout: 30_000 })

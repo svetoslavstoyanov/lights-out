@@ -32,6 +32,8 @@ export const text = {
   confirmed: "Your email address is confirmed. You can now log in.",
   validationFailed: "Some details need a change. Please check them and try again.",
   nameTaken: "This display name is already taken. Please choose another one.",
+  wrongDetails:
+    "The email address or password is wrong, or the email address is not confirmed yet. Please check what you typed and try again.",
 };
 
 export const pageTitle = (title: string) => `${title} - ${productName()}`;
