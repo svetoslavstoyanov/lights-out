@@ -88,6 +88,73 @@ public static class AccountRequests
         return details;
     }
 
+    /// <summary>Signs up from a new connection and expects the usual answer.</summary>
+    public static async Task SignUpAsync(this TestHost host, SignUpDetails details)
+    {
+        using var client = host.Connect();
+        using var response = await client.SignUpAsync(details);
+        Assert.Equal(HttpStatusCode.Accepted, response.StatusCode);
+    }
+
+    /// <summary>Logs in from a new connection, so that no limit of a connection counts.</summary>
+    public static async Task<HttpResponseMessage> LogInAsync(this TestHost host, string email, string password)
+    {
+        using var client = host.Connect();
+        return await client.LogInAsync(email, password);
+    }
+
+    public static async Task AssertLogsInAsync(this TestHost host, string email, string password)
+    {
+        using var response = await host.LogInAsync(email, password);
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+    }
+
+    /// <summary>This many logins with a wrong password, each refused as usual.</summary>
+    public static async Task FailLogInsAsync(this TestHost host, string email, int times)
+    {
+        for (var attempt = 0; attempt < times; attempt++)
+        {
+            using var response = await host.LogInAsync(email, "not-the-password-of-sign-up");
+            await response.AssertErrorAsync(401, "invalid_credentials");
+        }
+    }
+
+    /// <summary>Asks for a password reset from a new connection and expects the usual answer.</summary>
+    public static async Task RequestResetAsync(this TestHost host, string email)
+    {
+        using var client = host.Connect();
+        using var response = await client.RequestPasswordResetEmailAsync(email);
+        Assert.Equal(HttpStatusCode.Accepted, response.StatusCode);
+    }
+
+    /// <summary>Waits for an email with a reset link whose token is none of the known ones.</summary>
+    public static async Task<string> WaitForResetTokenAsync(this TestHost host, string email, params string[] known)
+    {
+        var token = "";
+        await Waiting.UntilAsync(
+            async () =>
+            {
+                token = (await host.Mail.ToAsync(email))
+                    .Where(one => one.Links.Any(link => link.AbsolutePath == ResetPasswordPage))
+                    .Select(one => one.TokenFor(ResetPasswordPage))
+                    .FirstOrDefault(one => !known.Contains(one)) ?? "";
+                return token.Length > 0;
+            },
+            $"no new reset link arrived at {email}");
+        return token;
+    }
+
+    /// <summary>The state of an email link, as <c>checkEmailLink</c> tells it.</summary>
+    public static async Task<string> LinkStateAsync(this TestHost host, string token, string purpose)
+    {
+        using var client = host.Connect();
+        using var response = await client.PostAsync("/api/v1/email-link-checks", new { token, purpose });
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.True(response.Headers.CacheControl?.NoStore, "the answer has no Cache-Control: no-store");
+        var check = await response.Content.ReadFromJsonAsync<JsonElement>(TestContext.Current.CancellationToken);
+        return check.GetProperty("state").GetString()!;
+    }
+
     public static HttpRequestMessage LogInRequest(string email, string password, bool stayLoggedIn) =>
         new(HttpMethod.Post, new Uri("/api/v1/sessions", UriKind.Relative))
         {
