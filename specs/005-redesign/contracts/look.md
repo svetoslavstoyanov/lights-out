@@ -21,6 +21,8 @@ Read from the boards on 2027-01-02. The designer confirms each in Penpot, may ad
 | their surfaces | `#2a1618`, `#13251d`, `#2a2314` | message backgrounds |
 | `start-light` | `#e8212e` | start lights only, never text |
 
+Also: `field-disabled` (`#22232a`), `secondary` (`#34343a`, busy button) and `muted` (`#29292d`, disabled button). `input-strong` is the second `input` value. `ring` is `foreground`.
+
 ## Text
 
 - Four faces only: Barlow 400 (body) and 700 (bold, links that stand alone, errors); Barlow Condensed 600 (labels, small headings, header link) and 800 italic (titles, buttons, product name).
