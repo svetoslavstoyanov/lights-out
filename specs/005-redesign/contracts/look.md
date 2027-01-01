@@ -38,6 +38,7 @@ Read from the boards on 2027-01-02. The designer confirms each in Penpot, may ad
 | Error | "!" icon, bold and underlined; a link inside has the normal text colour |
 | Messages | Own icon each, centred; bar at the left and own surface |
 | Decoration | `aria-hidden`, no animation |
-| Favicon and mark | Four lights, one out, in `primary` |
+| Start lights | As on the boards: five columns of two lamps, in `start-light` |
+| Favicon (today's mark) | Four lights, one out, in `primary` |
 
 Props of existing components stay, so that pages and their tests keep working.

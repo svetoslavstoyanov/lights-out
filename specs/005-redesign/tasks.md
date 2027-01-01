@@ -33,7 +33,7 @@ description: "Tasks for the redesign"
 
 > Write these before the code. Run them and confirm they fail because the feature is missing.
 
-- [ ] T001 [QA] [US1] Browser acceptance tests in tests/e2e/browser/look.spec.ts: US1-AS1 a device in light mode gets the dark look, also for filled-in fields and scroll bars (`color-scheme`); AS2 two parts from 1024 px on log in, sign up, sign-up sent, confirm email, new link, forgot and reset password, one column below (research.md, sections 5 and 7); AS3 lights, product name and tagline once on every width, and on wide two-part pages beside the form, with the product name in the header visible while it has the focus; AS4 error icon, bold and underlined text, and a link inside an error with the normal text colour; FR-004 decoration hidden from screen readers and not animated. US1-AS5 is covered by the existing behaviour tests
+- [X] T001 [QA] [US1] Browser acceptance tests in tests/e2e/browser/look.spec.ts: US1-AS1 a device in light mode gets the dark look, also for filled-in fields and scroll bars (`color-scheme`); AS2 two parts from 1024 px on log in, sign up, sign-up sent, confirm email, new link, forgot and reset password, one column below (research.md, sections 5 and 7); AS3 lights, product name and tagline once on every width, and on wide two-part pages beside the form, with the product name in the header visible while it has the focus; AS4 error icon, bold and underlined text, and a link inside an error with the normal text colour; FR-004 decoration hidden from screen readers and not animated. US1-AS5 is covered by the existing behaviour tests
 - [ ] T002 [QA] [US1] Make the existing browser checks dark only, without changing what they prove (SC-003): one mode in `expectAccessible` in tests/e2e/support/checks.ts, the comments about two colour modes in tests/e2e/support/checks.ts and tests/e2e/browser/pages.spec.ts, one set of colours (`color.primary`) in tests/e2e/browser/us6-colour.spec.ts, and the Tab order of wide two-part pages in `checkPage`
 
 ### Build for User Story 1
@@ -73,7 +73,7 @@ description: "Tasks for the redesign"
 - [ ] T016 [DESIGN] [P] [US2] Legal pages, all sections kept: packages/ui/src/legal-page.svelte, apps/web/src/routes/terms/+page.svelte and privacy/+page.svelte
 - [ ] T017 [DESIGN] [P] [US2] Status page: packages/ui/src/status/state-indicator.svelte, status-details.svelte, status-parts.svelte and apps/web/src/routes/status/+page.svelte, each state with an icon and words
 - [ ] T018 [DESIGN] [P] [US2] Error pages: apps/web/src/routes/+error.svelte in the normal layout, and new apps/web/src/error.html with today's fixed text, our dark colours in its style element, a font of the device and nothing to load (research.md, section 2), with a unit test in apps/web/src/error-page.test.ts
-- [ ] T019 [DESIGN] [P] [US2] Tab icon apps/web/static/favicon.svg: the mark with four lights, one out, in the `primary` colour, the same shape as packages/ui/src/start-lights.svelte
+- [ ] T019 [DESIGN] [P] [US2] Tab icon apps/web/static/favicon.svg: the mark with four lights, one out, in the `primary` colour, the shape of today's packages/ui/src/mark.svelte (not the start lights of the boards)
 
 ### Check User Story 2
 
