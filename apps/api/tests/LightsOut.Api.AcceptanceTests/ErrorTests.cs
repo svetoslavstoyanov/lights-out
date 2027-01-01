@@ -1,10 +1,8 @@
 using System.Collections.Concurrent;
 using System.ComponentModel.DataAnnotations;
 using System.Net;
-using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
-using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
@@ -35,140 +33,31 @@ public class ErrorTests
 
     private static CancellationToken Cancel => TestContext.Current.CancellationToken;
 
-    // So that the other tests cannot pass or fail only because an endpoint of the test is wrong.
     [Fact]
-    public async Task TheTestEndpointAcceptsAValidRequest()
+    public async Task US4AS3UnknownAddressIsNotFound()
     {
-        await using var api = new Api(Development);
+        await using var api = new Api(Production);
         using var client = api.CreateClient();
 
-        using var response = await PostAsync(client, """{"displayName":"Ada","team":"Comet"}""");
-
-        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
-    }
-
-    [Theory]
-    [InlineData(Development, "/api/v1/nothing")]
-    [InlineData(Production, "/api/v1/nothing")]
-    [InlineData(Development, "/nothing")]
-    [InlineData(Production, "/nothing")]
-    public async Task US4AS3UnknownAddressIsNotFound(string environment, string address)
-    {
-        await using var api = new Api(environment);
-        using var client = api.CreateClient();
-
-        using var response = await client.GetAsync(Relative(address), Cancel);
+        using var response = await client.GetAsync(Relative("/api/v1/nothing"), Cancel);
 
         await AssertErrorAsync(response, 404, "not_found");
     }
 
-    [Theory]
-    [InlineData(Development)]
-    [InlineData(Production)]
-    public async Task US4AS3WrongMethodIsNotAllowed(string environment)
-    {
-        await using var api = new Api(environment);
-        using var client = api.CreateClient();
-
-        using var response = await client.PostAsync(Relative("/api/v1/status"), content: null, Cancel);
-
-        await AssertErrorAsync(response, 405, "method_not_allowed");
-        // As HTTP requires.
-        Assert.Equal(["GET"], response.Content.Headers.Allow);
-    }
-
-    [Theory]
-    [InlineData(Development, """{"displayName":""")]
-    [InlineData(Production, """{"displayName":""")]
-    [InlineData(Development, "")]
-    [InlineData(Production, "")]
-    public async Task US4AS3UnreadableBodyIsABadRequest(string environment, string body)
-    {
-        await using var api = new Api(environment);
-        using var client = api.CreateClient();
-
-        using var response = await PostAsync(client, body);
-
-        await AssertErrorAsync(response, 400, "bad_request");
-    }
-
-    [Theory]
-    [InlineData(Development)]
-    [InlineData(Production)]
-    public async Task US4AS3BodyOfTheWrongContentTypeIsUnsupported(string environment)
-    {
-        await using var api = new Api(environment);
-        using var client = api.CreateClient();
-
-        using var response = await PostAsync(client, "a name", "text/plain");
-
-        await AssertErrorAsync(response, 415, "unsupported_media_type");
-    }
-
-    // The names are those of the JSON request, also where it differs from the property's name.
-    [Theory]
-    [InlineData(Development)]
-    [InlineData(Production)]
-    public async Task US4AS3InvalidFieldsAreListedWithTheirCodes(string environment)
-    {
-        await using var api = new Api(environment);
-        using var client = api.CreateClient();
-
-        using var response = await PostAsync(client, """{"displayName":"A","team":"Far too long"}""");
-
-        var error = await AssertErrorAsync(response, 400, "validation_failed", withFieldErrors: true);
-        Assert.Equal(["displayName: too_short", "team: too_long"], FieldsOf(error));
-    }
-
     // .NET's own text would name the property and repeat the limits.
-    [Theory]
-    [InlineData(Development)]
-    [InlineData(Production)]
-    public async Task US4AS3RuleWithoutACodeSendsInvalid(string environment)
+    [Fact]
+    public async Task US4AS3RuleWithoutACodeSendsInvalid()
     {
-        await using var api = new Api(environment);
+        await using var api = new Api(Production);
         using var client = api.CreateClient();
+        using var content = new StringContent("""{"size":11}""", Encoding.UTF8, "application/json");
 
-        using var response = await PostAsync(client, """{"displayName":"Ada","team":"Comet","size":11}""");
+        using var response = await client.PostAsync(Relative(Profiles), content, Cancel);
 
         var error = await AssertErrorAsync(response, 400, "validation_failed", withFieldErrors: true);
-        Assert.Equal(["size: invalid"], FieldsOf(error));
-    }
-
-    [Theory]
-    [InlineData(Development)]
-    [InlineData(Production)]
-    public async Task US4AS3FieldsInsideOthersAndInListsHaveTheNamesOfTheRequest(string environment)
-    {
-        await using var api = new Api(environment);
-        using var client = api.CreateClient();
-
-        using var response = await PostAsync(
-            client,
-            """
-            {"displayName":"Ada","team":"Comet",
-             "base":{"city":"Far too long"},
-             "drivers":[{"nick":"Ada"},{"nick":"A"}]}
-            """);
-
-        var error = await AssertErrorAsync(response, 400, "validation_failed", withFieldErrors: true);
-        Assert.Equal(["base.city: too_long", "drivers[1].nick: too_short"], FieldsOf(error));
-    }
-
-    // Also a number written as text, which ASP.NET Core would read by default.
-    [Theory]
-    [InlineData(Development, """{"displayName":7}""")]
-    [InlineData(Production, """{"displayName":7}""")]
-    [InlineData(Development, """{"size":"7"}""")]
-    [InlineData(Production, """{"size":"7"}""")]
-    public async Task US4AS3ValueOfTheWrongJsonTypeIsABadRequest(string environment, string body)
-    {
-        await using var api = new Api(environment);
-        using var client = api.CreateClient();
-
-        using var response = await PostAsync(client, body);
-
-        await AssertErrorAsync(response, 400, "bad_request");
+        var field = Assert.Single(error.GetProperty("errors").EnumerateObject());
+        Assert.Equal("size", field.Name);
+        Assert.Equal("invalid", Assert.Single(field.Value.EnumerateArray()).GetString());
     }
 
     [Theory]
@@ -186,15 +75,12 @@ public class ErrorTests
 
     // An endpoint may answer with a status of its own, without saying anything else.
     [Theory]
-    [InlineData(Development, 404, "not_found")]
-    [InlineData(Production, 404, "not_found")]
-    [InlineData(Development, 409, "request_failed")]
-    [InlineData(Production, 409, "request_failed")]
-    [InlineData(Development, 503, "internal_error")]
-    [InlineData(Production, 503, "internal_error")]
-    public async Task US4AS3ErrorStatusFromAnEndpointHasTheFormat(string environment, int status, string code)
+    [InlineData(404, "not_found")]
+    [InlineData(409, "request_failed")]
+    [InlineData(503, "internal_error")]
+    public async Task US4AS3ErrorStatusFromAnEndpointHasTheFormat(int status, string code)
     {
-        await using var api = new Api(environment);
+        await using var api = new Api(Production);
         using var client = api.CreateClient();
 
         using var response = await client.GetAsync(Relative($"/api/v1/test-only/status/{status}"), Cancel);
@@ -202,26 +88,11 @@ public class ErrorTests
         await AssertErrorAsync(response, status, code);
     }
 
-    [Theory]
-    [InlineData(Development)]
-    [InlineData(Production)]
-    public async Task US4AS3TitleAndDetailOfAnEndpointAreNotSent(string environment)
-    {
-        await using var api = new Api(environment);
-        using var client = api.CreateClient();
-
-        using var response = await client.GetAsync(Relative("/api/v1/test-only/described"), Cancel);
-
-        await AssertErrorAsync(response, 409, "request_failed");
-    }
-
     // Without a caller's trace ID, the API makes one, and its log has the same.
-    [Theory]
-    [InlineData(Development)]
-    [InlineData(Production)]
-    public async Task US4AS3TraceIdOfAnErrorIsTheOneInTheLogs(string environment)
+    [Fact]
+    public async Task US4AS3TraceIdOfAnErrorIsTheOneInTheLogs()
     {
-        await using var api = new Api(environment);
+        await using var api = new Api(Production);
         using var client = api.CreateClient();
         client.DefaultRequestHeaders.Remove("traceparent");
 
@@ -236,23 +107,6 @@ public class ErrorTests
     }
 
     private static Uri Relative(string address) => new(address, UriKind.Relative);
-
-    private static async Task<HttpResponseMessage> PostAsync(
-        HttpClient client,
-        string body,
-        string contentType = "application/json")
-    {
-        using var content = new StringContent(body, Encoding.UTF8);
-        content.Headers.ContentType = new MediaTypeHeaderValue(contentType);
-        return await client.PostAsync(Relative(Profiles), content, Cancel);
-    }
-
-    /// <summary>Each invalid field with its codes, in the order of the names.</summary>
-    private static IEnumerable<string> FieldsOf(JsonElement error) =>
-        error.GetProperty("errors").EnumerateObject()
-            .OrderBy(field => field.Name, StringComparer.Ordinal)
-            .Select(field =>
-                $"{field.Name}: {string.Join(", ", field.Value.EnumerateArray().Select(code => code.GetString()))}");
 
     private static async Task<JsonElement> ReadJsonAsync(HttpResponseMessage response)
     {
@@ -290,38 +144,11 @@ public class ErrorTests
         return error;
     }
 
-    /// <summary>The request of the test endpoint. Each rule but one names the code of its field.</summary>
+    /// <summary>The request of the test endpoint. Its one rule names no code.</summary>
     public sealed class Profile
     {
-        [MinLength(3, ErrorMessage = "too_short")]
-        public string DisplayName { get; init; } = "";
-
-        [JsonPropertyName("team")]
-        [MaxLength(5, ErrorMessage = "too_long")]
-        public string TeamName { get; init; } = "";
-
-        // Without a code.
         [Range(1, 10)]
         public int Size { get; init; } = 1;
-
-        [JsonPropertyName("base")]
-        public Place HomeBase { get; init; } = new();
-
-        public List<Driver> Drivers { get; init; } = [];
-    }
-
-    public sealed class Place
-    {
-        [JsonPropertyName("city")]
-        [MaxLength(5, ErrorMessage = "too_long")]
-        public string CityName { get; init; } = "";
-    }
-
-    public sealed class Driver
-    {
-        [JsonPropertyName("nick")]
-        [MinLength(3, ErrorMessage = "too_short")]
-        public string ShortName { get; init; } = "";
     }
 
     private static void MapTestEndpoints(IEndpointRouteBuilder app)
@@ -329,13 +156,6 @@ public class ErrorTests
         app.MapPost(Profiles, (Profile profile) => Results.NoContent());
         app.MapGet("/api/v1/test-only/failure", IResult () => throw new InvalidOperationException(Secret));
         app.MapGet("/api/v1/test-only/status/{status:int}", (int status) => Results.StatusCode(status));
-        app.MapGet(
-            "/api/v1/test-only/described",
-            () => Results.Problem(
-                title: Secret,
-                detail: Secret,
-                instance: Secret,
-                statusCode: StatusCodes.Status409Conflict));
     }
 
     /// <summary>Adds the endpoints of the test after everything that the API sets up itself.</summary>

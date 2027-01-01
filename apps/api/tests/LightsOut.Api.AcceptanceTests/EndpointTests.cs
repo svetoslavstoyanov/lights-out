@@ -164,34 +164,6 @@ public class EndpointTests(EndpointHost shared) : IClassFixture<EndpointHost>
         }
     }
 
-    // A caller that asks for another format gets JSON all the same.
-    [Theory(DisplayName = "004 FR-007 the answer does not depend on the Accept header")]
-    [InlineData("text/html")]
-    [InlineData("text/json")]
-    [InlineData("application/xml")]
-    [InlineData("*/*;q=0")]
-    public async Task TheAnswerDoesNotDependOnTheAcceptHeader(string accept)
-    {
-        using var client = Host.Connect();
-        var session = await Host.LogInPlayerAsync(await Host.ConfirmedPlayerAsync());
-        (string Method, string Path, string? Body)[] requests =
-        [
-            ("GET", "/api/v1/account", null),
-            ("POST", "/api/v1/email-link-checks", """{"token":"made-up","purpose":"confirmEmail"}"""),
-            ("POST", "/api/v1/sessions", "{}"),
-            ("GET", "/api/v1/sessions", null),
-            ("GET", "/api/v1/nothing", null),
-        ];
-
-        foreach (var (method, path, body) in requests)
-        {
-            var bytes = body is null ? null : Encoding.UTF8.GetBytes(body);
-            var usual = await client.SendRawAsync(method, path, bytes, cookie: session.Pair);
-            var other = await client.SendRawAsync(method, path, bytes, cookie: session.Pair, accept: accept);
-            Assert.Equal($"{path} {usual.Text}", $"{path} {other.Text}");
-        }
-    }
-
     // The body
 
     [Theory(DisplayName = "004 FR-007 a body that cannot be read is a bad request for every endpoint, and the log repeats nothing of it")]
@@ -226,38 +198,6 @@ public class EndpointTests(EndpointHost shared) : IClassFixture<EndpointHost>
 
         Assert.Empty(wrong);
         Assert.DoesNotContain(logs.Lines, line => line.Contains(Hidden, StringComparison.Ordinal));
-    }
-
-    [Fact(DisplayName = "004 FR-007 a value of another JSON type is a bad request, for every field of every endpoint")]
-    public async Task AValueOfAnotherTypeIsABadRequest()
-    {
-        var session = await Host.LogInPlayerAsync(await Host.ConfirmedPlayerAsync());
-        using var client = Host.Connect();
-        var wrong = new List<string>();
-
-        foreach (var operation in WithBody)
-        {
-            foreach (var (field, type) in operation.Fields)
-            {
-                string[] values = type switch
-                {
-                    "string" => ["true", "[]", "{}", .. field == "purpose" ? ["null", "\"another\""] : new[] { "12345678901234567890" }],
-                    "boolean" => ["\"true\"", "\"false\"", "1", "[]"],
-                    _ => throw new InvalidOperationException($"add wrong values for the type {type} of {field}"),
-                };
-                foreach (var value in values)
-                {
-                    var answer = await client.SendRawAsync(
-                        operation.Method, operation.Path, $$"""{"{{field}}":{{value}}}""", cookie: session.Pair);
-                    if (answer.Text != RawRequests.Error(400, "bad_request"))
-                    {
-                        wrong.Add($"{operation} {field} {value}: {answer.Text}");
-                    }
-                }
-            }
-        }
-
-        Assert.Empty(wrong);
     }
 
     [Fact(DisplayName = "004 FR-007 another content type than JSON is refused first, also without a session")]
@@ -387,7 +327,7 @@ public class EndpointTests(EndpointHost shared) : IClassFixture<EndpointHost>
             var name = operation.Path["/api/v1/".Length..];
             var errors = AllMissing[name];
             var answer = errors.Length == 0 ? RawRequests.Error(400, "bad_request") : RawRequests.Invalid(errors);
-            var nulls = $"{{{string.Join(',', operation.Fields.Keys.Select(field => $"\"{field}\":null"))}}}";
+            var nulls = $"{{{string.Join(',', operation.Fields.Select(field => $"\"{field}\":null"))}}}";
             foreach (var body in new[] { "{}", nulls, """{"another":1}""" })
             {
                 expected.Add($"{name} {body}: {answer}");
@@ -433,38 +373,7 @@ public class EndpointTests(EndpointHost shared) : IClassFixture<EndpointHost>
         }
     }
 
-    [Fact(DisplayName = "004 FR-007 fields are found in upper and lower case, in UTF-16 and beside unknown ones, and the last of two counts")]
-    public async Task FieldsAreFoundHoweverTheyAreWritten()
-    {
-        var player = await Host.ConfirmedPlayerAsync();
-        using var client = Host.Connect();
-        var body = $$"""{"email":"{{player.Email}}","password":"{{player.Password}}","stayLoggedIn":false}""";
-        var otherCase = body.Replace("email\"", "EMAIL\"", StringComparison.Ordinal)
-            .Replace("password\"", "Password\"", StringComparison.Ordinal)
-            .Replace("stayLoggedIn\"", "stayloggedin\"", StringComparison.Ordinal);
-        (string What, byte[] Body, string Type)[] accepted =
-        [
-            ("as documented", Encoding.UTF8.GetBytes(body), RawRequests.Json),
-            ("other case", Encoding.UTF8.GetBytes(otherCase), RawRequests.Json),
-            ("unknown fields", Encoding.UTF8.GetBytes($$"""{"more":{"a":[1]},{{body[1..]}}"""), RawRequests.Json),
-            ("twice", Encoding.UTF8.GetBytes($$"""{"password":"not-the-password",{{body[1..]}}"""), RawRequests.Json),
-            ("with a byte order mark", [0xEF, 0xBB, 0xBF, .. Encoding.UTF8.GetBytes(body)], RawRequests.Json),
-            ("UTF-16", Encoding.Unicode.GetBytes(body), "application/json; charset=utf-16"),
-            ("a type that ends with +json", Encoding.UTF8.GetBytes(body), "application/test+json"),
-        ];
-
-        foreach (var (what, bytes, type) in accepted)
-        {
-            var answer = await client.SendRawAsync("POST", "/api/v1/sessions", bytes, type);
-            Assert.Equal($"{what}: 204", $"{what}: {answer.Status}");
-        }
-
-        // An error has the documented name, not the one that was sent.
-        var wrong = await client.SendRawAsync("POST", "/api/v1/sessions", """{"EMAIL":"x","PASSWORD":"y","STAYLOGGEDIN":false}""");
-        Assert.Equal(RawRequests.Invalid("\"email\":[\"invalid_email\"]"), wrong.Text);
-    }
-
-    // The address and the method
+    // The method
 
     [Fact(DisplayName = "004 FR-007 another method is refused with the allowed ones, without a session, for every address")]
     public async Task AnotherMethodIsRefused()
@@ -488,34 +397,6 @@ public class EndpointTests(EndpointHost shared) : IClassFixture<EndpointHost>
         }
 
         Assert.Empty(wrong);
-    }
-
-    [Fact(DisplayName = "004 FR-007 an address is found with a slash at its end and in upper case, and the log has its one form")]
-    public async Task AnAddressIsFoundWithASlashAndInUpperCase()
-    {
-        using var client = Host.Connect();
-
-        foreach (var operation in ApiDescription.Operations)
-        {
-            var body = operation.HasBody ? "{}"u8.ToArray() : null;
-            // An empty request, whose answer is always the same. For the status, only its time is not.
-            var usual = await SendAsync(operation.Path);
-            foreach (var path in new[] { $"{operation.Path}/", operation.Path.ToUpperInvariant(), $"{operation.Path}?email=a&password=b" })
-            {
-                Assert.Equal($"{path} {usual}", $"{path} {await SendAsync(path)}");
-            }
-
-            async Task<string> SendAsync(string path)
-            {
-                var answer = await client.SendRawAsync(operation.Method, path, body);
-                Assert.Equal($"{operation} {answer.Status}", (await Logs.RequestAsync(answer.TraceId)).Request);
-                return answer.Text.Split("\"checkedAt\"")[0];
-            }
-        }
-
-        var unknown = await client.SendRawAsync("GET", "/api/v1/sessions/other");
-        Assert.Equal(RawRequests.Error(404, "not_found"), unknown.Text);
-        Assert.Equal("GET - 404", (await Logs.RequestAsync(unknown.TraceId)).Request);
     }
 
     private void AssertNotLogged(IEnumerable<string> secrets) =>

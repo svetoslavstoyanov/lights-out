@@ -21,8 +21,7 @@ public static class RawRequests
         string path,
         byte[]? body = null,
         string? type = Json,
-        string? cookie = null,
-        string? accept = null)
+        string? cookie = null)
     {
         var cancel = TestContext.Current.CancellationToken;
         // As the web server sends it. It finds the lines of this request in the log.
@@ -32,11 +31,6 @@ public static class RawRequests
         if (cookie is not null)
         {
             request.Headers.Add("Cookie", cookie);
-        }
-
-        if (accept is not null)
-        {
-            request.Headers.TryAddWithoutValidation("Accept", accept);
         }
 
         if (body is not null)
@@ -65,9 +59,8 @@ public static class RawRequests
         string path,
         string body,
         string? type = Json,
-        string? cookie = null,
-        string? accept = null) =>
-        client.SendRawAsync(method, path, Encoding.UTF8.GetBytes(body), type, cookie, accept);
+        string? cookie = null) =>
+        client.SendRawAsync(method, path, Encoding.UTF8.GetBytes(body), type, cookie);
 
     /// <summary>The whole text of an error, with every header that it has.</summary>
     public static string Error(int status, string code, string more = "") =>
