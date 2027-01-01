@@ -19,8 +19,9 @@ public sealed class ValidationFilter : IAsyncActionFilter
         {
             var validator = (IValidator)http.RequestServices.GetRequiredService(
                 typeof(IValidator<>).MakeGenericType(body.ParameterType));
+            // Without the signal of a browser that hangs up, which must not stop a change that it asked for.
             var result = await validator.ValidateAsync(
-                new ValidationContext<object>(context.ActionArguments[body.Name]!), http.RequestAborted);
+                new ValidationContext<object>(context.ActionArguments[body.Name]!), CancellationToken.None);
             if (!result.IsValid)
             {
                 context.Result = new RefusalResult(ApiErrors.InvalidFields(
