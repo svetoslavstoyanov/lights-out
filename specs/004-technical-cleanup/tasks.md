@@ -86,12 +86,12 @@ Each task writes what it removed to `dropped-tests.md`, with the spec the case c
 
 ### Acceptance tests for User Story 3 (trimmed, none added)
 
-- [ ] T023 [QA] [P] [US3] Trim the API acceptance tests in `API-TESTS/LightsOut.Api.AcceptanceTests/`: each rule once. Keep `security-coverage.md` current (FR-015).
-- [ ] T024 [QA] [P] [US3] Trim `tests/e2e/browser/`: main path and main error of each user story, one accessibility check of each page, and the security rules that only a browser can show. Add the missing tests that a form sent from another website is refused: sign-up, confirm, new link, ask for a reset, reset (see `security-coverage.md`).
+- [X] T023 [QA] [P] [US3] Trim the API acceptance tests in `API-TESTS/LightsOut.Api.AcceptanceTests/`: each rule once. Keep `security-coverage.md` current (FR-015).
+- [X] T024 [QA] [P] [US3] Trim `tests/e2e/browser/`: main path and main error of each user story, one accessibility check of each page, and the security rules that only a browser can show. Add the missing tests that a form sent from another website is refused: sign-up, confirm, new link, ask for a reset, reset (see `security-coverage.md`).
 
 ### Build for User Story 3 (unit tests, trimmed)
 
-- [ ] T025 [DEV] [P] [US3] Trim the unit tests in `API-TESTS/LightsOut.Api.Tests/` and `apps/web/src/`: remove what an API or browser test already proves (FR-008, FR-009). Rename or remove the page tests and comments that still speak of working without JavaScript.
+- [X] T025 [DEV] [P] [US3] Trim the unit tests in `API-TESTS/LightsOut.Api.Tests/` and `apps/web/src/`: remove what an API or browser test already proves (FR-008, FR-009). Rename or remove the page tests and comments that still speak of working without JavaScript.
 
 ### Check User Story 3
 
