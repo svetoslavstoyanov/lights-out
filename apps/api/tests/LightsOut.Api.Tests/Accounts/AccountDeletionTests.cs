@@ -135,7 +135,7 @@ public sealed class AccountDeletionTests : IClassFixture<TestDatabase>, IAsyncDi
     });
 
     private Task CleanUpAsync() => new CleanupService(
-        _database.Services.GetRequiredService<IDbContextFactory<AppDbContext>>(), _clock, NullLogger<CleanupService>.Instance)
+        _database.Services.GetServices<ICleanup>(), _clock, NullLogger<CleanupService>.Instance)
         .DeleteOldAsync(Cancel);
 
     private async Task ChangeAsync(Func<AppDbContext, Task> change)

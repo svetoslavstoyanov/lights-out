@@ -28,10 +28,9 @@ public class CleanupTests(TestDatabase database) : IClassFixture<TestDatabase>
 
     private DateTimeOffset Now => _clock.GetUtcNow();
 
-    private IDbContextFactory<AppDbContext> Databases =>
-        database.Services.GetRequiredService<IDbContextFactory<AppDbContext>>();
-
-    private Task CleanAsync() => new CleanupService(Databases, _clock, NullLogger<CleanupService>.Instance).DeleteOldAsync(Cancel);
+    private Task CleanAsync() =>
+        new CleanupService(database.Services.GetServices<ICleanup>(), _clock, NullLogger<CleanupService>.Instance)
+            .DeleteOldAsync(Cancel);
 
     private async Task SaveAsync(params object[] rows)
     {
