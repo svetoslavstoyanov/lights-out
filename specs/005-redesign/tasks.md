@@ -34,7 +34,7 @@ description: "Tasks for the redesign"
 > Write these before the code. Run them and confirm they fail because the feature is missing.
 
 - [X] T001 [QA] [US1] Browser acceptance tests in tests/e2e/browser/look.spec.ts: US1-AS1 a device in light mode gets the dark look, also for filled-in fields and scroll bars (`color-scheme`); AS2 two parts from 1024 px on log in, sign up, sign-up sent, confirm email, new link, forgot and reset password, one column below (research.md, sections 5 and 7); AS3 lights, product name and tagline once on every width, and on wide two-part pages beside the form, with the product name in the header visible while it has the focus; AS4 error icon, bold and underlined text, and a link inside an error with the normal text colour; FR-004 decoration hidden from screen readers and not animated. US1-AS5 is covered by the existing behaviour tests
-- [ ] T002 [QA] [US1] Make the existing browser checks dark only, without changing what they prove (SC-003): one mode in `expectAccessible` in tests/e2e/support/checks.ts, the comments about two colour modes in tests/e2e/support/checks.ts and tests/e2e/browser/pages.spec.ts, one set of colours (`color.primary`) in tests/e2e/browser/us6-colour.spec.ts, and the Tab order of wide two-part pages in `checkPage`
+- [X] T002 [QA] [US1] Make the existing browser checks dark only, without changing what they prove (SC-003): one mode in `expectAccessible` in tests/e2e/support/checks.ts, the comments about two colour modes in tests/e2e/support/checks.ts and tests/e2e/browser/pages.spec.ts, one set of colours (`color.primary`) in tests/e2e/browser/us6-colour.spec.ts, and the Tab order of wide two-part pages in `checkPage`
 
 ### Build for User Story 1
 
