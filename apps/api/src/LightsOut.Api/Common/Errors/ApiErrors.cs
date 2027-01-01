@@ -43,10 +43,11 @@ public static class ApiErrors
         });
 
     /// <summary>
-    /// Invalid fields that only the endpoint can find, such as a name that is <c>taken</c>. Rules
-    /// that need nothing but the request belong on the request model.
+    /// Invalid fields in their order. An endpoint uses it only for what it alone can find, such as a name
+    /// that is <c>taken</c>.
     /// </summary>
     public static ProblemHttpResult InvalidFields(params (string Name, string Code)[] fields) =>
         TypedResults.Problem(new HttpValidationProblemDetails(
-            fields.ToDictionary(field => field.Name, field => new[] { field.Code })));
+            fields.GroupBy(field => field.Name, field => field.Code)
+                .ToDictionary(field => field.Key, field => field.ToArray())));
 }

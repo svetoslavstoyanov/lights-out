@@ -1,5 +1,4 @@
 using System.ComponentModel.DataAnnotations;
-using LightsOut.Api.Accounts;
 using LightsOut.Api.Common.Validation;
 
 namespace LightsOut.Api.Sessions;

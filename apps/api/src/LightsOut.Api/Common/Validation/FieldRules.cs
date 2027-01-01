@@ -13,20 +13,11 @@ public sealed class NotEmptyAttribute() : RequiredAttribute
     public override bool IsValid(object? value) => value is not (null or "");
 }
 
-/// <summary>
-/// Exactly one <c>@</c> with something on both sides, and no spaces, control characters or
-/// <see cref="NotACharacter"/>. The confirmation email proves the rest.
-/// </summary>
+/// <inheritdoc cref="EmailRules.IsEmail"/>
 [AttributeUsage(AttributeTargets.Property)]
 public sealed class EmailFormatAttribute() : ValidationAttribute("invalid_email")
 {
-    /// <summary>The one code unit in a readable request that .NET cannot bring into the normal form.</summary>
-    internal const char NotACharacter = '\uFFFE';
-
-    public override bool IsValid(object? value) =>
-        value is not string email
-        || (email.Split('@') is [not "", not ""]
-            && !email.Any(character => char.IsWhiteSpace(character) || char.IsControl(character) || character == NotACharacter));
+    public override bool IsValid(object? value) => value is not string email || EmailRules.IsEmail(email);
 }
 
 /// <summary>Not on the list of common passwords.</summary>

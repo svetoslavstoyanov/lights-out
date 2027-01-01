@@ -1,8 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using System.Text.Json.Serialization;
-using LightsOut.Api.Common.Validation;
 
-namespace LightsOut.Api.Accounts;
+namespace LightsOut.Api.Common.Validation;
 
 /// <summary>
 /// A request with an email address. The address has the same rules and the same form in all of them, so
@@ -17,7 +16,7 @@ public abstract class RequestWithEmail
     [EmailFormat]
     public string? Email { get; init => field = Normalize(value?.Trim(' ')); }
 
-    // An address with U+FFFE has no normal form: .NET would throw. EmailFormat refuses it as it came.
+    // An address with U+FFFE has no normal form: .NET would throw. EmailRules refuses it as it came.
     private static string? Normalize(string? email) =>
-        email?.Contains(EmailFormatAttribute.NotACharacter) == true ? email : email?.Normalize();
+        email?.Contains(EmailRules.NotACharacter) == true ? email : email?.Normalize();
 }

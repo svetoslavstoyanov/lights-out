@@ -636,12 +636,19 @@
       "lightsout.api": {
         "type": "Project",
         "dependencies": {
+          "FluentValidation": "[12.2.0, )",
           "MailKit": "[5.2.0, )",
           "Microsoft.AspNetCore.Identity.EntityFrameworkCore": "[10.0.16, )",
           "Microsoft.AspNetCore.OpenApi": "[10.0.16, )",
           "NSec.Cryptography": "[26.4.0, )",
           "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.4, )"
         }
+      },
+      "FluentValidation": {
+        "type": "CentralTransitive",
+        "requested": "[12.2.0, )",
+        "resolved": "12.2.0",
+        "contentHash": "DR3lFbdnKucaaj1/8zMNOACMz/64igzox1yVZSFVsLxYB5mxAB+wFP1WZ8fjwrZnbU1KA1DoMzHKYKxUfuZ4wQ=="
       },
       "MailKit": {
         "type": "CentralTransitive",

@@ -1,6 +1,7 @@
 using System.Net.Mime;
 using LightsOut.Api.Common.Errors;
 using LightsOut.Api.Common.Security;
+using LightsOut.Api.Common.Validation;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http.Metadata;
 using Microsoft.AspNetCore.Mvc;
@@ -13,7 +14,9 @@ namespace LightsOut.Api.Common;
 /// <summary>What is the same for all controllers.</summary>
 public static class ApiControllers
 {
-    public static void AddApiControllers(this IServiceCollection services) =>
+    public static void AddApiControllers(this IServiceCollection services)
+    {
+        services.AddValidators(typeof(Program).Assembly);
         services
             .AddControllers(options =>
             {
@@ -21,6 +24,7 @@ public static class ApiControllers
                 options.InputFormatters.Add(new JsonBodyFormatter());
                 // MVC has no rules of its own, such as that a field which cannot be null is required.
                 options.ModelValidatorProviders.Clear();
+                options.Filters.Add(new ValidationFilter());
                 options.Conventions.Add(new EveryAction());
             })
             .ConfigureApiBehaviorOptions(options =>
@@ -29,6 +33,7 @@ public static class ApiControllers
                 options.SuppressMapClientErrors = true;
                 options.InvalidModelStateResponseFactory = context => new StatusCodeResult(StatusOf(context.ModelState));
             });
+    }
 
     /// <summary>The body could not be read. Only the web server has another status for it, such as 413.</summary>
     private static int StatusOf(ModelStateDictionary problems) =>

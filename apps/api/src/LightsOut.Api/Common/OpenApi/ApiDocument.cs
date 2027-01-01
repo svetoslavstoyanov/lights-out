@@ -39,6 +39,11 @@ public static class ApiDocument
                     operation.Responses!["401"].Description = "not_logged_in";
                 }
 
+                if (operation.Responses!.TryGetValue("429", out var refusal))
+                {
+                    AddHeader(refusal, "Retry-After", "Seconds until the next try");
+                }
+
                 return Task.CompletedTask;
             });
             options.AddSchemaTransformer((schema, context, _) =>
@@ -53,17 +58,35 @@ public static class ApiDocument
                 // A required field can be null in C#, but the check refuses it.
                 var attributes = context.JsonPropertyInfo?.AttributeProvider?.GetCustomAttributes(inherit: false) ?? [];
                 if (attributes.Any(one =>
-                    one is JsonIgnoreAttribute { Condition: JsonIgnoreCondition.WhenWritingNull } or RequiredAttribute))
+                    one is JsonIgnoreAttribute { Condition: JsonIgnoreCondition.WhenWritingNull } or RequiredAttribute or RequiredFieldAttribute))
                 {
                     schema.Type &= ~JsonSchemaType.Null;
                 }
 
-                if (attributes.Any(one => one is EmailFormatAttribute))
+                if (attributes.Any(one => one is EmailFormatAttribute or EmailFieldAttribute))
                 {
                     schema.Format = "email";
+                }
+
+                foreach (var field in context.JsonTypeInfo.Properties
+                    .Where(one => one.AttributeProvider?.IsDefined(typeof(RequiredFieldAttribute), inherit: false) == true))
+                {
+                    schema.Required ??= new HashSet<string>();
+                    schema.Required.Add(field.Name);
                 }
 
                 return Task.CompletedTask;
             });
         });
+
+    private static void AddHeader(IOpenApiResponse answer, string name, string description)
+    {
+        var described = (OpenApiResponse)answer;
+        described.Headers ??= new Dictionary<string, IOpenApiHeader>();
+        described.Headers[name] = new OpenApiHeader
+        {
+            Description = description,
+            Schema = new OpenApiSchema { Type = JsonSchemaType.String },
+        };
+    }
 }
