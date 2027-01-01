@@ -51,6 +51,7 @@ These tasks run one at a time. Unit tests move with their code. Give DEV tasks o
 ### Acceptance tests for User Story 2
 
 - [X] T009 [QA] [US2] Before any move, add API tests for what controllers can change by accident and no test covers yet (FR-014): headers and cookies, log contents, unreadable body, wrong content type, missing body, number sent as text, order of validation and the two kinds of limits, private by default. Also the same answer time for a sign-up and for a new confirmation link, which `security-coverage.md` lists without a test. In `API-TESTS/LightsOut.Api.AcceptanceTests/`. They pass today.
+- [ ] T030 [QA] [US2] After T011, add one failing API test for each of the two bugs that FR-007 names: an unknown charset answers `unsupported_media_type` on every endpoint with a body, and an undocumented `purpose` (a number, a number as text, two names joined) answers `bad_request`. In `API-TESTS/LightsOut.Api.AcceptanceTests/EndpointTests.cs`. T012 fixes the first, T016 the second.
 
 ### Build for User Story 2
 

@@ -16,6 +16,7 @@
 - Q: Which security protections must keep their tests? → A: All of them, with one test each and no extra variants.
 - Q: What if safe trimming does not halve the test code? → A: Half is a guide, not a gate. The rules decide what goes, and the real number is reported.
 - Q: What if the checks still take over 10 minutes after all three stories? → A: The time of each job and the options are reported, and the human decides.
+- Q: QA found two bugs in today's API. May the restructuring fix them, although FR-007 allows no change? → A: Yes, both. A request with an unknown charset answers 4xx instead of 500, and the check of an email link refuses every `purpose` that is not one of the two documented texts.
 - Q: What happens to the web app's page tests, which run without a real browser? → A: Keep only what the browser tests do not cover, such as error messages and states that are hard to produce in a browser.
 
 ## User Scenarios & Testing *(mandatory)*
@@ -92,7 +93,7 @@ A builder changes behaviour and updates a few tests, not dozens.
 
 - **FR-005**: The API MUST be organised by feature in one application. In each feature, controllers receive requests, services hold the rules, repositories reach the database, and they use each other through interfaces. Request rules are defined with FluentValidation.
 - **FR-006**: A feature MUST use another feature only through its interfaces, and only the owning feature reads or changes its tables. Shared code holds technical matters only. Automatic tests MUST check these rules. Only services and repositories need interfaces.
-- **FR-007**: The restructuring MUST NOT change behaviour, including status codes, headers and cookies, the order in which a request is checked and counted towards limits, answer times that hide whether an account exists, emails and log contents. It MUST NOT change stored data, error codes, security records, limits or the published API description, The one exception is validation limits that the published description may no longer carry. Actions that change several features at once, such as deleting an account, MUST still happen completely or not at all.
+- **FR-007**: The restructuring MUST NOT change behaviour, including status codes, headers and cookies, the order in which a request is checked and counted towards limits, answer times that hide whether an account exists, emails and log contents. It MUST NOT change stored data, error codes, security records, limits or the published API description. The exceptions are validation limits that the published description may no longer carry, log categories, which contain the namespace of a class, and two bugs that are fixed: an unknown charset answers `unsupported_media_type` instead of `internal_error`, and the check of an email link answers `bad_request` to an undocumented `purpose`. Actions that change several features at once, such as deleting an account, MUST still happen completely or not at all.
 
 - **FR-013**: For now the browser MUST repeat the server's validation rules by hand. The server checks every request, whatever the browser does. The constitution's rule that request rules are defined once MUST be changed to match.
 
