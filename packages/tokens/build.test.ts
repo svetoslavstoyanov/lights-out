@@ -4,19 +4,16 @@ import { expect, it } from "vite-plus/test";
 import { makeCss, type Tokens } from "./build.ts";
 
 const small = (): Tokens => ({
-  color: {
-    light: { primary: "#112233", ring: "{color.light.primary}" },
-    dark: { primary: "#aabbcc", ring: "{color.dark.primary}" },
-  },
+  color: { primary: "#112233", ring: "{color.primary}" },
   spacing: { unit: 4 },
   corner: { sm: 2, lg: 6 },
   text: { sm: { size: 14, lineHeight: 20 } },
 });
 
-it("writes light colours, dark colours for the system's dark mode, and sizes in rem", () => {
+it("writes one dark set of colours and sizes in rem, whatever the device prefers", () => {
   expect(makeCss(small())).toBe(`/* Made from tokens.json by build.ts. Do not edit. */
 :root {
-  color-scheme: light dark;
+  color-scheme: dark;
   --primary: #112233;
   --ring: var(--primary);
   --spacing-unit: 0.25rem;
@@ -26,34 +23,21 @@ it("writes light colours, dark colours for the system's dark mode, and sizes in 
   --type-sm: 0.875rem;
   --type-sm-line: 1.25rem;
 }
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --primary: #aabbcc;
-    --ring: var(--primary);
-  }
-}
 `);
 });
 
 it("refuses a colour that is not #rrggbb", () => {
   const tokens = small();
-  tokens.color.light.primary = "blue";
-  expect(() => makeCss(tokens)).toThrow("color.light.primary");
+  tokens.color.primary = "blue";
+  expect(() => makeCss(tokens)).toThrow("color.primary");
 });
 
-it("refuses a reference to a colour that does not exist in the same mode", () => {
-  for (const reference of ["{color.light.missing}", "{color.dark.primary}"]) {
+it("refuses a reference to a colour that does not exist", () => {
+  for (const reference of ["{color.missing}", "{color.dark.primary}"]) {
     const tokens = small();
-    tokens.color.light.ring = reference;
-    expect(() => makeCss(tokens)).toThrow("color.light.ring");
+    tokens.color.ring = reference;
+    expect(() => makeCss(tokens)).toThrow("color.ring");
   }
-});
-
-it("refuses modes with different colours", () => {
-  const tokens = small();
-  tokens.color.light.card = "#ffffff";
-  expect(() => makeCss(tokens)).toThrow("card");
 });
 
 const read = (name: string) =>

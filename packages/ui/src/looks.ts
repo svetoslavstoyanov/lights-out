@@ -17,7 +17,7 @@ export const buttonContent =
  * border, and its content takes back that pixel on each side, so that all have the same size.
  */
 export const buttonLooks = {
-  main: "border-transparent bg-primary text-primary-foreground hover:bg-primary/85 active:bg-primary/75",
+  main: "border-transparent bg-primary text-primary-foreground hover:bg-primary/90 active:bg-primary/85",
   second: "border-input bg-card text-card-foreground hover:bg-muted active:bg-secondary",
   destructive:
     "border-2 border-destructive bg-card text-destructive hover:bg-destructive/10 active:bg-destructive/20 *:-m-px",

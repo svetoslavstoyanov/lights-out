@@ -33,8 +33,8 @@ describe("at rest", () => {
   });
 
   it.each([
-    [undefined, ["bg-primary", "hover:bg-primary/85", "active:bg-primary/75"]],
-    ["main", ["bg-primary", "hover:bg-primary/85", "active:bg-primary/75"]],
+    [undefined, ["bg-primary", "hover:bg-primary/90", "active:bg-primary/85"]],
+    ["main", ["bg-primary", "hover:bg-primary/90", "active:bg-primary/85"]],
     ["second", ["bg-card", "border-input", "hover:bg-muted", "active:bg-secondary"]],
     ["destructive", ["bg-card", "hover:bg-destructive/10", "active:bg-destructive/20"]],
   ] as const)("with the look %s reacts to the pointer", (look, expected) => {

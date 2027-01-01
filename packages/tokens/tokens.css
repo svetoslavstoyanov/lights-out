@@ -1,26 +1,34 @@
 /* Made from tokens.json by build.ts. Do not edit. */
 :root {
-  color-scheme: light dark;
-  --background: #f6f5f1;
-  --foreground: #1b1b1d;
-  --card: #ffffff;
-  --card-foreground: #1b1b1d;
-  --popover: #ffffff;
-  --popover-foreground: #1b1b1d;
-  --primary: #1f3fb4;
-  --primary-foreground: #ffffff;
-  --secondary: #e4e1d9;
-  --secondary-foreground: #29282a;
-  --muted: #eceae4;
-  --muted-foreground: #575550;
-  --accent: #dde4f8;
-  --accent-foreground: #172a6e;
-  --destructive: #a51d1a;
-  --success: #14592f;
-  --warning: #6f4300;
-  --border: #d2cfc6;
-  --input: #77746c;
-  --ring: var(--primary);
+  color-scheme: dark;
+  --background: #0f1014;
+  --foreground: #f4f4f6;
+  --card: #191a20;
+  --card-foreground: var(--foreground);
+  --popover: var(--card);
+  --popover-foreground: var(--foreground);
+  --primary: #ff5a36;
+  --primary-foreground: #14100f;
+  --secondary: #34343a;
+  --secondary-foreground: var(--foreground);
+  --muted: #29292d;
+  --muted-foreground: #b9bac3;
+  --accent: var(--secondary);
+  --accent-foreground: var(--foreground);
+  --field: #17181d;
+  --field-disabled: #22232a;
+  --link: #ff8a6e;
+  --destructive: #ff8f87;
+  --destructive-surface: #2a1618;
+  --success: #84e2ab;
+  --success-surface: #13251d;
+  --warning: #f8cc70;
+  --warning-surface: #2a2314;
+  --start-light: #e8212e;
+  --border: #34343a;
+  --input: #6f717c;
+  --input-strong: #8a8c97;
+  --ring: var(--foreground);
   --spacing-unit: 0.25rem;
   --corner-sm: 0.125rem;
   --corner-md: 0.25rem;
@@ -43,29 +51,4 @@
   --type-3xl-line: 2.5rem;
   --type-4xl: 2.75rem;
   --type-4xl-line: 3rem;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #141416;
-    --foreground: #f3f2ee;
-    --card: #1d1d20;
-    --card-foreground: #f3f2ee;
-    --popover: #222226;
-    --popover-foreground: #f3f2ee;
-    --primary: #8fadff;
-    --primary-foreground: #0c1331;
-    --secondary: #34343a;
-    --secondary-foreground: #f3f2ee;
-    --muted: #29292d;
-    --muted-foreground: #b5b3ab;
-    --accent: #27325a;
-    --accent-foreground: #dfe7ff;
-    --destructive: #ffbbb4;
-    --success: #84e2ab;
-    --warning: #f8cc70;
-    --border: #3d3d44;
-    --input: #8e8c93;
-    --ring: var(--primary);
-  }
 }

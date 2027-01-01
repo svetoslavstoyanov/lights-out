@@ -32,6 +32,14 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-field: var(--field);
+  --color-field-disabled: var(--field-disabled);
+  --color-link: var(--link);
+  --color-destructive-surface: var(--destructive-surface);
+  --color-success-surface: var(--success-surface);
+  --color-warning-surface: var(--warning-surface);
+  --color-start-light: var(--start-light);
+  --color-input-strong: var(--input-strong);
 
   --spacing: var(--spacing-unit);
 
