@@ -146,7 +146,7 @@ The tasks.md should be immediately executable - each task must be specific enoug
 
 **CRITICAL**: Tasks MUST be organized by user story to enable independent implementation and testing.
 
-**Tests are REQUIRED** (Lights Out constitution, principle II): every user story gets automated acceptance tests written by QA before its build tasks, and every build task starts with a failing unit or integration test. Never leave test tasks out.
+**Tests are REQUIRED** (Lights Out constitution, principle II): every user story gets automated acceptance tests written by QA before its build tasks, and every build task starts from a failing test. Each rule is tested once, at the level principle II names. Never leave test tasks out.
 
 ### Checklist Format (REQUIRED)
 
@@ -175,7 +175,7 @@ Every task MUST strictly follow this format:
 - ✅ CORRECT: `- [ ] T001 [DEV] Create project structure per implementation plan`
 - ✅ CORRECT: `- [ ] T005 [DEV] [P] Implement authentication middleware in apps/api/[path]`
 - ✅ CORRECT: `- [ ] T012 [QA] [P] [US1] API acceptance tests for US1-AS1..AS3 in apps/api/[test path]`
-- ✅ CORRECT: `- [ ] T014 [DESIGN] [US1] Build the sign-in form with a test for each state in packages/ui/[path]`
+- ✅ CORRECT: `- [ ] T014 [DESIGN] [US1] Build the sign-in form in packages/ui/[path]`
 - ❌ WRONG: `- [ ] T020 [US1] Create User model in apps/api/[path]` (missing owner)
 - ❌ WRONG: `- [ ] Create User model` (missing ID and Story label)
 - ❌ WRONG: `T001 [US1] Create model` (missing checkbox)
