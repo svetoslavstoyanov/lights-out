@@ -10,8 +10,8 @@ export async function load(
   event: PageServerLoadEvent,
 ): Promise<{ displayName: string | undefined }> {
   const loading = loadAccount(event);
-  // Without JavaScript, this also runs after a failed try. The form has a message then, and neither
-  // the error page nor the login page may take its place.
+  // This also runs after a failed try, if the form was sent before the scripts of the page had loaded.
+  // The form has a message then, and neither the error page nor the login page may take its place.
   const account = await (event.request.method === "POST"
     ? loading.catch(() => undefined)
     : loading);

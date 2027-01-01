@@ -14,7 +14,7 @@
 
   const form = createActionForm({
     rules: forgotPasswordRules,
-    // Without JavaScript, the page opens again after sending, with the address still in it.
+    // If it was sent before the scripts had loaded, the page opens again with the address still in it.
     values: { email: untrack(() => answer?.values.email ?? "") },
     // Only the answer that the page opens with. Later ones come through the form.
     answer: untrack(() => (answer?.code ? answer : null)),
