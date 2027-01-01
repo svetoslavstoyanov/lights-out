@@ -36,7 +36,7 @@
 
 - [X] T008 [QA] [US1] Run all checks, including the tooling tests, and report the durations, also without the `tooling` jobs (SC-001).
 
-**Checkpoint**: with the human's permission, push and open the draft pull request. The human changes both rulesets to `browser (1)` and `browser (2)`. Read the durations on GitHub.
+**Checkpoint**: with the human's permission, push and open the draft pull request. The ruleset "protect main and develop" then requires `browser (1)` and `browser (2)`. Read the durations on GitHub.
 
 ---
 
@@ -50,7 +50,7 @@ These tasks run one at a time. Unit tests move with their code. Give DEV tasks o
 
 ### Acceptance tests for User Story 2
 
-- [ ] T009 [QA] [US2] Before any move, add API tests for what controllers can change by accident and no test covers yet (FR-014): headers and cookies, log contents, unreadable body, wrong content type, missing body, number sent as text, order of validation and the two kinds of limits, private by default. Also the same answer time for a sign-up and for a new confirmation link, which `security-coverage.md` lists without a test. In `API-TESTS/LightsOut.Api.AcceptanceTests/`. They pass today.
+- [X] T009 [QA] [US2] Before any move, add API tests for what controllers can change by accident and no test covers yet (FR-014): headers and cookies, log contents, unreadable body, wrong content type, missing body, number sent as text, order of validation and the two kinds of limits, private by default. Also the same answer time for a sign-up and for a new confirmation link, which `security-coverage.md` lists without a test. In `API-TESTS/LightsOut.Api.AcceptanceTests/`. They pass today.
 
 ### Build for User Story 2
 

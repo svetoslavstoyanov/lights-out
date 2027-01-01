@@ -71,4 +71,4 @@ The rules for this structure are in [contracts/structure.md](contracts/structure
 
 ## For the human
 
-When the browser job is split, the two GitHub rulesets must require `browser (1)` and `browser (2)` instead of `browser` (ADR 0003).
+When the browser job is split, the GitHub ruleset "protect main and develop" must require `browser (1)` and `browser (2)` instead of `browser` (ADR 0003).

@@ -63,10 +63,11 @@ The limit has not been met since feature 002:
 | 2026-12-28 | 002, last run | 19 minutes | `tooling (2)` 19, `tooling (3)` 16, `browser` 10 |
 | 2026-12-28 | 003, after its first user story | More than 20 minutes | `tooling (2)` 20, `tooling (3)` 17 (stopped by its limit), `browser` 13 |
 | 2026-12-29 | 003, with all three user stories | 26 minutes | `tooling (2)` 26, `tooling (1)` 24, `browser` 14 |
+| 2027-01-01 | 004, after its first user story | 6 minutes without `tooling`, 22 with it | `browser (2)` 6, `browser (1)` 6, `api` 4 |
 
 It was decided on 2026-12-28 to raise only the time limits of the jobs in 003, and to make the checks faster afterwards as separate work. Two things took most of the time: the browser tests ran in one job with two at a time, and `tooling` ran all checks once more in a fresh clone.
 
-Feature 004 changed both. The browser tests run in two jobs, `browser (1)` and `browser (2)`. The steps of the `tooling` jobs run only when a file that their tests cover changed, or the pull request goes into `main` ([the list](../specs/004-technical-cleanup/contracts/checks.md)). The durations after this change are still to be measured on GitHub. The pull request of 004 changes covered files itself, so its `tooling` jobs run and are left out of the measurement (SC-001 of 004).
+Feature 004 changed both. The browser tests run in two jobs, `browser (1)` and `browser (2)`. The steps of the `tooling` jobs run only when a file that their tests cover changed, or the pull request goes into `main` ([the list](../specs/004-technical-cleanup/contracts/checks.md)). The pull request of 004 changes covered files itself, so its `tooling` jobs run and are left out of the measurement (SC-001 of 004). The next pull request with only product code confirms it.
 
 **4. First download before driving.** Feature 006 decides how to measure it.
 
