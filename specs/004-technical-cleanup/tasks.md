@@ -60,7 +60,7 @@ These tasks run one at a time. Unit tests move with their code. Give DEV tasks o
 - [X] T012 [DEV] [US2] Add controller support in `API/Program.cs` with what `plan.md` lists: `bad_request` for unreadable bodies, no implicit required, JSON options, field names in `ApiErrorWriter`, private by default.
 - [X] T013 [DEV] [US2] Add the FluentValidation package, the shared asynchronous validation filter and the marker attributes for required and email in `API/Common/Validation/`.
 - [X] T014 [DEV] [US2] Move Status to `API/Features/Status/` as a controller. This is the first pattern the other features follow.
-- [ ] T015 [DEV] [US2] Move Sessions to `API/Features/Sessions/`: controller, services, repositories, interfaces, validators, the login lock and the cleanup of sessions and login attempts.
+- [X] T015 [DEV] [US2] Move Sessions to `API/Features/Sessions/`: controller, services, repositories, interfaces, validators, the login lock and the cleanup of sessions and login attempts.
 - [ ] T016 [DEV] [US2] Move sign-up, confirmation, reset and the current account to `API/Features/Accounts/`, the same way.
 - [ ] T017 [DEV] [US2] Move name change, password change and deletion to `API/Features/Accounts/`. Transactions and lock order stay.
 - [ ] T018 [DEV] [US2] Make the limits work on controller actions, and remove the Minimal API code and .NET's `AddValidation`.
