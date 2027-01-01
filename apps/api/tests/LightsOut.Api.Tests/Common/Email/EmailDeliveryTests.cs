@@ -46,7 +46,7 @@ public sealed class EmailDeliveryTests(TestDatabase database, EmailDeliveryTests
         {
             await using var data = await databases.CreateDbContextAsync(cancel);
             var account = await data.Users.SingleOrDefaultAsync(one => one.NormalizedEmail == email, cancel);
-            if (account is null || !await job.TryTakePlaceAsync(choose(limits), account))
+            if (account is null || !await job.TryTakePlaceAsync(choose(limits), account.NormalizedEmail!, account.Id))
             {
                 return;
             }

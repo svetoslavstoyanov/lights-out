@@ -84,7 +84,7 @@ public sealed class AccountEmails(
         {
             if (await database.LockAccountAsync(email, cancel) is not { EmailConfirmed: false } unconfirmed
                 // A sign-up has its place already, in a limit of its own.
-                || !await job.TryTakePlaceAsync(limits.NewLinks, unconfirmed))
+                || !await job.TryTakePlaceAsync(limits.NewLinks, email, unconfirmed.Id))
             {
                 return;
             }
@@ -116,7 +116,7 @@ public sealed class AccountEmails(
         await using (var transaction = await database.Database.BeginTransactionAsync(cancel))
         {
             if (await database.LockAccountAsync(email, cancel) is not { } found
-                || !await job.TryTakePlaceAsync(limits.Resets, found))
+                || !await job.TryTakePlaceAsync(limits.Resets, email, found.Id))
             {
                 return;
             }

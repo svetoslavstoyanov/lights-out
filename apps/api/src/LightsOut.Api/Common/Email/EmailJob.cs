@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using System.Net;
-using LightsOut.Api.Accounts;
 using LightsOut.Api.Common.Security;
 
 namespace LightsOut.Api.Common.Email;
@@ -33,12 +32,14 @@ public sealed class EmailJob(EmailKind kind, IPAddress ipAddress, Func<EmailJob,
     /// Takes a place in the limit of this address, once for all tries. If there is none, it adds the
     /// security record and the job must send and change nothing.
     /// </summary>
-    public async Task<bool> TryTakePlaceAsync(Limit limit, Account account)
+    /// <param name="limit">One of the <see cref="EmailLimits"/>.</param>
+    /// <param name="address">The normalised address of the account.</param>
+    /// <param name="accountId">For the security record.</param>
+    public async Task<bool> TryTakePlaceAsync(Limit limit, string address, Guid accountId)
     {
-        var address = account.NormalizedEmail!;
         if (!HasPlace && !(HasPlace = limit.TryEnter(address, out _)))
         {
-            await limit.RecordRefusalAsync(address, ipAddress, account.Id);
+            await limit.RecordRefusalAsync(address, ipAddress, accountId);
         }
 
         return HasPlace;
