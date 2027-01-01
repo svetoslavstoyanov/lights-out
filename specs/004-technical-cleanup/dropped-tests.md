@@ -1440,3 +1440,67 @@ Places are as in security-coverage.md. Cases with the name of a test are its who
 | Case | From | Still covered by |
 |---|---|---|
 | has the title in the browser and as the heading | 002 FR-016 | `E/browser/pages.spec.ts: SC-005 FR-016 ${path} can be read without an account` |
+
+## T026: tests of the commands
+
+Places: `E` = `tests/e2e`, `S` = `scripts`. "Nothing" means that no other test covers the case now.
+
+### E/tooling/: setup, start, database and messages
+
+| Case | From | Still covered by |
+|---|---|---|
+| The README gives one command to install and one to start | 001 US1-AS1 | nothing |
+| A changed page and a changed API answer appear without a restart | 001 US1-AS2 | nothing |
+| The running project keeps working while the unit tests run, and while the browser tests build | 001 US1-AS2 | nothing |
+| A hand-made table survives a stop; a refused reset changes nothing; `db:reset --yes` removes the content (three tests) | 001 US1-AS4 | merged into one test in `E/tooling/us1-database.spec.ts` |
+| A table of the browser tests' database is gone at their next start | 001 US1-AS4 | nothing |
+| The browser tests still start after the login in `.env` has changed; `db:reset` after a changed password works or deletes nothing | 001 US1-AS4 | nothing |
+| A refused `POSTGRES_USER` or `POSTGRES_DB` is named, not printed | 001 US1-AS3 | the test of `POSTGRES_PASSWORD` in `E/tooling/us1-login.spec.ts` |
+| No command prints a part of a password with a `$` in it | 001 US1-AS3 | nothing |
+| Ctrl+C during the checks reports no missing tool | 001 US1-AS3 | `S/programs.test.ts: stops a program that ignores Ctrl+C, and what it started` (the stop, not the message) |
+| Setup or start names a missing tool (Node, pnpm, .NET SDK, Docker) | 001 US1-AS3 | nothing |
+| Setup with an old Node or pnpm names it | 001 US1-AS3 | `S/tools.test.ts: names an old Node with the version needed`, `names a wrong pnpm and .NET SDK together` |
+| Start says to start Docker when it is not running | 001 US1-AS3 | nothing |
+| A missing setting is named with its file | 001 US1-AS3 | `S/settings.test.ts: names a missing or empty setting and the file to change` |
+| Each other invalid setting is named with its file, not its value | 001 US1-AS3 | the one example in `E/tooling/us1-messages.spec.ts` |
+| A used port is named with its setting and file, also on `::1` | 001 edge case | `S/start.test.ts: names every used port, its setting and the file to change` (not `::1`) |
+| Start on a fresh copy, or without `.instance.env`, names the setup command | 001 US1-AS3 | `S/settings.test.ts: names the setup command when %s is missing` |
+| A changed `PRODUCT_NAME` appears on the base page | 001 FR-007 | `E/support/checks.ts` reads the name from the settings, but nothing changes it |
+
+### E/tooling/: checks, migrations, workflow and generated code
+
+| Case | From | Still covered by |
+|---|---|---|
+| A run that ends without removing its clone leaves no folder and no program | 001 US3 | nothing |
+| A model conflict resolved by keeping one side fails `verify:generated` | 001 US3 | `E/tooling/us3-migrations.spec.ts: two branches that change the model end in a git conflict or a failed check` (the conflict, not a wrong resolution) |
+| The branch check accepts a feature branch or a fork's branch into develop, and a deleted fork | 001 FR-015 | `S/release-source.test.ts` (a deleted fork) |
+| The branch check refuses `develop-2`, `fix/develop`, a deleted fork and an unreadable pull request into main | 001 FR-015 | `S/release-source.test.ts` (`Develop` only), `E/tooling/us3-workflow.spec.ts` (a feature branch and a fork) |
+| Up-to-date generated code passes `verify:generated` | 001 US4-AS2 | the test of `verify` on a clean clone in `E/tooling/us3-workflow.spec.ts` |
+| An outdated API description or client, design values, test language, or a file that Git does not know fails `verify:generated` | 001 US4-AS2 | `S/outdated.test.ts` (each kind of difference), and the changed API model in `E/tooling/us4-outdated.spec.ts` |
+
+### E/tooling/: hooks, agents and worktrees
+
+| Case | From | Still covered by |
+|---|---|---|
+| An edited Svelte file, or a new file with a space in its name, is formatted | 001 US5 | the TypeScript and C# test in `E/tooling/us5-hooks.spec.ts` |
+| Generated, ignored, unknown and outside files stay as they are; a half written or deleted file never blocks | 001 US5 | nothing |
+| The fast checks run again for background tasks, untracked and uncommitted files | 001 US5 | `S/claude-hooks.test.ts` (another agent at work, and a rerun after a change or commit) |
+| The settings run the format hook, the fast checks and deny generated code (three tests) | 001 US5 | merged into one test in `E/tooling/us5-hooks.spec.ts` |
+| `CLAUDE.md` points to the constitution and roadmap, and has a command for every task | 001 FR-004, FR-018 | nothing; that each listed command exists is still tested |
+| The reviewer checks against the constitution and spec | 001 US5-AS2 | nothing |
+| The reviewer has no tool that edits files | 001 FR-019 | the test of each agent's tool list in `E/tooling/us5-agents.spec.ts` |
+| Browser and Penpot tools are in `.mcp.json`; GitHub is reached through `gh` | 001 US5-AS3 | nothing |
+| Every task has one owner, and acceptance tests come before build tasks | 001 US5-AS4 | nothing; the task template says both |
+| The source commit and licence of the skills are recorded | 001 FR-020 | nothing |
+| Two plain clones share no database | 001 US5-AS5 | `S/instance.test.ts: gives a second clone and a worktree their own names` |
+
+### E/tooling/: tests of the helpers, and one example
+
+| Case | From | Still covered by |
+|---|---|---|
+| The clone helper: uncommitted work, worktrees, no push back (three tests) | helper | merged into one test in `E/tooling/clone-helper.spec.ts` |
+| The clone helper: file and folder swaps, executable bit, removal, failed clone, default source, own ports | helper | nothing |
+| No setting of the checkout reaches a clone (two tests) | helper | one test in `E/tooling/commands-helper.spec.ts` |
+| The accessibility check ignores advice that is not part of WCAG | helper | nothing; a stricter helper cannot make a test pass wrongly |
+| The lock and the waiting for an app stack | helper | nothing; a broken lock makes tests fail, not pass |
+| The example page test (`E/browser/example.spec.ts`) | helper | `E/tooling/accessibility-helper.spec.ts` |
