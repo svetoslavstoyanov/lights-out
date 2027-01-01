@@ -276,6 +276,12 @@ test("US1-AS2 FR-002 the tooling steps run for a change of a covered file, and f
   );
 });
 
+test("FR-002 the tooling steps run when a merge in the branch undoes the base's change of a covered file", () => {
+  const pullRequest = { ...into(productChange), undone: ["scripts/old.ts"] };
+
+  expectTooling("develop's change of scripts/old.ts undone", pullRequest, "runs");
+});
+
 test("FR-002 a pull request into main runs the tooling steps, whatever it changes", () => {
   expectTooling("into develop", { base: "develop", commits: [productChange] }, "left out");
   expectTooling("into main", { base: "main", commits: [productChange] }, "runs");

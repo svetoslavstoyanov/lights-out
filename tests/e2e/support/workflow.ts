@@ -29,6 +29,11 @@ export interface PullRequest {
   /** The branch that it goes into. */
   base: "develop" | "main";
   commits: Change[];
+  /**
+   * Files that the base changed after the branch started. The branch then merged the base but kept
+   * its own copies, so the pull request undoes these changes.
+   */
+  undone?: string[];
   /** What is wrong with git while the job runs. */
   brokenGit?: "every command" | "every comparison";
 }
@@ -94,7 +99,7 @@ function commitAll(folder: string, message: string): void {
  * The repository on GitHub, with the branches of the pull request, and its merge commit, which the
  * jobs check out.
  */
-function makeOrigin(folder: string, { base, commits }: PullRequest) {
+function makeOrigin(folder: string, { base, commits, undone }: PullRequest) {
   mkdirSync(folder);
   git(folder, "init", "--quiet", "--initial-branch=develop");
   for (const path of filesBefore) put(folder, path, content(path));
@@ -112,6 +117,14 @@ function makeOrigin(folder: string, { base, commits }: PullRequest) {
       }
     }
     commitAll(folder, `change ${number}`);
+  }
+
+  if (undone) {
+    git(folder, "switch", "--quiet", base);
+    for (const path of undone) put(folder, path, content(`${path}, changed on ${base}`));
+    commitAll(folder, "change on the base");
+    git(folder, "switch", "--quiet", "feature");
+    git(folder, "merge", "--quiet", "--strategy=ours", "--message", "keep own files", base);
   }
 
   git(folder, "switch", "--quiet", "--detach", base);
