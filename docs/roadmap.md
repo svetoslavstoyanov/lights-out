@@ -119,6 +119,7 @@ A later spec collects what the finished specs left out: the "out of scope" items
 - Facebook login, once Meta's requirements are clear
 - Two-step login, at the latest before there is more than one admin
 - Styled emails, a video on the home page and game content on the home page (out of scope for 005)
+- Perhaps smaller font downloads (out of scope for 005)
 - A short demo drive without an account
 - More tracks, one spec for each
 - More seasons and languages
