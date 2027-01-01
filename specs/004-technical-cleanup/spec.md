@@ -92,15 +92,18 @@ A builder changes behaviour and updates a few tests, not dozens.
 
 - **FR-005**: The API MUST be organised by feature in one application. In each feature, controllers receive requests, services hold the rules, repositories reach the database, and they use each other through interfaces. Request rules are defined with FluentValidation.
 - **FR-006**: A feature MUST use another feature only through its interfaces, and only the owning feature reads or changes its tables. Shared code holds technical matters only. Automatic tests MUST check these rules. Only services and repositories need interfaces.
-- **FR-007**: The restructuring MUST NOT change behaviour, stored data, error codes, security records, limits or the published API description, apart from validation limits that the description may no longer carry. Actions that change several features at once, such as deleting an account, MUST still happen completely or not at all.
+- **FR-007**: The restructuring MUST NOT change behaviour, including status codes, headers and cookies, the order in which a request is checked and counted towards limits, answer times that hide whether an account exists, emails and log contents. It MUST NOT change stored data, error codes, security records, limits or the published API description, The one exception is validation limits that the published description may no longer carry. Actions that change several features at once, such as deleting an account, MUST still happen completely or not at all.
 
 - **FR-013**: For now the browser MAY repeat the server's validation rules by hand. The server checks every request, whatever the browser does. The constitution's rule that request rules are defined once MUST be changed to match.
 
 **Tests**
 
+- **FR-014**: Behaviour that FR-007 protects and that no test covers MUST get one before the code moves.
+- **FR-015**: Before a test of a security, data protection or permission rule is removed, the test that still covers the rule MUST be named.
+
 - **FR-008**: Each product rule is tested once. API tests check what a caller of the API gets. Unit tests cover only logic that an API test cannot reach or would be slow to cover, such as time windows, limits and hashing.
 - **FR-009**: The web app's page tests keep only what browser tests do not cover, such as error messages and states that are hard to produce in a browser. Browser tests cover the main path and the main error of each user story, and one accessibility check of each page.
-- **FR-010**: Edge case tests may be removed, except for security, data protection and permission rules: access checks, sessions, the login lock and rate limits, not revealing whether an email address has an account (also through timing), no secrets in logs or web addresses, and the deletion of data. Each such protection keeps one test, without extra variants.
+- **FR-010**: Edge case tests may be removed, except for security, data protection and permission rules: access checks, sessions, the login lock and rate limits, not revealing whether an email address has an account (also through timing), no secrets in logs, web addresses or the repository, protection against requests from other websites, security headers and cookie settings, password storage and password rules, email links that expire and work once, security records, and the deletion of data. Each such protection keeps one test for each action it guards, without extra variants.
 - **FR-011**: Each removed case MUST be listed with the spec it came from, so that a later spec can bring it back.
 - **FR-012**: The constitution, the task template and the agents' instructions MUST describe the new way of testing. The human approves the constitution change.
 
@@ -111,7 +114,7 @@ A builder changes behaviour and updates a few tests, not dozens.
 - **SC-001**: The checks of a pull request finish in under 10 minutes, down from about 26.
 - **SC-002**: A player finds no difference in any page, message or email.
 - **SC-003**: The lines of test code go down from about 41,000. Half is the aim, not a condition: FR-008 to FR-010 decide what is removed, and the real number is reported.
-- **SC-004**: No security or data protection rule of features 002 and 003 is left without a test.
+- **SC-004**: No security or data protection rule of features 001 to 003 is left without a test.
 
 ## Assumptions
 
