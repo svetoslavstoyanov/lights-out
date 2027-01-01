@@ -309,6 +309,23 @@ public class PasswordResetTests(TestServices services)
         await AssertResetAsync(response);
     }
 
+    [Fact(DisplayName = "US3-AS2 a sign-up with the address of a confirmed account does not replace its reset link")]
+    public async Task US3AS2ASignUpOfSomeoneElseKeepsTheLink()
+    {
+        await using var host = await services.StartHostAsync();
+        var player = await host.ConfirmedPlayerAsync();
+        var token = await ResetTokenAsync(host, player.Email);
+        using var client = host.Connect();
+        using var signUp = await client.SignUpAsync(SignUpDetails.New(player.Email));
+        Assert.Equal(HttpStatusCode.Accepted, signUp.StatusCode);
+        // The owner is told by email, so the sign-up has done all its work.
+        await host.Mail.WaitForAsync(player.Email, 3);
+
+        using var response = await ResetAsync(host, token, NewPassword());
+
+        await AssertResetAsync(response);
+    }
+
     // The notice
 
     [Fact(DisplayName = "US3-AS3 FR-010 after a reset the player is told by email that the password changed, also with every limit of the address reached")]

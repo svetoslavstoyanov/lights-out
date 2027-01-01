@@ -487,6 +487,38 @@ public class SignUpTests(TestServices services)
         }
     }
 
+    [Fact(DisplayName = "FR-011 sign-ups with one address at the same moment hold one name, for every address")]
+    public async Task FR011SignUpsWithOneAddressAtTheSameMomentHoldOneName()
+    {
+        await using var host = await services.StartHostAsync(ManyEmails);
+
+        foreach (var kind in Addresses)
+        {
+            var address = await AddressAsync(host, kind);
+            // Several rounds, because one round may happen to run one request after another.
+            for (var round = 0; round < 3; round++)
+            {
+                var names = Enumerable.Range(0, 8).Select(_ => NewName()).ToArray();
+
+                await Task.WhenAll(names.Select(name => SignUpAsync(host, address, name)));
+
+                var held = 0;
+                foreach (var name in names)
+                {
+                    using var client = host.Connect();
+                    using var response = await client.SignUpAsync(SignUpDetails.New() with { DisplayName = name });
+                    if (response.StatusCode != HttpStatusCode.Accepted)
+                    {
+                        await SignUpCalls.AssertInvalidAsync(response, "displayName: taken");
+                        held++;
+                    }
+                }
+
+                Assert.True(held == 1, $"{kind} address: {held} of {names.Length} names are held, not 1");
+            }
+        }
+    }
+
     // US1-AS5
 
     [Fact(DisplayName = "US1AS5 a refused sign-up creates no account, sends no email and reserves no name")]
