@@ -23,25 +23,25 @@ jobs:
     timeout-minutes: 15
     steps:
       - &checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        uses: &checkout-action actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       # From the makers of Vite+. It installs `vp`, and the versions of Node and pnpm that the
       # project names. The dependencies are left to our own setup command.
       - &vite-plus
-        uses: voidzero-dev/setup-vp@f73b5bad028718b08aaee25279c97aecd73644b3 # v1.23.2
-        with:
+        uses: &vite-plus-action voidzero-dev/setup-vp@f73b5bad028718b08aaee25279c97aecd73644b3 # v1.23.2
+        with: &vite-plus-inputs
           run-install: false
           cache: true
       - &nuget
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
+        uses: &cache-action actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with: &nuget-inputs
           path: ~/.nuget/packages
           key: nuget-${{ runner.os }}-${{ hashFiles('apps/api/**/packages.lock.json', 'apps/api/.config/dotnet-tools.json') }}
       # The .NET SDK and Docker are already on the runner. The test browser has no cache, because
       # Playwright found that restoring one takes as long as the download.
       - &setup
-        run: node scripts/setup.ts
+        run: &setup-command node scripts/setup.ts
       - run: vp run verify:web
 
   api:
@@ -57,16 +57,21 @@ jobs:
   browser:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
+    strategy:
+      # Every part shows its own failures.
+      fail-fast: false
+      matrix:
+        part: [1, 2]
     steps:
       - *checkout
       - *vite-plus
       - *nuget
       - *setup
-      - run: vp run verify:browser
+      - run: vp run verify:browser --shard=${{ matrix.part }}/2
       - if: failure()
         uses: &upload actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: browser-report
+          name: browser-report-${{ matrix.part }}
           # Hidden files, such as .env, are left out by default.
           path: &reports |
             tests/e2e/playwright-report
@@ -75,6 +80,9 @@ jobs:
           # Without this, a second attempt could not store its report under the same name.
           overwrite: true
 
+  # Always reports, because a pull request would wait forever for a skipped `tooling (1)`. Only its
+  # steps are left out, when no file that these tests cover changed
+  # (specs/004-technical-cleanup/contracts/checks.md).
   tooling:
     runs-on: ubuntu-24.04
     timeout-minutes: 40
@@ -84,11 +92,40 @@ jobs:
       matrix:
         part: [1, 2, 3]
     steps:
-      - *checkout
-      - *vite-plus
-      - *nuget
-      - *setup
-      - run: vp run verify:tooling --shard=${{ matrix.part }}/3
+      - uses: *checkout-action
+        with:
+          persist-credentials: false
+          # Every commit of the pull request.
+          fetch-depth: 0
+      # The checkout is the merge commit: its first parent is the base, its second the branch.
+      # `--no-renames` also names the old place of a moved file, and `combined` shows what a merge
+      # itself changed. The tests are left out only when git succeeds and finds nothing, so no pipe
+      # may hide its error.
+      - id: changes
+        env:
+          BASE: ${{ github.base_ref }}
+        run: |
+          if [ "$BASE" != main ] &&
+            changed=$(git log --no-renames --diff-merges=combined --name-only --format= HEAD^1..HEAD^2 -- \
+              scripts .github tests/e2e/tooling tests/e2e/support package.json ':(glob)pnpm-*.yaml' \
+              ':(glob)vite.config.*' apps/api/global.json compose.yaml .env.example .gitleaks.toml \
+              tests/e2e/playwright.config.ts tests/e2e/package.json tsconfig.json eslint.config.js \
+              .node-version .worktreeinclude .mcp.json .claude .specify/templates CLAUDE.md) &&
+            [ -z "$changed" ]; then
+            echo "No covered file changed, so the tooling tests are left out."
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: &tooling-runs steps.changes.outputs.run
+        uses: *vite-plus-action
+        with: *vite-plus-inputs
+      - if: *tooling-runs
+        uses: *cache-action
+        with: *nuget-inputs
+      - if: *tooling-runs
+        run: *setup-command
+      - if: *tooling-runs
+        run: vp run verify:tooling --shard=${{ matrix.part }}/3
       - if: failure()
         uses: *upload
         with:
