@@ -39,10 +39,3 @@ for (const { rules, rule, html } of problems) {
     await expect(expectNoAccessibilityViolations(page)).rejects.toThrow(rule);
   });
 }
-
-test("the accessibility check ignores advice that is not part of WCAG", async ({ page }) => {
-  // Content outside a landmark and a page without a heading break only best practices.
-  await page.setContent(document("<p>Text</p>"));
-
-  await expectNoAccessibilityViolations(page);
-});

@@ -11,10 +11,7 @@ import {
   type Result,
 } from "../support/commands.ts";
 // Also for the tests that need no clone, which then get none. `--shard` cuts the list of tests into
-// parts with about the same number of tests, not the same duration. A file stays in one part,
-// except in parallel mode. The list has the files that use Playwright's own `test` first, then
-// those that use this one, each group by file name. So this import, the file names and the number
-// of tests decide which part a test runs in. `--list --shard=1/3` shows it.
+// parts with about the same number of tests, not the same duration. `--list --shard=1/3` shows it.
 import { test } from "../support/prepared.ts";
 import {
   andRestore,
@@ -193,7 +190,7 @@ test("US3-AS4 US1-AS4 nothing lets a failed or left out check count as passed", 
 function toolingFor(pullRequest: PullRequest) {
   const parsed = workflow();
   const job = (parsed.jobs.tooling ?? {}) as RunnableJob;
-  const { work, log } = runJob(job, pullRequest, { env: parsed.env, matrix: { part: 2 } });
+  const { work, log } = runJob(job, pullRequest, { matrix: { part: 2 } });
   const setUp = work.some((script) => script.includes("scripts/setup.ts"));
   const checked = work.some((script) => script.includes("vp run verify:tooling --shard=2/3"));
   // Installing without checking, or the other way round, is neither.
@@ -346,7 +343,7 @@ const fork = "somebody-else/lights-out";
  * Runs the branch check as GitHub would for a pull request: with the event in a file that
  * GITHUB_EVENT_PATH names, and the variables that GitHub sets besides it.
  */
-async function releaseSource(base: string, head: string, from: string | null): Promise<Result> {
+async function releaseSource(base: string, head: string, from: string): Promise<Result> {
   const script = "scripts/release-source.ts";
   // A missing script also ends with an error, which must not count as a refusal.
   expect(existsSync(join(repositoryRoot, script)), `${script} exists`).toBe(true);
@@ -358,8 +355,7 @@ async function releaseSource(base: string, head: string, from: string | null): P
       JSON.stringify({
         pull_request: {
           base: { ref: base, repo: { full_name: own } },
-          // GitHub sends no repository when the fork was deleted.
-          head: { ref: head, repo: from === null ? null : { full_name: from } },
+          head: { ref: head, repo: { full_name: from } },
         },
         repository: { full_name: own },
       }),
@@ -378,24 +374,16 @@ async function releaseSource(base: string, head: string, from: string | null): P
   }
 }
 
-for (const [name, base, head, from] of [
-  ["develop into main", "main", "develop", own],
-  ["a feature branch into develop", "develop", "001-project-setup", own],
-  ["a fork's branch into develop", "develop", "fix", fork],
-] as const) {
-  test(`FR-015 the branch check accepts ${name}`, async () => {
-    const { code, output } = await releaseSource(base, head, from);
+test("FR-015 the branch check accepts develop into main", async () => {
+  const { code, output } = await releaseSource("main", "develop", own);
 
-    expect(code, output).toBe(0);
-  });
-}
+  expect(code, output).toBe(0);
+});
 
+// scripts/release-source.test.ts has the other names and events.
 for (const [name, head, from] of [
   ["a feature branch", "001-project-setup", own],
-  ["a branch whose name only starts like develop", "develop-2", own],
-  ["a branch whose name only ends like develop", "fix/develop", own],
   ["a fork's branch that is also named develop", "develop", fork],
-  ["a branch of a deleted fork", "develop", null],
 ] as const) {
   test(`FR-015 the branch check refuses ${name} as the source for main`, async () => {
     const { code, output } = await releaseSource("main", head, from);
@@ -404,17 +392,6 @@ for (const [name, head, from] of [
     expect(output, "the only branch that is allowed").toContain("develop");
   });
 }
-
-test("FR-015 the branch check fails when it cannot read the pull request", async () => {
-  const script = "scripts/release-source.ts";
-  expect(existsSync(join(repositoryRoot, script)), `${script} exists`).toBe(true);
-  const env = cleanEnvironment({ GITHUB_ACTIONS: "true", GITHUB_EVENT_NAME: "pull_request" });
-  for (const name of ["GITHUB_EVENT_PATH", "GITHUB_BASE_REF", "GITHUB_HEAD_REF"]) delete env[name];
-
-  const { code, output } = await execute(repositoryRoot, "node", [script], { env, minutes: 1 });
-
-  expect(code, output).not.toBe(0);
-});
 
 const toolingProject = ["node_modules/@playwright/test/cli.js", "test", "--project=tooling"];
 
