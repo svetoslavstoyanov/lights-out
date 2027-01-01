@@ -1,9 +1,9 @@
 using LightsOut.Api.Data;
-using LightsOut.Api.Status;
+using LightsOut.Api.Features.Status.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 
-namespace LightsOut.Api.Tests.Status;
+namespace LightsOut.Api.Tests.Features.Status.Services;
 
 public class DatabaseCheckTests
 {

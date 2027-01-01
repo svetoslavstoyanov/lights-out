@@ -3,7 +3,7 @@ using LightsOut.Api.Common.Logging;
 using LightsOut.Api.Data;
 using Microsoft.EntityFrameworkCore;
 
-namespace LightsOut.Api.Status;
+namespace LightsOut.Api.Features.Status.Services;
 
 /// <summary>Checks whether the database answers a simple query in time.</summary>
 public sealed partial class DatabaseCheck(

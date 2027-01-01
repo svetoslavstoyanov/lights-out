@@ -1,11 +1,12 @@
 using System.Net.Mime;
 using LightsOut.Api.Common.Errors;
 using LightsOut.Api.Common.Settings;
+using LightsOut.Api.Features.Status.Services;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.Extensions.Options;
 using Microsoft.OpenApi;
 
-namespace LightsOut.Api.Status;
+namespace LightsOut.Api.Features.Status;
 
 public static class StatusEndpoint
 {

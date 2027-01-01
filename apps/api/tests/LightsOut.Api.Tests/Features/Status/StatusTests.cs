@@ -9,7 +9,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using Testcontainers.PostgreSql;
 
-namespace LightsOut.Api.Tests.Status;
+namespace LightsOut.Api.Tests.Features.Status;
 
 public class StatusTests
 {

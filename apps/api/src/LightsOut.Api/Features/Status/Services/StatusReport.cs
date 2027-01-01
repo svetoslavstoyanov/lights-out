@@ -1,7 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using System.Text.Json.Serialization;
 
-namespace LightsOut.Api.Status;
+namespace LightsOut.Api.Features.Status.Services;
 
 [JsonConverter(typeof(JsonStringEnumConverter<ComponentState>))]
 public enum ComponentState
