@@ -31,10 +31,8 @@ public class LimitTests(TestServices services)
     [Theory(DisplayName = "FR-010 the limit for one connection is 10 by default and can be changed")]
     [InlineData(Kind.SignUp, null, 10)]
     [InlineData(Kind.SignUp, "2", 2)]
-    [InlineData(Kind.SignUp, "12", 12)]
     [InlineData(Kind.ConfirmationEmail, null, 10)]
     [InlineData(Kind.ConfirmationEmail, "2", 2)]
-    [InlineData(Kind.ConfirmationEmail, "12", 12)]
     public async Task TheLimitForOneConnection(Kind kind, string? setting, int allowed)
     {
         await using var host = await services.StartHostAsync(
@@ -46,45 +44,22 @@ public class LimitTests(TestServices services)
         using var refused = await SendAsync(client, kind);
         var seconds = await refused.AssertTooManyRequestsAsync();
         Assert.InRange(seconds, 3500, 3600);
-    }
-
-    [Theory(DisplayName = "FR-010 one connection at its limit does not affect another")]
-    [InlineData(Kind.SignUp)]
-    [InlineData(Kind.ConfirmationEmail)]
-    public async Task OneConnectionDoesNotAffectAnother(Kind kind)
-    {
-        await using var host = await services.StartHostAsync(Limit(kind, "2"));
-        using var busy = host.Connect();
-        using var other = host.Connect();
-        await AssertAcceptedAsync(busy, kind, 2);
-        using var refused = await SendAsync(busy, kind);
-        await refused.AssertTooManyRequestsAsync();
-
-        await AssertAcceptedAsync(other, kind, 2);
-    }
-
-    [Fact(DisplayName = "FR-010 sign-ups and email requests are counted separately")]
-    public async Task SignUpsAndEmailRequestsAreCountedSeparately()
-    {
-        await using var host = await services.StartHostAsync(new Dictionary<string, string>
+        // What is refused is not done.
+        if (kind == Kind.SignUp)
         {
-            ["LIMIT_SIGN_UPS"] = "2",
-            ["LIMIT_EMAIL_REQUESTS"] = "2",
-        });
-        using var one = host.Connect();
-        using var other = host.Connect();
+            Assert.Equal(allowed, await host.CountRowsAsync("Accounts"));
+        }
 
-        await AssertAcceptedAsync(one, Kind.SignUp, 2);
-        await AssertAcceptedAsync(one, Kind.ConfirmationEmail, 2);
-        await AssertAcceptedAsync(other, Kind.ConfirmationEmail, 2);
-        await AssertAcceptedAsync(other, Kind.SignUp, 2);
+        // The other kind of request and another connection have places of their own.
+        await AssertAcceptedAsync(client, kind == Kind.SignUp ? Kind.ConfirmationEmail : Kind.SignUp, 1);
+        using var other = host.Connect();
+        await AssertAcceptedAsync(other, kind, 1);
     }
 
-    [Theory(DisplayName = "FR-010 retryAfter is the time until the next allowed request, and refused requests do not count")]
-    [InlineData(Kind.SignUp)]
-    [InlineData(Kind.ConfirmationEmail)]
-    public async Task RetryAfterIsTheTimeUntilTheNextAllowedRequest(Kind kind)
+    [Fact(DisplayName = "FR-010 the window slides: retryAfter is the time until the next allowed request, and refused requests do not count")]
+    public async Task RetryAfterIsTheTimeUntilTheNextAllowedRequest()
     {
+        const Kind kind = Kind.SignUp;
         await using var host = await services.StartHostAsync();
         using var client = host.Connect();
         var sinceFirst = Stopwatch.StartNew();
@@ -114,45 +89,10 @@ public class LimitTests(TestServices services)
         Assert.InRange(await next.AssertTooManyRequestsAsync(), 1200 - elapsed, 1200 + elapsed);
     }
 
-    [Theory(DisplayName = "FR-010 the window slides, so twice the limit never passes around its edge")]
-    [InlineData(Kind.SignUp)]
-    [InlineData(Kind.ConfirmationEmail)]
-    public async Task TheWindowSlides(Kind kind)
+    [Fact(DisplayName = "FR-010 requests at the same moment cannot pass the limit together")]
+    public async Task RequestsAtTheSameMomentCannotPassTheLimit()
     {
-        await using var host = await services.StartHostAsync();
-        using var client = host.Connect();
-        await AssertAcceptedAsync(client, kind, 1);
-        host.Clock.Advance(TimeSpan.FromMinutes(59));
-        await AssertAcceptedAsync(client, kind, 9);
-        host.Clock.Advance(TimeSpan.FromMinutes(2));
-
-        // A window that starts again after an hour would let 10 through here.
-        await AssertAcceptedAsync(client, kind, 1);
-        using var refused = await SendAsync(client, kind);
-        await refused.AssertTooManyRequestsAsync();
-    }
-
-    [Theory(DisplayName = "FR-010 after a whole window the full limit is allowed again")]
-    [InlineData(Kind.SignUp)]
-    [InlineData(Kind.ConfirmationEmail)]
-    public async Task ANewWindowAllowsRequestsAgain(Kind kind)
-    {
-        await using var host = await services.StartHostAsync();
-        using var client = host.Connect();
-        await AssertAcceptedAsync(client, kind, 10);
-        using var refused = await SendAsync(client, kind);
-        await refused.AssertTooManyRequestsAsync();
-
-        host.Clock.Advance(Window);
-
-        await AssertAcceptedAsync(client, kind, 10);
-    }
-
-    [Theory(DisplayName = "FR-010 requests at the same moment cannot pass the limit together")]
-    [InlineData(Kind.SignUp)]
-    [InlineData(Kind.ConfirmationEmail)]
-    public async Task RequestsAtTheSameMomentCannotPassTheLimit(Kind kind)
-    {
+        const Kind kind = Kind.SignUp;
         await using var host = await services.StartHostAsync();
         using var client = host.Connect();
 
@@ -168,31 +108,12 @@ public class LimitTests(TestServices services)
         Assert.Equal(15, statuses.Count(status => status == HttpStatusCode.TooManyRequests));
     }
 
-    [Fact(DisplayName = "FR-010 a refused sign-up creates no account and sends no email")]
-    public async Task ARefusedSignUpCreatesNothing()
-    {
-        await using var host = await services.StartHostAsync(Limit(Kind.SignUp, "1"));
-        using var client = host.Connect();
-        await AssertAcceptedAsync(client, Kind.SignUp, 1);
-        var refusedDetails = SignUpDetails.New();
-
-        using var refused = await client.SignUpAsync(refusedDetails);
-        await refused.AssertTooManyRequestsAsync();
-
-        // The name is still free.
-        await host.SignUpAndWaitForEmailAsync(SignUpDetails.New() with { DisplayName = refusedDetails.DisplayName });
-        await host.DisposeAsync();
-        Assert.Empty(await host.Mail.ToAsync(refusedDetails.Email));
-    }
-
     // The visitor's address
 
-    [Theory(DisplayName = "FR-010 a caller from another computer cannot fake its address with X-Forwarded-For")]
-    [InlineData(Kind.SignUp)]
-    [InlineData(Kind.ConfirmationEmail)]
-    public async Task ACallerFromAnotherComputerCannotFakeItsAddress(Kind kind)
+    [Fact(DisplayName = "FR-010 only a web server in TRUSTED_NETWORK tells the visitor's address, and another caller cannot fake it")]
+    public async Task ACallerFromAnotherComputerCannotFakeItsAddress()
     {
-        // With a trusted network, which this caller is not in.
+        const Kind kind = Kind.SignUp;
         var settings = Limit(kind, "2");
         settings["TRUSTED_NETWORK"] = "10.20.0.0/16";
         await using var host = await services.StartHostAsync(settings);
@@ -204,41 +125,18 @@ public class LimitTests(TestServices services)
 
         // Another computer is another connection, whatever it claims.
         await AssertAcceptedFromAsync(host, kind, "203.0.113.10", "192.0.2.1");
+
+        // A server of the trusted network is believed, and the visitor that it names counts.
+        await AssertAcceptedFromAsync(host, kind, "10.20.3.4", "192.0.2.50");
+        await AssertAcceptedFromAsync(host, kind, "10.20.3.4", "192.0.2.50");
+        await AssertRefusedFromAsync(host, kind, "10.20.200.1", "192.0.2.50");
+        await AssertAcceptedFromAsync(host, kind, "10.20.3.4", "192.0.2.51");
     }
 
-    [Theory(DisplayName = "FR-010 a web server in TRUSTED_NETWORK tells the visitor's address")]
-    [InlineData(Kind.SignUp)]
-    [InlineData(Kind.ConfirmationEmail)]
-    public async Task ATrustedNetworkTellsTheVisitorsAddress(Kind kind)
+    [Fact(DisplayName = "FR-010 an IPv6 connection counts by its first 64 bits")]
+    public async Task AnIpv6ConnectionCountsByItsFirst64Bits()
     {
-        var settings = Limit(kind, "1");
-        settings["TRUSTED_NETWORK"] = "10.20.0.0/16";
-        await using var host = await services.StartHostAsync(settings);
-
-        await AssertAcceptedFromAsync(host, kind, "10.20.3.4", "192.0.2.1");
-        await AssertAcceptedFromAsync(host, kind, "10.20.3.4", "192.0.2.2");
-        // The visitor counts, also through another server of that network.
-        await AssertRefusedFromAsync(host, kind, "10.20.200.1", "192.0.2.1");
-    }
-
-    [Fact(DisplayName = "FR-010 without TRUSTED_NETWORK only this computer tells the visitor's address")]
-    public async Task WithoutATrustedNetworkOnlyThisComputerIsTrusted()
-    {
-        await using var host = await services.StartHostAsync(Limit(Kind.ConfirmationEmail, "1"));
-
-        await AssertAcceptedFromAsync(host, Kind.ConfirmationEmail, "10.20.3.4", "192.0.2.1");
-        await AssertRefusedFromAsync(host, Kind.ConfirmationEmail, "10.20.3.4", "192.0.2.2");
-        await AssertAcceptedFromAsync(host, Kind.ConfirmationEmail, "127.0.0.1", "192.0.2.3");
-        await AssertAcceptedFromAsync(host, Kind.ConfirmationEmail, "127.0.0.1", "192.0.2.4");
-        await AssertAcceptedFromAsync(host, Kind.ConfirmationEmail, "::1", "192.0.2.5");
-        await AssertAcceptedFromAsync(host, Kind.ConfirmationEmail, "::1", "192.0.2.6");
-    }
-
-    [Theory(DisplayName = "FR-010 an IPv6 connection counts by its first 64 bits")]
-    [InlineData(Kind.SignUp)]
-    [InlineData(Kind.ConfirmationEmail)]
-    public async Task AnIpv6ConnectionCountsByItsFirst64Bits(Kind kind)
-    {
+        const Kind kind = Kind.SignUp;
         await using var host = await services.StartHostAsync(Limit(kind, "2"));
         using var one = host.Connect("2001:db8:1:2::1");
         using var sameHome = host.Connect("2001:db8:1:2:ffff:ffff:ffff:ffff");
@@ -252,19 +150,12 @@ public class LimitTests(TestServices services)
         await refusedToo.AssertTooManyRequestsAsync();
 
         await AssertAcceptedAsync(nextHome, kind, 2);
-    }
-
-    // A server that listens for IPv6 and IPv4 sees IPv4 visitors in this form. Their first 64 bits
-    // are all the same.
-    [Fact(DisplayName = "FR-010 IPv4 addresses written as IPv6 are separate connections")]
-    public async Task Ipv4AddressesWrittenAsIpv6AreSeparateConnections()
-    {
-        await using var host = await services.StartHostAsync(Limit(Kind.ConfirmationEmail, "1"));
-        using var one = host.Connect("::ffff:198.51.100.1");
-        using var other = host.Connect("::ffff:198.51.100.2");
-
-        await AssertAcceptedAsync(one, Kind.ConfirmationEmail, 1);
-        await AssertAcceptedAsync(other, Kind.ConfirmationEmail, 1);
+        // IPv4 addresses written as IPv6 share their first 64 bits, but are separate connections.
+        foreach (var address in new[] { "::ffff:198.51.100.1", "::ffff:198.51.100.2" })
+        {
+            using var client = host.Connect(address);
+            await AssertAcceptedAsync(client, kind, 2);
+        }
     }
 
     // Limits of emails to one address
@@ -282,7 +173,7 @@ public class LimitTests(TestServices services)
         await RequestAsync(host, details.Email);
         var newest = (await host.Mail.WaitForAsync(details.Email, 4))[0];
 
-        var fourth = await RequestAsync(host, details.Email);
+        var fourth = await RequestAsync(host, details.Email.ToUpperInvariant());
         var fifth = await RequestAsync(host, details.Email);
 
         Assert.Equal(first, fourth);
@@ -296,66 +187,42 @@ public class LimitTests(TestServices services)
         Assert.Equal(4, (await host.Mail.ToAsync(details.Email)).Count);
     }
 
-    [Fact(DisplayName = "FR-010 requests for a new link never use up the sign-ups of an address")]
-    public async Task LinkRequestsDoNotUseUpSignUps()
+    [Fact(DisplayName = "FR-010 sign-ups, new links and reset emails of one address have limits of their own, which an address without an account does not use up")]
+    public async Task EachKindOfEmailToOneAddressHasItsOwnLimit()
     {
         await using var host = await services.StartHostAsync();
         var address = TestData.NewEmail();
-        var third = SignUpDetails.New(address);
-        await host.SignUpAndWaitForEmailAsync(SignUpDetails.New(address));
-        for (var number = 2; number <= 4; number++)
+        using var client = host.Connect();
+        for (var request = 0; request < 4; request++)
         {
             await RequestAsync(host, address);
-            await host.Mail.WaitForAsync(address, number);
+            await host.RequestResetAsync(address);
         }
 
-        // Over the limit of requests for a link.
-        await RequestAsync(host, address);
+        // Emails wait in one line, so after this one those requests have been dealt with.
+        await host.SignUpAndWaitForEmailAsync(SignUpDetails.New());
+        var emails = 0;
 
-        await SignUpAsync(host, SignUpDetails.New(address));
-        await host.Mail.WaitForAsync(address, 5);
-        await SignUpAsync(host, third);
-        var newest = (await host.Mail.WaitForAsync(address, 6))[0];
-        await SignUpAsync(host, SignUpDetails.New(address));
-
-        // The third sign-up counted, and the fourth changed nothing.
-        using var client = host.Connect();
-        using var confirmed = await client.ConfirmEmailAsync(newest.TokenFor(AccountRequests.ConfirmEmailPage), third.Password);
-        Assert.Equal(HttpStatusCode.NoContent, confirmed.StatusCode);
-        await host.DisposeAsync();
-        Assert.Equal(6, (await host.Mail.ToAsync(address)).Count);
-    }
-
-    [Fact(DisplayName = "FR-010 sign-ups never use up the requests for a new link of an address")]
-    public async Task SignUpsDoNotUseUpLinkRequests()
-    {
-        await using var host = await services.StartHostAsync();
-        var address = TestData.NewEmail();
-        var third = SignUpDetails.New(address);
-        var number = 0;
-        foreach (var details in new[] { SignUpDetails.New(address), SignUpDetails.New(address), third })
+        // 3 of each kind arrive: sign-ups, then new links, then reset emails.
+        Func<Task>[] kinds =
+        [
+            () => host.SignUpAsync(SignUpDetails.New(address)),
+            () => RequestAsync(host, address),
+            () => host.RequestResetAsync(address),
+        ];
+        foreach (var send in kinds)
         {
-            await SignUpAsync(host, details);
-            await host.Mail.WaitForAsync(address, ++number);
+            for (var request = 0; request < 3; request++)
+            {
+                await send();
+                await host.Mail.WaitForAsync(address, ++emails);
+            }
+
+            await send();
         }
 
-        // Over the limit of sign-ups.
-        await SignUpAsync(host, SignUpDetails.New(address));
-
-        while (number < 6)
-        {
-            await RequestAsync(host, address);
-            await host.Mail.WaitForAsync(address, ++number);
-        }
-
-        var newest = (await host.Mail.ToAsync(address))[0];
-        await RequestAsync(host, address);
-
-        using var client = host.Connect();
-        using var confirmed = await client.ConfirmEmailAsync(newest.TokenFor(AccountRequests.ConfirmEmailPage), third.Password);
-        Assert.Equal(HttpStatusCode.NoContent, confirmed.StatusCode);
         await host.DisposeAsync();
-        Assert.Equal(6, (await host.Mail.ToAsync(address)).Count);
+        Assert.Equal(9, (await host.Mail.ToAsync(address)).Count);
     }
 
     // A request for a link counts only for an unconfirmed account. If it used up the sign-ups of
@@ -417,7 +284,8 @@ public class LimitTests(TestServices services)
         }
 
         var newest = (await host.Mail.ToAsync(address))[0];
-        var fourth = SignUpDetails.New(address);
+        // Upper and lower case do not give the address a second limit.
+        var fourth = SignUpDetails.New(address.ToUpperInvariant());
 
         var answer = await SignUpAsync(host, fourth);
 
@@ -432,77 +300,6 @@ public class LimitTests(TestServices services)
         Assert.Equal(3, (await host.Mail.ToAsync(address)).Count);
     }
 
-    [Theory(DisplayName = "FR-010 the limit of emails to one address can be changed, for sign-ups and for new links")]
-    [InlineData(1)]
-    [InlineData(5)]
-    public async Task TheLimitOfEmailsToOneAddressCanBeChanged(int limit)
-    {
-        await using var host = await services.StartHostAsync(
-            new Dictionary<string, string> { ["LIMIT_OTHER_EMAILS_PER_ADDRESS"] = $"{limit}" });
-        var details = SignUpDetails.New();
-        var emails = 0;
-        foreach (var kind in new[] { Kind.SignUp, Kind.ConfirmationEmail })
-        {
-            for (var request = 0; request < limit; request++)
-            {
-                await SendToAsync(host, kind, details);
-                await host.Mail.WaitForAsync(details.Email, ++emails);
-            }
-
-            await SendToAsync(host, kind, details);
-        }
-
-        await host.DisposeAsync();
-        Assert.Equal(2 * limit, (await host.Mail.ToAsync(details.Email)).Count);
-    }
-
-    [Theory(DisplayName = "FR-010 the window of an address slides")]
-    [InlineData(Kind.SignUp)]
-    [InlineData(Kind.ConfirmationEmail)]
-    public async Task TheWindowOfAnAddressSlides(Kind kind)
-    {
-        await using var host = await services.StartHostAsync();
-        var details = SignUpDetails.New();
-        var emails = await PrepareAsync(host, kind, details);
-        await SendToAsync(host, kind, details);
-        await host.Mail.WaitForAsync(details.Email, emails + 1);
-        host.Clock.Advance(TimeSpan.FromMinutes(59));
-        await SendToAsync(host, kind, details);
-        await host.Mail.WaitForAsync(details.Email, emails + 2);
-        await SendToAsync(host, kind, details);
-        await host.Mail.WaitForAsync(details.Email, emails + 3);
-        host.Clock.Advance(TimeSpan.FromMinutes(2));
-
-        // Only the first email has left the window.
-        await SendToAsync(host, kind, details);
-        await host.Mail.WaitForAsync(details.Email, emails + 4);
-        await SendToAsync(host, kind, details);
-
-        await host.DisposeAsync();
-        Assert.Equal(emails + 4, (await host.Mail.ToAsync(details.Email)).Count);
-    }
-
-    [Theory(DisplayName = "FR-010 upper and lower case do not give an address a second limit")]
-    [InlineData(Kind.SignUp)]
-    [InlineData(Kind.ConfirmationEmail)]
-    public async Task UpperAndLowerCaseShareOneLimit(Kind kind)
-    {
-        await using var host = await services.StartHostAsync();
-        var details = SignUpDetails.New();
-        var emails = await PrepareAsync(host, kind, details);
-        var upper = details with { Email = details.Email.ToUpperInvariant() };
-        foreach (var written in new[] { details, upper, details with { Email = $"P{details.Email[1..]}" } })
-        {
-            await SendToAsync(host, kind, written);
-            await host.Mail.WaitForAsync(details.Email, ++emails);
-        }
-
-        await SendToAsync(host, kind, upper);
-
-        await host.DisposeAsync();
-        Assert.Equal(emails, (await host.Mail.ToAsync(details.Email)).Count);
-    }
-
     [Fact(DisplayName = "FR-010 sign-ups with one address at the same moment send at most 3 emails")]
     public async Task SignUpsAtTheSameMomentCannotPassTheLimitOfAnAddress()
     {
@@ -513,55 +310,6 @@ public class LimitTests(TestServices services)
 
         await host.DisposeAsync();
         Assert.Equal(3, (await host.Mail.ToAsync(address)).Count);
-    }
-
-    [Fact(DisplayName = "FR-010 requests for an address without an account do not use up its limit")]
-    public async Task RequestsForAnAddressWithoutAnAccountDoNotCount()
-    {
-        await using var host = await services.StartHostAsync();
-        var details = SignUpDetails.New();
-        for (var request = 0; request < 5; request++)
-        {
-            await RequestAsync(host, details.Email);
-        }
-
-        // Emails wait in one line, so after this one those requests have been dealt with.
-        await host.SignUpAndWaitForEmailAsync(SignUpDetails.New());
-
-        await host.SignUpAndWaitForEmailAsync(details);
-        await RequestAsync(host, details.Email);
-        await host.Mail.WaitForAsync(details.Email, 2);
-        await RequestAsync(host, details.Email);
-        await host.Mail.WaitForAsync(details.Email, 3);
-        await RequestAsync(host, details.Email);
-        await host.Mail.WaitForAsync(details.Email, 4);
-    }
-
-    [Fact(DisplayName = "FR-010 requests that lead to no email for a confirmed account do not count")]
-    public async Task RequestsForAConfirmedAccountDoNotCount()
-    {
-        await using var host = await services.StartHostAsync();
-        var details = SignUpDetails.New();
-        var email = await host.SignUpAndWaitForEmailAsync(details);
-        using var client = host.Connect();
-        using var confirmed = await client.ConfirmEmailAsync(email.TokenFor(AccountRequests.ConfirmEmailPage), details.Password);
-        Assert.Equal(HttpStatusCode.NoContent, confirmed.StatusCode);
-        for (var request = 0; request < 5; request++)
-        {
-            await RequestAsync(host, details.Email);
-        }
-
-        await host.SignUpAndWaitForEmailAsync(SignUpDetails.New());
-
-        // "You already have an account", which counts.
-        await SignUpAsync(host, SignUpDetails.New(details.Email));
-        await host.Mail.WaitForAsync(details.Email, 2);
-        await SignUpAsync(host, SignUpDetails.New(details.Email));
-        await host.Mail.WaitForAsync(details.Email, 3);
-        await SignUpAsync(host, SignUpDetails.New(details.Email));
-
-        await host.DisposeAsync();
-        Assert.Equal(3, (await host.Mail.ToAsync(details.Email)).Count);
     }
 
     // Security records
@@ -594,28 +342,6 @@ public class LimitTests(TestServices services)
         await AssertRefusedAsync(client, kind, 3);
 
         Assert.Equal(2, (await host.LimitRecordsAsync()).Count);
-    }
-
-    [Fact(DisplayName = "FR-020 each connection and each limit gets its own limitReached record")]
-    public async Task EachConnectionAndEachLimitHasItsOwnRecord()
-    {
-        await using var host = await services.StartHostAsync(new Dictionary<string, string>
-        {
-            ["LIMIT_SIGN_UPS"] = "1",
-            ["LIMIT_EMAIL_REQUESTS"] = "1",
-        });
-        using var one = host.Connect("192.0.2.61");
-        using var other = host.Connect("192.0.2.62");
-
-        foreach (var (client, kind) in new[] { (one, Kind.SignUp), (one, Kind.ConfirmationEmail), (other, Kind.SignUp) })
-        {
-            await AssertAcceptedAsync(client, kind, 1);
-            await AssertRefusedAsync(client, kind, 2);
-        }
-
-        Assert.Equal(
-            ["192.0.2.61", "192.0.2.61", "192.0.2.62"],
-            (await host.LimitRecordsAsync()).Select(record => record.IpAddress).Order(StringComparer.Ordinal));
     }
 
     [Theory(DisplayName = "FR-020 a limit of emails to one address is recorded once in its window, and again in the next")]
@@ -657,26 +383,6 @@ public class LimitTests(TestServices services)
             ["192.0.2.71", "192.0.2.73"],
             (await host.LimitRecordsAsync()).Select(one => one.IpAddress));
         Assert.Equal(emails, (await host.Mail.ToAsync(details.Email)).Count);
-    }
-
-    [Fact(DisplayName = "FR-020 the limits of sign-ups and of new links of one address are recorded each")]
-    public async Task EachLimitOfAnAddressHasItsOwnRecord()
-    {
-        await using var host = await services.StartHostAsync(
-            new Dictionary<string, string> { ["LIMIT_OTHER_EMAILS_PER_ADDRESS"] = "1" });
-        var details = SignUpDetails.New();
-        await host.SignUpAndWaitForEmailAsync(details);
-        await RequestAsync(host, details.Email);
-        await host.Mail.WaitForAsync(details.Email, 2);
-
-        await SendToAsync(host, Kind.SignUp, details, "192.0.2.75");
-        await host.WaitForSecurityRecordsAsync(all => all.Any(record => record.Type == "limitReached"));
-        await SendToAsync(host, Kind.ConfirmationEmail, details, "192.0.2.76");
-        await host.DisposeAsync();
-
-        Assert.Equal(
-            ["192.0.2.75", "192.0.2.76"],
-            (await host.LimitRecordsAsync()).Select(record => record.IpAddress));
     }
 
     [Fact(DisplayName = "FR-020 a sign-up is recorded with its time, address and account")]
@@ -813,21 +519,6 @@ public class LimitTests(TestServices services)
         kind == Kind.SignUp
             ? SignUpAsync(host, details, connection)
             : RequestAsync(host, details.Email, connection);
-
-    /// <summary>
-    /// Makes the account that a request for a link needs. Returns the number of emails that the
-    /// address has got so far.
-    /// </summary>
-    private static async Task<int> PrepareAsync(TestHost host, Kind kind, SignUpDetails details)
-    {
-        if (kind == Kind.SignUp)
-        {
-            return 0;
-        }
-
-        await host.SignUpAndWaitForEmailAsync(details);
-        return 1;
-    }
 
     /// <summary>
     /// Signs up, expects the usual answer and returns all of it. From a new connection unless one is

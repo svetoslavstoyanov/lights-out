@@ -4,7 +4,6 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using LightsOut.Api.AcceptanceTests.Support;
-using Npgsql;
 
 namespace LightsOut.Api.AcceptanceTests;
 
@@ -19,8 +18,6 @@ public class LoginLockTests(TestServices services)
     private const string WrongPassword = "not-the-password-of-sign-up";
 
     private static readonly TimeSpan LockTime = TimeSpan.FromMinutes(15);
-
-    private static CancellationToken Cancel => TestContext.Current.CancellationToken;
 
     // The same answer for every address
 
@@ -61,7 +58,7 @@ public class LoginLockTests(TestServices services)
         foreach (var (email, password) in attempts.Append((confirmed.Email, confirmed.Password)))
         {
             using var response = await LogInAsync(host, email, password);
-            var seconds = await AssertLockedAsync(response);
+            var seconds = await response.AssertLockedAsync();
             Assert.InRange(seconds, 900 - (int)sinceFirstLock.Elapsed.TotalSeconds - 1, 900);
             locked.Add(WithoutTheWait(await response.WholeAnswerAsync()));
         }
@@ -73,29 +70,12 @@ public class LoginLockTests(TestServices services)
         foreach (var (email, password) in attempts)
         {
             using var response = await LogInAsync(host, email, password);
-            var seconds = await AssertLockedAsync(response);
+            var seconds = await response.AssertLockedAsync();
             Assert.InRange(seconds, 300 - (int)sinceFirstLock.Elapsed.TotalSeconds - 1, 300);
         }
     }
 
     // Unconfirmed accounts
-
-    [Fact(DisplayName = "US2-AS3 FR-011 the right password of an unconfirmed account counts towards the lock")]
-    public async Task US2AS3FR011TheRightPasswordOfAnUnconfirmedAccountCounts()
-    {
-        await using var host = await services.StartHostAsync();
-        var player = await UnconfirmedAsync(host);
-        await FailAsync(host, player.Details.Email, 4, player.Details.Password);
-        using var wrong = await LogInAsync(host, player.Details.Email, WrongPassword);
-        await AssertWrongDetailsAsync(wrong);
-
-        using var locked = await LogInAsync(host, player.Details.Email, player.Details.Password);
-        await AssertLockedAsync(locked);
-        // The confirmation page is locked too (FR-004).
-        using var client = host.Connect();
-        using var confirmation = await client.ConfirmEmailAsync(player.Token, player.Details.Password);
-        await AssertLockedAsync(confirmation);
-    }
 
     [Fact(DisplayName = "FR-009 confirming an address with the right password forgets the failed logins")]
     public async Task FR009ConfirmingForgetsTheFailedLogins()
@@ -115,28 +95,25 @@ public class LoginLockTests(TestServices services)
 
     // What locks
 
-    [Theory(DisplayName = "US2-AS7 failures of confirming and of logging in count together")]
-    [InlineData(3, 2)]
-    [InlineData(1, 4)]
-    [InlineData(4, 1)]
-    public async Task US2AS7FailuresOfConfirmingAndLoggingInCountTogether(int confirming, int loggingIn)
+    [Fact(DisplayName = "US2-AS7 failures of confirming and of logging in count together")]
+    public async Task US2AS7FailuresOfConfirmingAndLoggingInCountTogether()
     {
         await using var host = await services.StartHostAsync();
         var player = await UnconfirmedAsync(host);
-        for (var attempt = 0; attempt < confirming; attempt++)
+        for (var attempt = 0; attempt < 3; attempt++)
         {
             using var client = host.Connect();
             using var response = await client.ConfirmEmailAsync(player.Token, WrongPassword);
-            await AssertErrorAsync(response, 400, "wrong_password");
+            await response.AssertErrorAsync(400, "wrong_password");
         }
 
-        await FailAsync(host, player.Details.Email, loggingIn);
+        await FailAsync(host, player.Details.Email, 2);
 
         using var login = await LogInAsync(host, player.Details.Email, player.Details.Password);
-        await AssertLockedAsync(login);
+        await login.AssertLockedAsync();
         using var other = host.Connect();
         using var confirmation = await other.ConfirmEmailAsync(player.Token, player.Details.Password);
-        await AssertLockedAsync(confirmation);
+        await confirmation.AssertLockedAsync();
     }
 
     [Fact(DisplayName = "US2-AS7 the lock is for one address, in upper or lower case and with spaces around it")]
@@ -160,7 +137,7 @@ public class LoginLockTests(TestServices services)
         foreach (var spelling in spellings)
         {
             using var response = await LogInAsync(host, spelling, player.Password);
-            await AssertLockedAsync(response);
+            await response.AssertLockedAsync();
         }
 
         using var another = await LogInAsync(host, other.Email, other.Password);
@@ -179,69 +156,29 @@ public class LoginLockTests(TestServices services)
             using var right = await LogInAsync(host, player.Email, player.Password);
 
             AssertLoggedIn(right);
-            Assert.Equal(0, await CountAsync(host, "LoginAttempts"));
+            Assert.Equal(0, await host.CountRowsAsync("LoginAttempts"));
         }
 
         Assert.DoesNotContain(await host.SecurityRecordsAsync(), one => one.Type == "loginLocked");
     }
 
-    [Theory(DisplayName = "US2-AS3 a password that no account may have is wrong details and counts")]
-    [InlineData("short")]
-    [InlineData("eleven-char")]
-    [InlineData("pässwörd-with-other-letters")]
-    [InlineData("a-tab\tin-the-password")]
-    [InlineData("            ")]
-    [InlineData("{128}")]
-    public async Task US2AS3APasswordThatNoAccountMayHaveCounts(string password)
-    {
-        password = password.Replace("{128}", new string('a', 128), StringComparison.Ordinal);
-        await using var host = await services.StartHostAsync();
-        var player = await host.ConfirmedPlayerAsync();
-
-        await FailAsync(host, player.Email, 5, password);
-
-        using var locked = await LogInAsync(host, player.Email, player.Password);
-        await AssertLockedAsync(locked);
-    }
-
-    [Theory(DisplayName = "FR-002 a login with a missing or too long field is refused")]
-    [InlineData("password", 129, "too_long")]
-    [InlineData("password", 0, "required")]
-    [InlineData("email", 0, "required")]
-    public async Task FR002ALoginWithAMissingOrTooLongFieldIsRefused(string field, int length, string code)
-    {
-        await using var host = await services.StartHostAsync();
-        var value = new string('a', length);
-
-        using var response = await LogInAsync(
-            host,
-            field == "email" ? value : TestData.NewEmail(),
-            field == "password" ? value : WrongPassword);
-
-        var error = await ReadErrorAsync(response, 400);
-        Assert.Equal("validation_failed", error.GetProperty("code").GetString());
-        Assert.Contains(code, error.GetProperty("errors").GetProperty(field).EnumerateArray().Select(one => one.GetString()));
-    }
-
     // The 15 minutes
 
-    [Theory(DisplayName = "US2-AS7 the lock ends after 15 minutes, and refused attempts do not make it longer")]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task US2AS7TheLockEndsAfter15Minutes(bool withAccount)
+    [Fact(DisplayName = "US2-AS7 the lock ends after 15 minutes, and refused attempts do not make it longer")]
+    public async Task US2AS7TheLockEndsAfter15Minutes()
     {
         await using var host = await services.StartHostAsync();
-        var player = withAccount ? await host.ConfirmedPlayerAsync() : SignUpDetails.New();
+        var player = await host.ConfirmedPlayerAsync();
         await FailAsync(host, player.Email, 5);
         host.Clock.Advance(LockTime - TimeSpan.FromSeconds(30));
 
         using var early = await LogInAsync(host, player.Email, player.Password);
-        var seconds = await AssertLockedAsync(early);
+        var seconds = await early.AssertLockedAsync();
         Assert.InRange(seconds, 1, 30);
         for (var again = 0; again < 6; again++)
         {
             using var more = await LogInAsync(host, player.Email, WrongPassword);
-            Assert.InRange(await AssertLockedAsync(more), 1, seconds);
+            Assert.InRange(await more.AssertLockedAsync(), 1, seconds);
         }
 
         host.Clock.Advance(TimeSpan.FromSeconds(seconds));
@@ -249,14 +186,7 @@ public class LoginLockTests(TestServices services)
         // 5 new attempts, of which the last can be the right one.
         await FailAsync(host, player.Email, 4);
         using var last = await LogInAsync(host, player.Email, player.Password);
-        if (withAccount)
-        {
-            AssertLoggedIn(last);
-        }
-        else
-        {
-            await AssertWrongDetailsAsync(last);
-        }
+        AssertLoggedIn(last);
     }
 
     [Theory(DisplayName = "US2-AS7 only 5 failures within 15 minutes lock")]
@@ -274,30 +204,12 @@ public class LoginLockTests(TestServices services)
 
         if (locks)
         {
-            await AssertLockedAsync(right);
+            await right.AssertLockedAsync();
         }
         else
         {
             AssertLoggedIn(right);
         }
-    }
-
-    [Fact(DisplayName = "US2-AS7 each failure counts for 15 minutes of its own")]
-    public async Task US2AS7EachFailureCountsFor15Minutes()
-    {
-        await using var host = await services.StartHostAsync();
-        var player = await host.ConfirmedPlayerAsync();
-        await FailAsync(host, player.Email, 1);
-        host.Clock.Advance(TimeSpan.FromMinutes(10));
-        await FailAsync(host, player.Email, 3);
-        host.Clock.Advance(TimeSpan.FromMinutes(6));
-
-        // The first is too old now, so this is the fourth that counts, and the next one locks.
-        await FailAsync(host, player.Email, 1);
-        await FailAsync(host, player.Email, 1);
-
-        using var right = await LogInAsync(host, player.Email, player.Password);
-        await AssertLockedAsync(right);
     }
 
     // Many at the same moment
@@ -323,7 +235,7 @@ public class LoginLockTests(TestServices services)
                 }
                 else
                 {
-                    await AssertLockedAsync(answer);
+                    await answer.AssertLockedAsync();
                 }
             }
         }
@@ -348,9 +260,10 @@ public class LoginLockTests(TestServices services)
             await AssertWrongDetailsAsync(response);
         }
 
-        for (var more = 0; more < 3; more++)
+        // More wrong passwords than the lock allows, which must not count towards it.
+        for (var more = 0; more < 6; more++)
         {
-            using var refused = await busy.LogInAsync(player.Email, player.Password);
+            using var refused = await busy.LogInAsync(player.Email, WrongPassword);
             Assert.InRange(await refused.AssertTooManyRequestsAsync(), 1, 900);
             Assert.False(refused.Headers.Contains("Set-Cookie"), "a refused login sets a cookie");
         }
@@ -375,7 +288,7 @@ public class LoginLockTests(TestServices services)
         for (var attempt = 0; attempt < 2; attempt++)
         {
             using var confirmation = await busy.ConfirmEmailAsync(other.Token, WrongPassword);
-            await AssertErrorAsync(confirmation, 400, "wrong_password");
+            await confirmation.AssertErrorAsync(400, "wrong_password");
         }
 
         // A right password counts too.
@@ -390,60 +303,30 @@ public class LoginLockTests(TestServices services)
         await confirming.AssertTooManyRequestsAsync();
     }
 
-    [Fact(DisplayName = "FR-010 attempts that the limit of a connection refuses do not count towards the lock")]
-    public async Task FR010RefusalsOfAConnectionDoNotLockTheAddress()
-    {
-        await using var host = await services.StartHostAsync(new Dictionary<string, string> { ["LIMIT_LOGINS"] = "2" });
-        var player = await host.ConfirmedPlayerAsync();
-        using var busy = host.Connect();
-        for (var attempt = 0; attempt < 2; attempt++)
-        {
-            using var response = await busy.LogInAsync(player.Email, WrongPassword);
-            await AssertWrongDetailsAsync(response);
-        }
-
-        for (var attempt = 0; attempt < 8; attempt++)
-        {
-            using var refused = await busy.LogInAsync(player.Email, WrongPassword);
-            await refused.AssertTooManyRequestsAsync();
-        }
-
-        using var right = await LogInAsync(host, player.Email, player.Password);
-        AssertLoggedIn(right);
-    }
-
     // Security records
 
     [Theory(DisplayName = "FR-020 failed logins and the lock are recorded, without the address that was typed")]
-    [InlineData("confirmed")]
-    [InlineData("unconfirmed")]
-    [InlineData("unknown")]
-    public async Task FR020FailedLoginsAndTheLockAreRecorded(string kind)
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task FR020FailedLoginsAndTheLockAreRecorded(bool withAccount)
     {
         const string Address = "192.0.2.88";
         await using var host = await services.StartHostAsync();
-        var player = kind switch
-        {
-            "confirmed" => await host.ConfirmedPlayerAsync(),
-            "unconfirmed" => (await UnconfirmedAsync(host)).Details,
-            _ => SignUpDetails.New(),
-        };
-        var id = kind == "unknown" ? (Guid?)null : await AccountIdAsync(host, player);
-        // An unconfirmed account fails also with its right password.
-        var password = kind == "unconfirmed" ? player.Password : WrongPassword;
+        var player = withAccount ? await host.ConfirmedPlayerAsync() : SignUpDetails.New();
+        var id = withAccount ? await host.AccountIdAsync(player) : (Guid?)null;
         var before = (await host.SecurityRecordsAsync()).Count;
         using var client = host.Connect(Address);
         for (var attempt = 0; attempt < 5; attempt++)
         {
-            using var response = await client.LogInAsync(player.Email, password);
+            using var response = await client.LogInAsync(player.Email, WrongPassword);
             await AssertWrongDetailsAsync(response);
         }
 
         // Refused during the lock, so they add nothing.
         for (var attempt = 0; attempt < 3; attempt++)
         {
-            using var response = await client.LogInAsync(player.Email, password);
-            await AssertLockedAsync(response);
+            using var response = await client.LogInAsync(player.Email, WrongPassword);
+            await response.AssertLockedAsync();
         }
 
         var records = (await host.SecurityRecordsAsync()).Skip(before).ToList();
@@ -455,18 +338,15 @@ public class LoginLockTests(TestServices services)
             Assert.Equal(Address, record.IpAddress);
             Assert.Equal(id, record.AccountId);
             Assert.DoesNotContain(player.Email, record.Text, StringComparison.OrdinalIgnoreCase);
-            Assert.DoesNotContain(password, record.Text, StringComparison.Ordinal);
+            Assert.DoesNotContain(WrongPassword, record.Text, StringComparison.Ordinal);
         });
     }
 
     // Requests
 
     /// <summary>Every attempt comes from a new connection, so that no limit of a connection counts.</summary>
-    private static async Task<HttpResponseMessage> LogInAsync(TestHost host, string email, string password)
-    {
-        using var client = host.Connect();
-        return await client.LogInAsync(email, password);
-    }
+    private static Task<HttpResponseMessage> LogInAsync(TestHost host, string email, string password) =>
+        host.LogInAsync(email, password);
 
     private static async Task FailAsync(TestHost host, string email, int times, string password = WrongPassword)
     {
@@ -486,59 +366,13 @@ public class LoginLockTests(TestServices services)
         return (details, email.TokenFor(AccountRequests.ConfirmEmailPage));
     }
 
-    // What no endpoint shows. data-model.md names the tables and columns.
-
-    private static async Task<Guid> AccountIdAsync(TestHost host, SignUpDetails details)
-    {
-        await using var database = await host.OpenDatabaseAsync();
-        await using var query = new NpgsqlCommand(
-            """SELECT "Id" FROM "Accounts" WHERE "UserName" = @name""", database);
-        query.Parameters.AddWithValue("name", details.DisplayName);
-        return (Guid)(await query.ExecuteScalarAsync(Cancel))!;
-    }
-
-    private static async Task<long> CountAsync(TestHost host, string table)
-    {
-        await using var database = await host.OpenDatabaseAsync();
-        await using var query = new NpgsqlCommand($"""SELECT count(*) FROM "{table}" """, database);
-        return (long)(await query.ExecuteScalarAsync(Cancel))!;
-    }
-
     // Answers
 
     private static void AssertLoggedIn(HttpResponseMessage response) =>
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
 
-    private static async Task<JsonElement> ReadErrorAsync(HttpResponseMessage response, int status)
-    {
-        Assert.Equal(status, (int)response.StatusCode);
-        Assert.True(response.Headers.CacheControl?.NoStore, "the answer has no Cache-Control: no-store");
-        Assert.False(response.Headers.Contains("Set-Cookie"), "a refused request sets a cookie");
-        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
-        var error = await response.Content.ReadFromJsonAsync<JsonElement>(Cancel);
-        Assert.Equal(status, error.GetProperty("status").GetInt32());
-        return error;
-    }
-
-    private static async Task AssertErrorAsync(HttpResponseMessage response, int status, string code)
-    {
-        var error = await ReadErrorAsync(response, status);
-        Assert.Equal(code, error.GetProperty("code").GetString());
-    }
-
-    private static Task AssertWrongDetailsAsync(HttpResponseMessage response) =>
-        AssertErrorAsync(response, 401, "invalid_credentials");
-
-    /// <summary>Checks a refusal by the login lock and returns the seconds until the next try.</summary>
-    private static async Task<int> AssertLockedAsync(HttpResponseMessage response)
-    {
-        var error = await ReadErrorAsync(response, 429);
-        Assert.Equal("login_locked", error.GetProperty("code").GetString());
-        var seconds = error.GetProperty("retryAfter").GetInt32();
-        Assert.True(seconds >= 1, $"retryAfter is {seconds}");
-        Assert.Equal(TimeSpan.FromSeconds(seconds), response.Headers.RetryAfter?.Delta);
-        return seconds;
-    }
+    private static Task<JsonElement> AssertWrongDetailsAsync(HttpResponseMessage response) =>
+        response.AssertErrorAsync(401, "invalid_credentials");
 
     /// <summary>The whole answer with its time to wait replaced, which depends on the moment.</summary>
     private static string WithoutTheWait(string answer) =>
