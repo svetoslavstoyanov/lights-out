@@ -1,4 +1,4 @@
-import { zDeleteAccountRequest } from "@lights-out/api-client/rules";
+import { password } from "#lib/rules.ts";
 
 /** What the browser checks before the API does. */
-export const deleteAccountRules = { password: zDeleteAccountRequest.shape.password };
+export const deleteAccountRules = { password };

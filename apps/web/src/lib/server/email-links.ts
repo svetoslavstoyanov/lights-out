@@ -1,12 +1,12 @@
 import { checkEmailLink, type EmailLinkState, toResult } from "@lights-out/api-client";
-import { zEmailLinkCheckRequest } from "@lights-out/api-client/rules";
 import type { RequestEvent } from "@sveltejs/kit";
+import { token as tokenRule } from "#lib/rules.ts";
 import { createRequestClient } from "./api.ts";
 import { openErrorPage } from "./errors.ts";
 
 /** The token of the link, or nothing when it is missing or too long to be one of ours. */
 export function readToken(url: URL): string | undefined {
-  const { data } = zEmailLinkCheckRequest.shape.token.safeParse(url.searchParams.get("token"));
+  const { data } = tokenRule.safeParse(url.searchParams.get("token"));
   return data || undefined;
 }
 

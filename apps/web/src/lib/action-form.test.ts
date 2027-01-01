@@ -1,11 +1,11 @@
 import { setTimeout as sleep } from "node:timers/promises";
-import { zSignUpRequest } from "@lights-out/api-client/rules";
 import { FieldApi } from "@tanstack/svelte-form";
 import { beforeEach, expect, it, onTestFinished, vi } from "vite-plus/test";
 import type { ActionResult } from "$app/forms";
 import type { FailedForm } from "./forms.ts";
 import { m } from "#lib/paraglide/messages.js";
 import { live } from "./refresh.svelte.ts";
+import { displayName, email, newPassword as password } from "./rules.ts";
 import { createActionForm } from "./action-form.svelte.ts";
 
 // SvelteKit calls the function that it gets when a form is sent. The tests do the same.
@@ -21,7 +21,6 @@ vi.mock("$app/forms", () => ({
 vi.mock("$app/navigation", () => ({ refreshAll: async () => {} }));
 vi.mock("$app/state", () => ({ page: {}, navigating: {} }));
 
-const { email, displayName, password } = zSignUpRequest.shape;
 const empty = { email: "", password: "", displayName: "" };
 const right = { email: "name@example.com", password: "a good password", displayName: "Max-1" };
 

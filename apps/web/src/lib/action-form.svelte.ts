@@ -23,7 +23,7 @@ interface ActionFormOptions<Values> {
 
 /**
  * A form with a form action, which works without JavaScript. With it, TanStack Form keeps the
- * values and checks them with the rules of the server, and SvelteKit sends them. Call it while the
+ * values and checks them with our own rules, and SvelteKit sends them. Call it while the
  * page is created. research.md 10 of specs/002-accounts says how both work together.
  */
 export function createActionForm<Values extends FailedForm["values"]>({

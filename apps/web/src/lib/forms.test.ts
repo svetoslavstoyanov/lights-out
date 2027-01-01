@@ -1,11 +1,16 @@
 import { expect, it } from "vite-plus/test";
 import { z } from "zod";
-import { zSignUpRequest } from "@lights-out/api-client/rules";
 import { findErrors, toTexts } from "./forms.ts";
 import { m } from "#lib/paraglide/messages.js";
+import { displayName, email, newPassword as password } from "./rules.ts";
 
-const { email, password, displayName, termsVersion } = zSignUpRequest.shape;
-const rules = { email, password, displayName, termsVersion, isAtLeast16: z.literal(true) };
+const rules = {
+  email,
+  password,
+  displayName,
+  termsVersion: z.string(),
+  isAtLeast16: z.literal(true),
+};
 const right = {
   email: "name@example.com",
   password: "a good password",

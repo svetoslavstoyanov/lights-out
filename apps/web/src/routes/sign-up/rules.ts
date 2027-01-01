@@ -1,7 +1,6 @@
 import { zSignUpRequest } from "@lights-out/api-client/rules";
 import { z } from "zod";
-
-const { email, password, displayName, termsVersion } = zSignUpRequest.shape;
+import { displayName, email, newPassword } from "#lib/rules.ts";
 
 /**
  * What the browser and the web server check before the API does. The one checkbox for the terms and
@@ -9,9 +8,9 @@ const { email, password, displayName, termsVersion } = zSignUpRequest.shape;
  */
 export const signUpRules = {
   email,
-  password,
+  password: newPassword,
   displayName,
   // The generated rule also allows `false`.
   isAtLeast16: z.literal(true),
-  termsVersion,
+  termsVersion: zSignUpRequest.shape.termsVersion,
 };
