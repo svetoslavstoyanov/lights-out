@@ -83,10 +83,10 @@ A builder changes behaviour and updates a few tests, not dozens.
 
 **Checks**
 
-- **FR-001**: All checks of a pull request MUST finish in under 10 minutes for a change to product code.
+- **FR-001**: The goal is that all checks of a pull request finish in under 10 minutes for a change to product code. If they do not, the human decides what happens.
 - **FR-002**: Tests of the project's own commands and workflow MUST run when the files they cover change, and MUST be runnable by hand at any time.
 - **FR-003**: The app is no longer required to work without JavaScript. The statements in features 002 and 003 that require it MUST be removed, and so MUST all tests that turn JavaScript off.
-- **FR-004**: Passwords and other secrets MUST still never appear in a web address, also if a form is sent before the page's scripts have loaded.
+- **FR-004**: Passwords and other secrets MUST still never appear in a web address, also if a form is sent before the page's scripts have loaded. A page test checks that every form sends by POST.
 
 **API structure**
 
@@ -94,7 +94,7 @@ A builder changes behaviour and updates a few tests, not dozens.
 - **FR-006**: A feature MUST use another feature only through its interfaces, and only the owning feature reads or changes its tables. Shared code holds technical matters only. Automatic tests MUST check these rules. Only services and repositories need interfaces.
 - **FR-007**: The restructuring MUST NOT change behaviour, including status codes, headers and cookies, the order in which a request is checked and counted towards limits, answer times that hide whether an account exists, emails and log contents. It MUST NOT change stored data, error codes, security records, limits or the published API description, The one exception is validation limits that the published description may no longer carry. Actions that change several features at once, such as deleting an account, MUST still happen completely or not at all.
 
-- **FR-013**: For now the browser MAY repeat the server's validation rules by hand. The server checks every request, whatever the browser does. The constitution's rule that request rules are defined once MUST be changed to match.
+- **FR-013**: For now the browser MUST repeat the server's validation rules by hand. The server checks every request, whatever the browser does. The constitution's rule that request rules are defined once MUST be changed to match.
 
 **Tests**
 
@@ -111,13 +111,14 @@ A builder changes behaviour and updates a few tests, not dozens.
 
 ### Measurable Outcomes
 
-- **SC-001**: The checks of a pull request finish in under 10 minutes, down from about 26.
+- **SC-001**: The checks of a pull request finish in under 10 minutes, down from about 26. This feature changes the scripts and workflow, so their tests run on its own pull request: they are left out of the measurement there, and the next pull request with only product code confirms it.
 - **SC-002**: A player finds no difference in any page, message or email.
 - **SC-003**: The lines of test code go down from about 41,000. Half is the aim, not a condition: FR-008 to FR-010 decide what is removed, and the real number is reported.
 - **SC-004**: No security or data protection rule of features 001 to 003 is left without a test.
 
 ## Assumptions
 
+- Accepted risk: a change to product code can break a test of the project's commands. It then shows only in a pull request into `main`, or in a full run by hand.
 - Validation rules in the browser are written by hand until a later spec fetches or generates them from the server. Until then the two can drift apart, and a player then sees the server's error.
 - The plan uses the current approach recommended by FluentValidation, and keeps ASP.NET Identity for accounts and sign-in.
 - The browser tests may run as several jobs at once.

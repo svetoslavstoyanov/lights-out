@@ -22,11 +22,11 @@
 **Independent Test**: the duration of the checks on the pull request.
 
 - [ ] T003 [QA] [US1] Change the workflow tests to `contracts/checks.md`: two browser parts, tooling steps that run only for covered files or into `main`, in `tests/e2e/tooling/us3-workflow.spec.ts`. They fail.
-- [ ] T004 [QA] [US1] First list the security and data protection rules of 001 to 003 with their tests in `specs/004-technical-cleanup/security-coverage.md` (FR-015). Then remove every test that turns JavaScript off from `tests/e2e/browser/`. Where one is the only check of a security rule (redirects after logout, reset, deletion, password and name change; secrets never in an address, FR-004), replace it with a test that runs with JavaScript. List what was removed in `specs/004-technical-cleanup/dropped-tests.md`.
+- [ ] T004 [QA] [US1] First list the security and data protection rules of 001 to 003 with their tests in `specs/004-technical-cleanup/security-coverage.md` (FR-015). Then remove every test that turns JavaScript off from `tests/e2e/browser/`. Where one is the only check of a security rule (redirects after logout, reset, deletion, password and name change; secrets never in an address, FR-004), replace it with a test that runs with JavaScript. Add a page test in `apps/web/src/` that every form sends by POST (FR-004). List what was removed in `specs/004-technical-cleanup/dropped-tests.md`.
 - [ ] T005 [DEV] [US1] Remove the no-JavaScript promises from `specs/002-accounts/contracts/web.md` and `specs/003-profile-account-deletion/contracts/web.md`. Forms still send by POST.
 - [ ] T006 [DEV] [US1] Split the browser job and add the file condition to the tooling steps in `.github/workflows/checks.yml` and, if needed, `scripts/verify.ts` with its tests.
 - [ ] T007 [DEV] [US1] Update `docs/performance.md`, `docs/decisions/0003-merge-rules.md` (new check names) and `specs/001-project-setup/plan.md`.
-- [ ] T008 [QA] [US1] Run all checks, including the tooling tests, and report the durations.
+- [ ] T008 [QA] [US1] Run all checks, including the tooling tests, and report the durations, also without the `tooling` jobs (SC-001).
 
 **Checkpoint**: with the human's permission, push and open the draft pull request. The human changes both rulesets to `browser (1)` and `browser (2)`. Read the durations on GitHub.
 
@@ -41,12 +41,12 @@
 These tasks run one at a time. Unit tests move with their code. Give DEV tasks of this story to `developer` with `model: opus`.
 
 - [ ] T009 [QA] [US2] Before any move, add API tests for what controllers can change by accident and no test covers yet (FR-014): headers and cookies, log contents, unreadable body, wrong content type, missing body, number sent as text, order of validation and the two kinds of limits, private by default. In `API-TESTS/LightsOut.Api.AcceptanceTests/`. They pass today.
-- [ ] T010 [QA] [US2] Structure tests for rules 1 to 4 of `contracts/structure.md` with ArchUnitNET in `API-TESTS/LightsOut.Api.Tests/Architecture/`. Skipped until T019.
-- [ ] T011 [DEV] [US2] Move the technical code to `API/Common/` (Email, Errors, Logging, OpenApi, Passwords, Security, Settings). Only files and namespaces change. Where it needs a feature, follow the last paragraph of `contracts/structure.md`.
+- [ ] T010 [DEV] [US2] Structure tests for rules 1 to 4 of `contracts/structure.md` with ArchUnitNET in `API-TESTS/LightsOut.Api.Tests/Architecture/`. Skipped until T019.
+- [ ] T011 [DEV] [US2] Move the technical code to `API/Common/` (Cleanup, Email, Errors, Logging, OpenApi, Passwords, Security, Settings). Files and namespaces change, and each feature's cleanup moves to that feature, as `contracts/structure.md` says. Where it needs a feature, follow the last paragraph of `contracts/structure.md`.
 - [ ] T012 [DEV] [US2] Add controller support in `API/Program.cs` with what `plan.md` lists: `bad_request` for unreadable bodies, no implicit required, JSON options, field names in `ApiErrorWriter`, private by default.
 - [ ] T013 [DEV] [US2] Add the FluentValidation package, the shared asynchronous validation filter and the marker attributes for required and email in `API/Common/Validation/`.
 - [ ] T014 [DEV] [US2] Move Status to `API/Features/Status/` as a controller. This is the first pattern the other features follow.
-- [ ] T015 [DEV] [US2] Move Sessions to `API/Features/Sessions/`: controller, services, repositories, interfaces, validators.
+- [ ] T015 [DEV] [US2] Move Sessions to `API/Features/Sessions/`: controller, services, repositories, interfaces, validators, the login lock and the cleanup of sessions and login attempts.
 - [ ] T016 [DEV] [US2] Move sign-up, confirmation, reset and the current account to `API/Features/Accounts/`, the same way.
 - [ ] T017 [DEV] [US2] Move name change, password change and deletion to `API/Features/Accounts/`. Transactions and lock order stay.
 - [ ] T018 [DEV] [US2] Make the limits work on controller actions, and remove the Minimal API code and .NET's `AddValidation`.
@@ -65,7 +65,7 @@ These tasks run one at a time. Unit tests move with their code. Give DEV tasks o
 
 **Independent Test**: FR-008 to FR-011, and the line count.
 
-Each task writes what it removed to `dropped-tests.md`, with the spec the case came from. T023 to T025 write their lists in their reports, and the main session adds them to the file.
+Each task writes what it removed to `dropped-tests.md`, with the spec the case came from. Before any task removes a security, data protection or permission test, it names the covering test in `security-coverage.md` (FR-015). T023 to T025 write their lists and coverage changes in their reports, and the main session adds them to both files.
 
 - [ ] T023 [QA] [P] [US3] Trim the API acceptance tests in `API-TESTS/LightsOut.Api.AcceptanceTests/`: each rule once. Keep `security-coverage.md` current (FR-015).
 - [ ] T024 [QA] [P] [US3] Trim `tests/e2e/browser/`: main path and main error of each user story, one accessibility check of each page, and the security rules that only a browser can show.

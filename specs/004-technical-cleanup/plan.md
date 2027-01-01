@@ -43,7 +43,7 @@ apps/api/src/LightsOut.Api/
       Repositories/  the only code that queries this feature's tables
       Requests/      request models and their validators
       Entities/
-  Common/       Email, Errors, Logging, OpenApi, Passwords, Security, Settings, Validation
+  Common/       Cleanup, Email, Errors, Logging, OpenApi, Passwords, Security, Settings, Validation
   Data/         AppDbContext, Migrations
   Program.cs
 ```

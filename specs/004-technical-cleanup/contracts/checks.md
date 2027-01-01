@@ -11,3 +11,5 @@ Covered files: `scripts/**`, `.github/**`, `tests/e2e/tooling/**`, `tests/e2e/su
 The steps are skipped, not the job: a skipped matrix job reports no `tooling (1)`, and a pull request would wait for it forever.
 
 Locally, `vp run verify` still runs everything.
+
+Accepted risk: a product change can break a tooling test, which then shows only on a pull request into `main` or in a full run.
