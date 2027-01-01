@@ -69,12 +69,16 @@ public static partial class RequestLog
                     app.Logger,
                     context.Request.Method,
                     // The pattern, without its values. An unknown address has none.
-                    (endpoint as RouteEndpoint)?.RoutePattern.RawText,
+                    PatternOf(endpoint),
                     status,
                     Stopwatch.GetElapsedTime(start).TotalMilliseconds,
                     traceId);
             }
         });
+
+    /// <summary>MVC removes the first slash.</summary>
+    private static string? PatternOf(Endpoint? endpoint) =>
+        endpoint is RouteEndpoint { RoutePattern.RawText: { } pattern } ? $"/{pattern.TrimStart('/')}" : null;
 
     /// <summary>
     /// The name and places in the code of an exception and its causes. Their messages stay out,

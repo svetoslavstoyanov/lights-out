@@ -1,4 +1,5 @@
 using LightsOut.Api.Accounts;
+using LightsOut.Api.Common;
 using LightsOut.Api.Common.Cleanup;
 using LightsOut.Api.Common.Email;
 using LightsOut.Api.Common.Errors;
@@ -21,6 +22,7 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.AddLogs();
 builder.Services.AddApiErrors();
+builder.Services.AddApiControllers();
 builder.Services.AddApiSettings(ApiSettingsExtensions.IsDocumentBuild);
 builder.Services.AddApiDocument();
 builder.Services.AddSingleton(TimeProvider.System);
@@ -59,5 +61,6 @@ var api = app.MapApiGroup();
 api.MapStatus();
 api.MapAccounts();
 api.MapSessions();
+app.MapControllers();
 
 app.Run();
