@@ -161,8 +161,8 @@ const formatted = [
   },
   {
     kind: "C#",
-    file: "apps/api/src/LightsOut.Api/Status/StatusReport.cs",
-    other: "apps/api/src/LightsOut.Api/Status/DatabaseCheck.cs",
+    file: "apps/api/src/LightsOut.Api/Data/AppDbContext.cs",
+    other: "apps/api/src/LightsOut.Api/Data/CamelCaseName.cs",
     folder: "apps/web",
     mess: messyCSharp,
   },
@@ -267,8 +267,8 @@ test("US5 hooks: a half written or deleted file never blocks the edit", async ({
     const broken = {
       "apps/web/src/lib/qa-broken.ts": "export const = {\n",
       "apps/web/src/lib/qa-broken.svelte": "<div>\n  <span>\n</div>\n{#if}\n",
-      "apps/api/src/LightsOut.Api/Status/QaBroken.cs":
-        "namespace LightsOut.Api.Status;\n\npublic class {\n    void (\n",
+      "apps/api/src/LightsOut.Api/QaBroken.cs":
+        "namespace LightsOut.Api;\n\npublic class {\n    void (\n",
     };
     for (const [path, text] of Object.entries(broken)) write(prepared.path, path, text);
     const deleted = ["ts", "svelte", "cs"].map((type) => `apps/web/src/lib/qa-deleted.${type}`);

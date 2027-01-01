@@ -11,7 +11,8 @@ import { andRestore, check, commit, edit, expectFailure, git } from "../support/
 const command = "verify:generated";
 const description = "apps/api/openapi/v1.json";
 const clientTypes = "packages/api-client/src/generated/types.gen.ts";
-const statusModel = "apps/api/src/LightsOut.Api/Status/StatusReport.cs";
+// Found by its name, wherever the API keeps it.
+const statusModel = "apps/api/src/*/StatusReport.cs";
 const designValues = "packages/tokens/tokens.json";
 const designCss = "packages/tokens/tokens.css";
 const englishTexts = "apps/web/messages/en.json";
@@ -50,7 +51,9 @@ test("US4-AS2 up-to-date generated code passes verify:generated", async ({ prepa
 test("US4-AS2 a changed API model without regenerated code fails verify:generated", async ({
   prepared,
 }) => {
-  await refuses(prepared, statusModel, (text) => text.replaceAll("CheckedAt", "ReportedAt"));
+  const path = (await git(prepared, prepared.path, "ls-files", statusModel)).trim();
+
+  await refuses(prepared, path, (text) => text.replaceAll("CheckedAt", "ReportedAt"));
 });
 
 // Each half alone, so that neither is left out of the comparison.
