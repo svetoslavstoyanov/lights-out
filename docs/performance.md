@@ -56,7 +56,7 @@ It counts a first visit: scripts, styles, images and the fonts for basic Latin l
 
 **3. Pull request checks.** On GitHub, open the "checks" run of the pull request and read its total duration. Nothing fails at 10 minutes. The time limits of the jobs in `.github/workflows/checks.yml` are longer, and only stop a job that hangs.
 
-The limit has not been met since feature 002:
+Feature 002 and 003 did not meet the limit. Feature 004 was made to meet it again:
 
 | Date | Pull request | Total | Slowest jobs |
 |---|---|---|---|
@@ -64,6 +64,7 @@ The limit has not been met since feature 002:
 | 2026-12-28 | 003, after its first user story | More than 20 minutes | `tooling (2)` 20, `tooling (3)` 17 (stopped by its limit), `browser` 13 |
 | 2026-12-29 | 003, with all three user stories | 26 minutes | `tooling (2)` 26, `tooling (1)` 24, `browser` 14 |
 | 2027-01-01 | 004, after its first user story | 6 minutes without `tooling`, 22 with it | `browser (2)` 6, `browser (1)` 6, `api` 4 |
+| 2027-01-01 | 004, with all three user stories | 3 minutes without `tooling`, 10 with it | `browser (2)` 3, `api` 3, `browser (1)` 3 |
 
 It was decided on 2026-12-28 to raise only the time limits of the jobs in 003, and to make the checks faster afterwards as separate work. Two things took most of the time: the browser tests ran in one job with two at a time, and `tooling` ran all checks once more in a fresh clone.
 
