@@ -94,12 +94,17 @@ public sealed class AccountEmailsTests : IClassFixture<TestDatabase>, IAsyncDisp
 
     private Task UntilAcceptedAsync(int count) => UntilAsync(() => _server.Accepted.Count >= count);
 
-    /// <summary>The token in the newest email, once there are this many.</summary>
-    private async Task<string> TokenAsync(int count)
+    /// <summary>The newest email, once there are this many.</summary>
+    private async Task<MimeMessage> EmailAsync(int count)
     {
         await UntilAcceptedAsync(count);
         using var raw = new MemoryStream(Encoding.UTF8.GetBytes(_server.Accepted.Last().Raw));
-        using var message = MimeMessage.Load(raw, Cancel);
+        return MimeMessage.Load(raw, Cancel);
+    }
+
+    private async Task<string> TokenAsync(int count)
+    {
+        using var message = await EmailAsync(count);
         return Regex.Match(
             message.TextBody!, @"^http://web\.test/confirm-email\?token=([0-9a-f]{64})\r?$", RegexOptions.Multiline).Groups[1].Value;
     }
@@ -183,7 +188,17 @@ public sealed class AccountEmailsTests : IClassFixture<TestDatabase>, IAsyncDisp
     }
 
     // No account has the address in these tests, as after a real deletion.
-    private void AddAccountDeleted() => _app.Services.GetRequiredService<IAccountEmails>().AddAccountDeleted(_email, "en");
+    private void AddAccountDeleted(string language = "en") =>
+        _app.Services.GetRequiredService<IAccountEmails>().AddAccountDeleted(_email, language);
+
+    [Fact]
+    public async Task TheFinalEmailIsInTheLanguageOfTheAccount()
+    {
+        AddAccountDeleted("en-XA");
+
+        using var email = await EmailAsync(1);
+        Assert.Equal("Ýööúúŕ ááććööúúńţ ŵááš ďééĺééţééď", email.Subject);
+    }
 
     [Fact]
     public async Task TheFinalEmailIsTriedThreeTimesAndNoLogLineHasItsAddress()
