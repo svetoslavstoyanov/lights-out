@@ -139,6 +139,11 @@ export const zDeleteAccountBody = zDeleteAccountRequest;
  */
 export const zDeleteAccountResponse = z.void();
 
+/**
+ * The API works. The database may still be unavailable.
+ */
+export const zGetStatusResponse = zStatusReport;
+
 export const zLogInBody = zLogInRequest;
 
 /**
@@ -150,8 +155,3 @@ export const zLogInResponse = z.void();
  * Logged out
  */
 export const zLogOutResponse = z.void();
-
-/**
- * The API works. The database may still be unavailable.
- */
-export const zGetStatusResponse = zStatusReport;

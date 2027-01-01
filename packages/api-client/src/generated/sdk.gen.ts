@@ -174,6 +174,15 @@ export const deleteAccount = <ThrowOnError extends boolean = false>(options: Opt
 });
 
 /**
+ * Report whether the API and database work
+ */
+export const getStatus = <ThrowOnError extends boolean = false>(options: Options<GetStatusData, ThrowOnError>): RequestResult<GetStatusResponses, GetStatusErrors, ThrowOnError> => options.client.get<GetStatusResponses, GetStatusErrors, ThrowOnError>({
+    responseValidator: async (data) => await zGetStatusResponse.parseAsync(data),
+    url: '/api/v1/status',
+    ...options
+});
+
+/**
  * Start a session
  */
 export const logIn = <ThrowOnError extends boolean = false>(options: Options<LogInData, ThrowOnError>): RequestResult<LogInResponses, LogInErrors, ThrowOnError> => options.client.post<LogInResponses, LogInErrors, ThrowOnError>({
@@ -197,14 +206,5 @@ export const logOut = <ThrowOnError extends boolean = false>(options: Options<Lo
             type: 'apiKey'
         }],
     url: '/api/v1/sessions/current',
-    ...options
-});
-
-/**
- * Report whether the API and database work
- */
-export const getStatus = <ThrowOnError extends boolean = false>(options: Options<GetStatusData, ThrowOnError>): RequestResult<GetStatusResponses, GetStatusErrors, ThrowOnError> => options.client.get<GetStatusResponses, GetStatusErrors, ThrowOnError>({
-    responseValidator: async (data) => await zGetStatusResponse.parseAsync(data),
-    url: '/api/v1/status',
     ...options
 });

@@ -59,7 +59,6 @@ app.UseAccountLimits();
 
 var api = app.MapApiGroup();
 api.MapAccounts();
-api.MapSessions();
 app.MapControllers();
 
 app.Run();

@@ -647,6 +647,45 @@
         ]
       }
     },
+    "/api/v1/status": {
+      "get": {
+        "tags": [
+          "Status"
+        ],
+        "summary": "Report whether the API and database work",
+        "operationId": "getStatus",
+        "responses": {
+          "200": {
+            "description": "The API works. The database may still be unavailable.",
+            "headers": {
+              "Cache-Control": {
+                "description": "Always no-store",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusReport"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected failure",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/sessions": {
       "post": {
         "tags": [
@@ -694,8 +733,8 @@
               }
             }
           },
-          "400": {
-            "description": "validation_failed or bad_request",
+          "401": {
+            "description": "invalid_credentials, the same for a wrong password, an unknown address and one that is not confirmed yet",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -704,8 +743,8 @@
               }
             }
           },
-          "401": {
-            "description": "invalid_credentials, the same for a wrong password, an unknown address and one that is not confirmed yet",
+          "400": {
+            "description": "validation_failed or bad_request",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -764,45 +803,6 @@
             "session": [ ]
           }
         ]
-      }
-    },
-    "/api/v1/status": {
-      "get": {
-        "tags": [
-          "Status"
-        ],
-        "summary": "Report whether the API and database work",
-        "operationId": "getStatus",
-        "responses": {
-          "200": {
-            "description": "The API works. The database may still be unavailable.",
-            "headers": {
-              "Cache-Control": {
-                "description": "Always no-store",
-                "schema": {
-                  "type": "string"
-                }
-              }
-            },
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/StatusReport"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Unexpected failure",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          }
-        }
       }
     }
   },
@@ -1115,10 +1115,10 @@
       "name": "Accounts"
     },
     {
-      "name": "Sessions"
+      "name": "Status"
     },
     {
-      "name": "Status"
+      "name": "Sessions"
     }
   ]
 }

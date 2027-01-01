@@ -429,6 +429,31 @@ export type DeleteAccountResponses = {
 
 export type DeleteAccountResponse = DeleteAccountResponses[keyof DeleteAccountResponses];
 
+export type GetStatusData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/status';
+};
+
+export type GetStatusErrors = {
+    /**
+     * Unexpected failure
+     */
+    500: ApiError;
+};
+
+export type GetStatusError = GetStatusErrors[keyof GetStatusErrors];
+
+export type GetStatusResponses = {
+    /**
+     * The API works. The database may still be unavailable.
+     */
+    200: StatusReport;
+};
+
+export type GetStatusResponse = GetStatusResponses[keyof GetStatusResponses];
+
 export type LogInData = {
     body: LogInRequest;
     path?: never;
@@ -494,28 +519,3 @@ export type LogOutResponses = {
 };
 
 export type LogOutResponse = LogOutResponses[keyof LogOutResponses];
-
-export type GetStatusData = {
-    body?: never;
-    path?: never;
-    query?: never;
-    url: '/api/v1/status';
-};
-
-export type GetStatusErrors = {
-    /**
-     * Unexpected failure
-     */
-    500: ApiError;
-};
-
-export type GetStatusError = GetStatusErrors[keyof GetStatusErrors];
-
-export type GetStatusResponses = {
-    /**
-     * The API works. The database may still be unavailable.
-     */
-    200: StatusReport;
-};
-
-export type GetStatusResponse = GetStatusResponses[keyof GetStatusResponses];
