@@ -104,9 +104,14 @@ public sealed class LogInTests : IClassFixture<TestDatabase>, IAsyncDisposable
 
     /// <summary>The key of the new session, or the code of the error.</summary>
     private static async Task<(string? Key, string? Code)> LogInAsync(
-        WebApplicationFactory<Program> app, string email, string password)
+        WebApplicationFactory<Program> app, string email, string password, string? oldKey = null)
     {
         using var client = app.ConnectFrom("127.0.0.1", "192.0.2.1");
+        if (oldKey is not null)
+        {
+            client.DefaultRequestHeaders.Add("Cookie", $"session={oldKey}");
+        }
+
         using var response = await client.PostAsJsonAsync(
             new Uri("/api/v1/sessions", UriKind.Relative), new { email, password, stayLoggedIn = false }, Cancel);
         Assert.True(response.Headers.CacheControl?.NoStore);
@@ -117,6 +122,23 @@ public sealed class LogInTests : IClassFixture<TestDatabase>, IAsyncDisposable
 
         Assert.False(response.Headers.Contains("Set-Cookie"));
         return (null, (await response.Content.ReadFromJsonAsync<JsonElement>(Cancel)).GetProperty("code").GetString());
+    }
+
+    [Fact]
+    public async Task ARefusedLoginLeavesTheSessionOfTheBrowser()
+    {
+        var player = await SaveAsync();
+        var unconfirmed = await SaveAsync(confirmed: false);
+        var (old, _) = await LogInAsync(_app, player.Email!, Password);
+
+        Assert.Equal("invalid_credentials", (await LogInAsync(_app, unconfirmed.Email!, Password, old)).Code);
+        for (var time = 0; time < 5; time++)
+        {
+            Assert.Equal("invalid_credentials", (await LogInAsync(_app, player.Email!, WrongPassword, old)).Code);
+        }
+
+        Assert.Equal("login_locked", (await LogInAsync(_app, player.Email!, Password, old)).Code);
+        Assert.Equal(1, await SessionsAsync(player));
     }
 
     [Fact]

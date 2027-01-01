@@ -80,6 +80,31 @@ public class CleanupTests(TestDatabase database) : IClassFixture<TestDatabase>
     }
 
     [Fact]
+    public async Task ASessionStaysThatIsActiveMeanwhile()
+    {
+        var account = TestDatabase.NewAccount();
+        account.Id = Guid.NewGuid();
+        account.EmailConfirmed = true;
+        var session = new Session
+        {
+            KeyHash = Guid.NewGuid().ToByteArray(),
+            AccountId = account.Id,
+            LastActivityAt = Now - TimeSpan.FromDays(1),
+        };
+        await SaveAsync(account, session);
+        await using var data = database.Open();
+        await using var transaction = await data.Database.BeginTransactionAsync(Cancel);
+        // A request that began just before the end of the session, and is a little late.
+        await data.Sessions.Where(one => one.KeyHash == session.KeyHash)
+            .ExecuteUpdateAsync(set => set.SetProperty(one => one.LastActivityAt, Now - Moment), Cancel);
+
+        await CleanAsync();
+        await transaction.CommitAsync(Cancel);
+
+        Assert.True(await ExistsAsync<Session>(session.KeyHash));
+    }
+
+    [Fact]
     public async Task AnAccountStaysThatIsConfirmedMeanwhile()
     {
         var account = TestDatabase.NewAccount();

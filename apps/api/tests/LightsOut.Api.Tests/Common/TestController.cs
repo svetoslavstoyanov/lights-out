@@ -77,6 +77,16 @@ public sealed class TestController : ControllerBase
     [AllowAnonymous]
     public NoContent AddSignUp(Team team) => TypedResults.NoContent();
 
+    [HttpPost("logins")]
+    [LimitEachConnection(ConnectionLimit.Logins)]
+    [AllowAnonymous]
+    public NoContent AddLogin(Team team) => TypedResults.NoContent();
+
+    [HttpPost("email-requests")]
+    [LimitEachConnection(ConnectionLimit.EmailRequests)]
+    [AllowAnonymous]
+    public NoContent AddEmailRequest(Team team) => TypedResults.NoContent();
+
     [HttpGet("account")]
     public ContentHttpResult GetAccount() => TypedResults.Text(SignedInPlayer.AccountOf(User).ToString());
 }

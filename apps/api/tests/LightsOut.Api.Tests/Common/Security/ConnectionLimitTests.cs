@@ -6,10 +6,26 @@ public class ConnectionLimitTests
 {
     private static CancellationToken Cancel => TestContext.Current.CancellationToken;
 
-    private static async Task<HttpResponseMessage> SignUpAsync(HttpClient client)
+    private static async Task<HttpResponseMessage> SendAsync(HttpClient client, string path = "sign-ups")
     {
         using var content = new StringContent("{}", Encoding.UTF8, "application/json");
-        return await client.PostAsync(new Uri("/api/v1/test/sign-ups", UriKind.Relative), content, Cancel);
+        return await client.PostAsync(new Uri($"/api/v1/test/{path}", UriKind.Relative), content, Cancel);
+    }
+
+    [Fact]
+    public async Task TheThreeLimitsCountSeparately()
+    {
+        await using var api = new TestApi();
+        await using var app = api.WithControllers().WithEndpoints(
+            _ => { }, settings: [("LIMIT_LOGINS", "1"), ("LIMIT_SIGN_UPS", "1"), ("LIMIT_EMAIL_REQUESTS", "1")]);
+        using var client = app.ConnectFrom("127.0.0.1", "192.0.2.2");
+
+        foreach (var path in new[] { "logins", "sign-ups", "email-requests" })
+        {
+            using var first = await SendAsync(client, path);
+            using var second = await SendAsync(client, path);
+            Assert.Equal((204, 429), ((int)first.StatusCode, (int)second.StatusCode));
+        }
     }
 
     [Fact]
@@ -20,10 +36,10 @@ public class ConnectionLimitTests
         await using var api = new TestApi();
         await using var app = api.WithControllers().WithEndpoints(_ => { }, settings: ("LIMIT_SIGN_UPS", "1"));
         using var client = app.ConnectFrom("127.0.0.1", Address);
-        using var first = await SignUpAsync(client);
+        using var first = await SendAsync(client);
         Assert.Equal(204, (int)first.StatusCode);
 
-        using var refused = await SignUpAsync(client);
+        using var refused = await SendAsync(client);
 
         Assert.Equal(429, (int)refused.StatusCode);
         Assert.Contains("too_many_requests", await refused.Content.ReadAsStringAsync(Cancel), StringComparison.Ordinal);
