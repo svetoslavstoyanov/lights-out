@@ -19,15 +19,6 @@ export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends 
 };
 
 /**
- * Report whether the API and database work
- */
-export const getStatus = <ThrowOnError extends boolean = false>(options: Options<GetStatusData, ThrowOnError>): RequestResult<GetStatusResponses, GetStatusErrors, ThrowOnError> => options.client.get<GetStatusResponses, GetStatusErrors, ThrowOnError>({
-    responseValidator: async (data) => await zGetStatusResponse.parseAsync(data),
-    url: '/api/v1/status',
-    ...options
-});
-
-/**
  * Create an unconfirmed account and send an email
  *
  * The answer is the same whether or not the email address has an account.
@@ -206,5 +197,14 @@ export const logOut = <ThrowOnError extends boolean = false>(options: Options<Lo
             type: 'apiKey'
         }],
     url: '/api/v1/sessions/current',
+    ...options
+});
+
+/**
+ * Report whether the API and database work
+ */
+export const getStatus = <ThrowOnError extends boolean = false>(options: Options<GetStatusData, ThrowOnError>): RequestResult<GetStatusResponses, GetStatusErrors, ThrowOnError> => options.client.get<GetStatusResponses, GetStatusErrors, ThrowOnError>({
+    responseValidator: async (data) => await zGetStatusResponse.parseAsync(data),
+    url: '/api/v1/status',
     ...options
 });

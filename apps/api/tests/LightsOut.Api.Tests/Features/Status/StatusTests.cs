@@ -54,7 +54,7 @@ public class StatusTests
         Assert.Equal("1.2.3", report.GetProperty("version").GetString());
         var reason = ReasonIn(api.Logs);
         Assert.Contains("System.Net.Sockets.SocketException", reason, StringComparison.Ordinal);
-        Assert.Contains("DatabaseCheck.cs:line", reason, StringComparison.Ordinal);
+        Assert.Contains("StatusService.cs:line", reason, StringComparison.Ordinal);
     }
 
     [Fact]

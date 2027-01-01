@@ -65,12 +65,12 @@ public static class ApiControllers
                 Describe(action, StatusCodes.Status400BadRequest, "validation_failed or bad_request");
             }
 
+            Describe(action, StatusCodes.Status500InternalServerError, "Unexpected failure");
+
             if (action.Selectors.Any(one => PrivateEndpoints.NeedsSession(one.EndpointMetadata)))
             {
                 Describe(action, StatusCodes.Status401Unauthorized, "not_logged_in");
             }
-
-            Describe(action, StatusCodes.Status500InternalServerError, "Unexpected failure");
         }
 
         private static void Describe(ActionModel action, int status, string description)

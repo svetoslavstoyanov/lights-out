@@ -1,19 +1,27 @@
 using System.Diagnostics;
 using LightsOut.Api.Common.Logging;
-using LightsOut.Api.Data;
-using Microsoft.EntityFrameworkCore;
+using LightsOut.Api.Common.Settings;
+using LightsOut.Api.Features.Status.Repositories;
+using Microsoft.Extensions.Options;
 
 namespace LightsOut.Api.Features.Status.Services;
 
-/// <summary>Checks whether the database answers a simple query in time.</summary>
-public sealed partial class DatabaseCheck(
-    IDbContextFactory<AppDbContext> databases,
+public sealed partial class StatusService(
+    IStatusRepository repository,
+    IOptions<ApiSettings> settings,
     TimeProvider time,
-    ILogger<DatabaseCheck> logger)
+    ILogger<StatusService> logger) : IStatusService
 {
     private static readonly TimeSpan Limit = TimeSpan.FromSeconds(2);
 
-    public async Task<ComponentState> RunAsync()
+    public async Task<StatusReport> GetReportAsync()
+    {
+        var database = await CheckDatabaseAsync();
+        return new StatusReport(ComponentState.Ok, database, settings.Value.AppVersion, time.GetUtcNow());
+    }
+
+    /// <summary>Whether the database answers a simple query in time.</summary>
+    private async Task<ComponentState> CheckDatabaseAsync()
     {
         using var limit = new CancellationTokenSource(Limit, time);
         try
@@ -22,7 +30,7 @@ public sealed partial class DatabaseCheck(
             // accepts the connection and is silent. The query is then left to end by itself.
             // On a thread of its own, because the first use of the database blocks while it is
             // prepared, and that counts for the limit too.
-            var query = Task.Run(() => QueryAsync(limit.Token));
+            var query = Task.Run(() => repository.QueryAsync(limit.Token));
             // Reads a failure that comes after the limit, when nothing waits for the query any more.
             _ = query.ContinueWith(
                 static failed => failed.Exception,
@@ -38,13 +46,6 @@ public sealed partial class DatabaseCheck(
             LogUnavailable(RequestLog.Describe(reason), Activity.Current?.TraceId.ToString());
             return ComponentState.Unavailable;
         }
-    }
-
-    // With a context of its own, because the query may still run after the request has ended.
-    private async Task QueryAsync(CancellationToken cancel)
-    {
-        await using var database = await databases.CreateDbContextAsync(cancel);
-        await database.Database.ExecuteSqlRawAsync("SELECT 1", cancel);
     }
 
     [LoggerMessage(LogLevel.Warning, "The database is unavailable, trace ID {traceId}: {errors}")]

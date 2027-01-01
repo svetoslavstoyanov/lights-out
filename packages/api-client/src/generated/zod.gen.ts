@@ -86,11 +86,6 @@ export const zStatusReport = z.object({
     checkedAt: z.iso.datetime({ offset: true })
 });
 
-/**
- * The API works. The database may still be unavailable.
- */
-export const zGetStatusResponse = zStatusReport;
-
 export const zSignUpBody = zSignUpRequest;
 
 /**
@@ -155,3 +150,8 @@ export const zLogInResponse = z.void();
  * Logged out
  */
 export const zLogOutResponse = z.void();
+
+/**
+ * The API works. The database may still be unavailable.
+ */
+export const zGetStatusResponse = zStatusReport;

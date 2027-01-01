@@ -30,6 +30,11 @@ public static class ApiDocument
             });
             options.AddOperationTransformer((operation, context, _) =>
             {
+                foreach (var header in context.Description.ActionDescriptor.EndpointMetadata.OfType<ResponseHeaderAttribute>())
+                {
+                    AddHeader(operation.Responses![$"{header.Status}"], header.Name, header.Description);
+                }
+
                 if (PrivateEndpoints.NeedsSession(context.Description.ActionDescriptor.EndpointMetadata))
                 {
                     operation.Security =

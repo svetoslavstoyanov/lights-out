@@ -13,7 +13,6 @@ using LightsOut.Api.Features.Accounts.Repositories;
 using LightsOut.Api.Features.Sessions.Repositories;
 using LightsOut.Api.Features.Sessions.Services;
 using LightsOut.Api.Features.Status;
-using LightsOut.Api.Features.Status.Services;
 using LightsOut.Api.Sessions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
@@ -35,12 +34,12 @@ builder.Services.AddEmails();
 builder.Services.AddPasswords();
 builder.Services.AddAccounts();
 builder.Services.AddSessions();
+builder.Services.AddStatus();
 builder.Services.AddDbContextFactory<AppDbContext>((services, options) =>
     options
         .UseNpgsql(services.GetRequiredService<IOptions<ApiSettings>>().Value.DatabaseConnection)
         // One line for each request is enough, not one for each query too.
         .ConfigureWarnings(events => events.Log((RelationalEventId.CommandExecuted, LogLevel.Debug))));
-builder.Services.AddSingleton<DatabaseCheck>();
 // The cleanup runs them in this order.
 builder.Services.AddSingleton<ICleanup, AccountCleanup>();
 builder.Services.AddSingleton<ICleanup, SessionCleanup>();
@@ -59,7 +58,6 @@ app.UseSessions();
 app.UseAccountLimits();
 
 var api = app.MapApiGroup();
-api.MapStatus();
 api.MapAccounts();
 api.MapSessions();
 app.MapControllers();

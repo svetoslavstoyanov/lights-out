@@ -62,8 +62,9 @@ public sealed class PrivateByDefaultTests : IAsyncDisposable
     private static RouteEndpoint[] EndpointsOf(WebApplicationFactory<Program> app) =>
         [.. app.Services.GetRequiredService<EndpointDataSource>().Endpoints.Cast<RouteEndpoint>()];
 
+    // The route of a controller has no slash at its start.
     private static string NameOf(RouteEndpoint endpoint) =>
-        $"{string.Join(',', endpoint.Metadata.GetMetadata<IHttpMethodMetadata>()?.HttpMethods ?? ["*"])} {endpoint.RoutePattern.RawText}";
+        $"{string.Join(',', endpoint.Metadata.GetMetadata<IHttpMethodMetadata>()?.HttpMethods ?? ["*"])} /{endpoint.RoutePattern.RawText?.TrimStart('/')}";
 
     /// <summary>Only the group adds this requirement, to its public endpoints too.</summary>
     private static string[] OutsideTheGroup(WebApplicationFactory<Program> app) =>
