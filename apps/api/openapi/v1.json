@@ -44,6 +44,125 @@
         }
       }
     },
+    "/api/v1/sessions": {
+      "post": {
+        "tags": [
+          "Sessions"
+        ],
+        "summary": "Start a session",
+        "operationId": "logIn",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LogInRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Logged in",
+            "headers": {
+              "Set-Cookie": {
+                "description": "The session cookie, described in web.md",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "login_locked or too_many_requests",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds until the next try",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "invalid_credentials, the same for a wrong password, an unknown address and one that is not confirmed yet",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "validation_failed or bad_request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected failure",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sessions/current": {
+      "delete": {
+        "tags": [
+          "Sessions"
+        ],
+        "summary": "End this session and remove its cookie",
+        "operationId": "logOut",
+        "responses": {
+          "204": {
+            "description": "Logged out"
+          },
+          "500": {
+            "description": "Unexpected failure",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "not_logged_in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/accounts": {
       "post": {
         "tags": [
@@ -105,52 +224,6 @@
             }
           }
         }
-      }
-    },
-    "/api/v1/account": {
-      "get": {
-        "tags": [
-          "Accounts"
-        ],
-        "summary": "The account of the logged-in player",
-        "operationId": "getAccount",
-        "responses": {
-          "200": {
-            "description": "The account",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AccountDetails"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Unexpected failure",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "not_logged_in",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "session": [ ]
-          }
-        ]
       }
     },
     "/api/v1/confirmation-emails": {
@@ -437,6 +510,52 @@
         }
       }
     },
+    "/api/v1/account": {
+      "get": {
+        "tags": [
+          "Accounts"
+        ],
+        "summary": "The account of the logged-in player",
+        "operationId": "getAccount",
+        "responses": {
+          "200": {
+            "description": "The account",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected failure",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "not_logged_in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": [ ]
+          }
+        ]
+      }
+    },
     "/api/v1/display-name-changes": {
       "post": {
         "tags": [
@@ -477,8 +596,8 @@
               }
             }
           },
-          "400": {
-            "description": "validation_failed or bad_request",
+          "500": {
+            "description": "Unexpected failure. Nothing has changed.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -487,8 +606,8 @@
               }
             }
           },
-          "500": {
-            "description": "Unexpected failure. Nothing has changed.",
+          "400": {
+            "description": "validation_failed or bad_request",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -685,125 +804,6 @@
           }
         ]
       }
-    },
-    "/api/v1/sessions": {
-      "post": {
-        "tags": [
-          "Sessions"
-        ],
-        "summary": "Start a session",
-        "operationId": "logIn",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/LogInRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "204": {
-            "description": "Logged in",
-            "headers": {
-              "Set-Cookie": {
-                "description": "The session cookie, described in web.md",
-                "schema": {
-                  "type": "string"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "login_locked or too_many_requests",
-            "headers": {
-              "Retry-After": {
-                "description": "Seconds until the next try",
-                "schema": {
-                  "type": "string"
-                }
-              }
-            },
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "validation_failed or bad_request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "invalid_credentials, the same for a wrong password, an unknown address and one that is not confirmed yet",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Unexpected failure",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/sessions/current": {
-      "delete": {
-        "tags": [
-          "Sessions"
-        ],
-        "summary": "End this session and remove its cookie",
-        "operationId": "logOut",
-        "responses": {
-          "204": {
-            "description": "Logged out"
-          },
-          "500": {
-            "description": "Unexpected failure",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "not_logged_in",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "session": [ ]
-          }
-        ]
-      }
     }
   },
   "components": {
@@ -869,9 +869,6 @@
         "type": "object",
         "properties": {
           "displayName": {
-            "maxLength": 20,
-            "minLength": 3,
-            "pattern": "^[A-Za-z0-9]+([-_][A-Za-z0-9]+)*$",
             "type": "string"
           }
         }
@@ -884,13 +881,9 @@
         "type": "object",
         "properties": {
           "currentPassword": {
-            "maxLength": 128,
             "type": "string"
           },
           "newPassword": {
-            "maxLength": 128,
-            "minLength": 12,
-            "pattern": "^[ -~]+$",
             "type": "string"
           }
         }
@@ -910,11 +903,9 @@
         "type": "object",
         "properties": {
           "token": {
-            "maxLength": 100,
             "type": "string"
           },
           "password": {
-            "maxLength": 128,
             "type": "string"
           }
         }
@@ -926,7 +917,6 @@
         "type": "object",
         "properties": {
           "password": {
-            "maxLength": 128,
             "type": "string"
           }
         }
@@ -950,7 +940,6 @@
         "type": "object",
         "properties": {
           "token": {
-            "maxLength": 100,
             "type": "string"
           },
           "purpose": {
@@ -982,7 +971,6 @@
         "type": "object",
         "properties": {
           "email": {
-            "maxLength": 254,
             "type": "string",
             "format": "email"
           }
@@ -997,12 +985,10 @@
         "type": "object",
         "properties": {
           "email": {
-            "maxLength": 254,
             "type": "string",
             "format": "email"
           },
           "password": {
-            "maxLength": 128,
             "type": "string"
           },
           "stayLoggedIn": {
@@ -1018,13 +1004,9 @@
         "type": "object",
         "properties": {
           "token": {
-            "maxLength": 100,
             "type": "string"
           },
           "password": {
-            "maxLength": 128,
-            "minLength": 12,
-            "pattern": "^[ -~]+$",
             "type": "string"
           }
         }
@@ -1042,20 +1024,13 @@
         "type": "object",
         "properties": {
           "email": {
-            "maxLength": 254,
             "type": "string",
             "format": "email"
           },
           "password": {
-            "maxLength": 128,
-            "minLength": 12,
-            "pattern": "^[ -~]+$",
             "type": "string"
           },
           "displayName": {
-            "maxLength": 20,
-            "minLength": 3,
-            "pattern": "^[A-Za-z0-9]+([-_][A-Za-z0-9]+)*$",
             "type": "string"
           },
           "language": {
@@ -1115,10 +1090,10 @@
       "name": "Status"
     },
     {
-      "name": "Accounts"
+      "name": "Sessions"
     },
     {
-      "name": "Sessions"
+      "name": "Accounts"
     }
   ]
 }

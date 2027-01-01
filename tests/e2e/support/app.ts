@@ -7,6 +7,7 @@ import { isListening } from "./ports.ts";
 
 // At most this many app stacks run at the same time, over all test processes on this computer.
 const limit = 2;
+const maximumWait = 30 * 60_000;
 
 export interface Stacks {
   count: number;
@@ -17,13 +18,9 @@ export interface Stacks {
 /**
  * Waits until this test may run `count` app stacks, and takes all of them at once, so that two
  * tests never wait for each other. The waiting does not count against the test's time limit. After
- * `maximumWait` milliseconds it fails and says who has the stacks.
+ * 30 minutes it fails and says who has the stacks.
  */
-export async function reserveStacks(
-  count = 1,
-  // Only the tests of this function change these.
-  { name = "stack", maximumWait = 30 * 60_000 } = {},
-): Promise<Stacks> {
+export async function reserveStacks(count = 1): Promise<Stacks> {
   if (count > limit) throw new Error(`At most ${limit} stacks can run`);
   const info = test.info();
   // 0 means that the test has no time limit.
@@ -31,7 +28,7 @@ export async function reserveStacks(
   const allow = (milliseconds: number) => {
     if (own > 0) info.setTimeout(own + milliseconds);
   };
-  const locks = Array.from({ length: limit }, (_, slot) => `${name}-${slot}`);
+  const locks = Array.from({ length: limit }, (_, slot) => `stack-${slot}`);
   const asked = Date.now();
   let told = false;
   for (;;) {

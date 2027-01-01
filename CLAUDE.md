@@ -6,6 +6,7 @@ A browser racing game about open-wheel racing. SvelteKit and Three.js in the bro
 
 - `.specify/memory/constitution.md`: the rules for everything
 - `docs/roadmap.md`: the order of features
+- `docs/decisions/0007-api-structure.md`: how the API is built, before you change it
 - `specs/<current feature>/`: the spec, plan and tasks being worked on
 
 This file only adds working instructions. It does not repeat the constitution.
@@ -18,6 +19,7 @@ This file only adds working instructions. It does not repeat the constitution.
 4. The skills in `.claude/skills`
 
 - Accessibility target: WCAG 2.2 AA, even where a skill says 2.1.
+- What to test, and at which level, comes from principle II, even where a skill or persona asks for more.
 - Interfaces use shadcn-svelte and the values in `packages/tokens`.
 - When a skill points to `references/<file>`, read `.claude/addy/references/<file>`.
 - When a skill suggests its own spec or plan document, use the Spec Kit files instead.
@@ -65,7 +67,7 @@ The model and effort of each step are set at the top of `.claude/skills/speckit-
    - Use `source-driven-development` for every library, version and framework choice, with links in `research.md`.
    - Use `api-and-interface-design` for everything in `contracts/`.
 3. `/speckit-tasks` writes `tasks.md`.
-   - The structure comes from `.specify/templates/overrides/tasks-template.md`: an owner on every task (`[QA]`, `[DESIGN]` or `[DEV]`), and for each user story design, then automated acceptance tests, then build, then a QA check. Tests are never optional.
+   - The structure comes from `.specify/templates/overrides/tasks-template.md`: an owner on every task (`[QA]`, `[DESIGN]` or `[DEV]`), and for each user story design, then automated acceptance tests, then build, then a QA check. Tests are never optional, and each rule is tested once.
    - With more than 40 tasks, stop and suggest how to split the feature. A human decides.
    - Change the task order or format in that template, not here.
 4. `/speckit-implement` builds it.

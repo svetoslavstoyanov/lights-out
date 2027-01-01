@@ -26,11 +26,11 @@ A pull request that breaks a limit is not merged. A limit may be changed only on
 | 1 | Everything that a menu or data page downloads, compressed | 500 KB | 001 | Automatically, on every pull request |
 | 2 | Browser memory on a menu or data page | 100 MB | 001 | QA, on the reference laptop |
 | 3 | All checks of a pull request | Under 10 minutes | 001 | A person, on GitHub |
-| 4 | First download before driving, compressed | 40 MB | 006 | Automatically, on every pull request |
-| 2 | Browser memory while driving | 1 GB | 006 | On the reference laptop |
-| 5 | Time for one frame while driving, for 95 of 100 frames | 16.7 ms | 006 | On the reference laptop |
+| 4 | First download before driving, compressed | 40 MB | 009 | Automatically, on every pull request |
+| 2 | Browser memory while driving | 1 GB | 009 | On the reference laptop |
+| 5 | Time for one frame while driving, for 95 of 100 frames | 16.7 ms | 009 | On the reference laptop |
 
-The checks for driving do not exist yet. Feature 006 adds them.
+The checks for driving do not exist yet. The drivable car (feature 009) adds them.
 
 ## How each limit is measured
 
@@ -56,16 +56,20 @@ It counts a first visit: scripts, styles, images and the fonts for basic Latin l
 
 **3. Pull request checks.** On GitHub, open the "checks" run of the pull request and read its total duration. Nothing fails at 10 minutes. The time limits of the jobs in `.github/workflows/checks.yml` are longer, and only stop a job that hangs.
 
-The limit has not been met since feature 002:
+Feature 002 and 003 did not meet the limit. Feature 004 was made to meet it again:
 
 | Date | Pull request | Total | Slowest jobs |
 |---|---|---|---|
 | 2026-12-28 | 002, last run | 19 minutes | `tooling (2)` 19, `tooling (3)` 16, `browser` 10 |
 | 2026-12-28 | 003, after its first user story | More than 20 minutes | `tooling (2)` 20, `tooling (3)` 17 (stopped by its limit), `browser` 13 |
 | 2026-12-29 | 003, with all three user stories | 26 minutes | `tooling (2)` 26, `tooling (1)` 24, `browser` 14 |
+| 2027-01-01 | 004, after its first user story | 6 minutes without `tooling`, 22 with it | `browser (2)` 6, `browser (1)` 6, `api` 4 |
+| 2027-01-01 | 004, with all three user stories | 3 minutes without `tooling`, 10 with it | `browser (2)` 3, `api` 3, `browser (1)` 3 |
 
-It was decided on 2026-12-28 to raise only the time limits of the jobs in 003, and to make the checks faster afterwards as separate work. Two things take most of the time: the browser tests run in one job with two at a time, and `tooling` runs all checks once more in a fresh clone.
+It was decided on 2026-12-28 to raise only the time limits of the jobs in 003, and to make the checks faster afterwards as separate work. Two things took most of the time: the browser tests ran in one job with two at a time, and `tooling` ran all checks once more in a fresh clone.
 
-**4. First download before driving.** Feature 006 decides how to measure it.
+Feature 004 changed both. The browser tests run in two jobs, `browser (1)` and `browser (2)`. The steps of the `tooling` jobs run only when a file that their tests cover changed, or the pull request goes into `main` ([the list](../specs/004-technical-cleanup/contracts/checks.md)). The pull request of 004 changes covered files itself, so its `tooling` jobs run and are left out of the measurement (SC-001 of 004). The next pull request with only product code confirms it.
+
+**4. First download before driving.** The drivable car (feature 009) decides how to measure it.
 
 **5. Frame time.** 16.7 ms for each frame is 60 frames per second. The computers that run the pull request checks have no comparable graphics card, so this is measured on the reference laptop.

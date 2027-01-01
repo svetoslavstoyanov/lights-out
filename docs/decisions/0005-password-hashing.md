@@ -15,7 +15,7 @@ ASP.NET Core Identity hashes with PBKDF2 by default. Its 100,000 rounds are fewe
 - **Changed settings**: a hash is always checked with the settings in its own text. If they are not today's, the right password gives `SuccessRehashNeeded`, and the login then stores a new hash.
 - **Damaged text** accepts no password and causes no error. Settings of 1 GiB or more, or of 100 passes or more, count as damaged, so that they cannot use up the server's memory.
 - **At most as many hashes at once as the computer has processors.** All others wait for a place.
-- **Waiting holds no thread.** Endpoints call `HashAsync` and `VerifyAsync` of `Argon2idHasher`.
+- **Waiting holds no thread.** Services call `HashAsync` and `VerifyAsync` of `Argon2idHasher`.
 
 ## Reasons
 

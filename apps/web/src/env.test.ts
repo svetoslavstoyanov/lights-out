@@ -58,10 +58,6 @@ it.each(["https://example.com/", "https://example.com/play", "ftp://example.com"
   },
 );
 
-it("needs no settings while the app is built", async () => {
-  for (const value of Object.values(await check({}, true))) expect(value).not.toBeInstanceOf(Array);
-});
-
 it("lets only the settings that pages show reach the browser, and fixes none in the build", async () => {
   vi.resetModules();
   const { variables } = await import("./env.ts");

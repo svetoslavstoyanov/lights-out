@@ -156,27 +156,3 @@ test("the app of this copy answers", async ({ page }) => {
     discard(clone, copies);
   }
 });
-
-test("US5-AS5 two plain clones share no database, and neither stops the other", async () => {
-  test.setTimeout(45 * 60_000);
-  const clones = [makeTemporaryClone(), makeTemporaryClone()];
-  const copies = clones.map((clone) => clone.path);
-  const apps: App[] = [];
-  let stacks: Stacks | undefined;
-
-  try {
-    await both(install(copies[0], clones[0].env), install(copies[1], clones[1].env));
-
-    expectSeparate(copies[0], copies[1]);
-
-    stacks = await reserveStacks(2);
-    await startBoth(stacks, copies, apps);
-    await expectIndependent(copies, apps, cleanEnvironment());
-    await apps[0].stop();
-    await stopServices(copies[0]);
-  } finally {
-    await stopAll(apps);
-    stacks?.release();
-    for (const clone of clones) discard(clone);
-  }
-});

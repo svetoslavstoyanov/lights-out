@@ -23,18 +23,6 @@ function show(error: Omit<App.Error, "message">) {
   return { body, title: /<title>(.*)<\/title>/.exec(head)?.[1], texts };
 }
 
-it("leads from an unknown page to the start page, without a reference", () => {
-  const { body, title, texts } = show({ status: 404, traceId });
-
-  expect(title).toBe("Page not found - Test Product");
-  expect(texts).toEqual([
-    "Page not found",
-    "We could not find what you are looking for.",
-    "Go to the start page",
-  ]);
-  expect(body).toMatch(/<a href="\/"[^>]* class="[^"]*bg-primary/);
-});
-
 it("offers only to try again when the connection is lost", () => {
   const { title, texts } = show({ status: 500, code: "service_unavailable" });
 

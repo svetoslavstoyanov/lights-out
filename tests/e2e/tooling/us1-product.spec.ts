@@ -1,28 +1,11 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { expect } from "@playwright/test";
-import { withApp } from "../support/app.ts";
+import { expect, test } from "@playwright/test";
 import { repositoryRoot } from "../support/commands.ts";
-import { changeSetting, readSetting } from "../support/instance.ts";
-import { test } from "../support/prepared.ts";
+import { readSetting } from "../support/instance.ts";
 
-test("FR-007 a changed PRODUCT_NAME appears on the base page", async ({ prepared, page }) => {
-  test.setTimeout(15 * 60_000);
-  const restore = changeSetting(join(prepared.path, ".env"), "PRODUCT_NAME", "Qa Grid 7f3a");
-
-  try {
-    await withApp(prepared.path, async (app) => {
-      await page.goto(`${app.url}/`);
-
-      await expect(page.locator("body")).toContainText("Qa Grid 7f3a");
-      await expect(page.locator("body")).not.toContainText("Lights Out");
-    });
-  } finally {
-    restore();
-  }
-});
-
+// That a changed PRODUCT_NAME appears in the app is part of us5-worktrees.spec.ts.
 test("FR-007 no file in apps/ or packages/ contains the product name, domain or address", () => {
   const example = join(repositoryRoot, ".env.example");
   const address = readSetting(example, "SUPPORT_EMAIL");

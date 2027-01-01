@@ -9,7 +9,7 @@ description: "Lights Out task list template (project override of Spec Kit's task
 
 **Prerequisites**: plan.md (required), spec.md (required for user stories), research.md, data-model.md, contracts/
 
-**Tests**: REQUIRED. The constitution (principle II) requires automated tests for every feature. Every acceptance scenario, edge case and automatable success criterion in spec.md gets an automated acceptance test, written by QA before the code it tests. Never leave test tasks out.
+**Tests**: REQUIRED. The constitution (principle II) requires automated tests for every feature, with each rule tested once. API tests check what a caller of the API gets. Unit tests cover only what an API test cannot reach or would be slow to cover. Browser tests cover the main path and main error of each user story, plus one accessibility check of each page. Edge cases may be left out and listed for later, except those about security, data protection or permissions. QA writes acceptance tests before the code they test. Never leave test tasks out.
 
 **Size**: About 30 to 40 tasks. With more than 40, stop and suggest how to split the feature; a person decides.
 
@@ -46,10 +46,10 @@ Use the structure in the constitution and plan.md:
   2. Tests      [QA] Automated acceptance tests that fail because the feature is
                 missing: API tests from contracts/ ([P], may run alongside the
                 design), then browser and accessibility tests from the spec and
-                the Penpot design. ALWAYS present.
+                the Penpot design. Levels as in "Tests" above. ALWAYS present.
   3. Build      [DEV] and [DESIGN] tasks ordered by what depends on what, not
-                split into backend and frontend phases. Each owner writes its
-                own failing unit or integration test first.
+                split into backend and frontend phases. A failing test comes
+                first, at the level "Tests" above asks for.
   4. Check      [QA] Run all tests except the slow `verify:tooling`, compare the
                 story with the requirements in spec.md, and check it in the
                 browser against the Penpot design. When the
@@ -101,15 +101,15 @@ Use the structure in the constitution and plan.md:
 
 > Write these before the code. Run them and confirm they fail because the feature is missing.
 
-- [ ] T007 [QA] [P] [US1] API acceptance tests for US1-AS1..ASn in apps/api/[test path]
-- [ ] T008 [QA] [US1] Browser acceptance tests for US1-AS1..ASn, using the names in the Penpot design, in tests/e2e/[name].spec.ts
-- [ ] T009 [QA] [US1] Automatic accessibility check for [page] in tests/e2e/[name].spec.ts
+- [ ] T007 [QA] [P] [US1] API acceptance tests of what a caller of [endpoint] gets, in apps/api/[test path]
+- [ ] T008 [QA] [US1] Browser acceptance tests of the main path and main error of US1, using the names in the Penpot design, in tests/e2e/[name].spec.ts
+- [ ] T009 [QA] [US1] One automatic accessibility check of [page] in tests/e2e/[name].spec.ts
 
 ### Build for User Story 1
 
-- [ ] T010 [DEV] [US1] Implement [endpoint] with its unit tests in apps/api/[path]
+- [ ] T010 [DEV] [US1] Implement [endpoint] with its FluentValidation rules in apps/api/[path], and unit tests only for what its API tests cannot reach or would be slow to cover
 - [ ] T011 [DEV] [US1] Regenerate the API client in packages/api-client/
-- [ ] T012 [DESIGN] [P] [US1] Build [component] with a test for each state in packages/ui/[path]
+- [ ] T012 [DESIGN] [P] [US1] Build [component] in packages/ui/[path], with component tests only for what no browser or API test covers
 - [ ] T013 [DEV] [US1] Load the data for [page] in apps/web/src/routes/[path]/+page.server.ts
 
 ### Check User Story 1
@@ -154,7 +154,7 @@ Use the structure in the constitution and plan.md:
 - Design → acceptance tests → build → check
 - API acceptance tests may run alongside the design
 - Acceptance tests MUST exist and fail before any build task of that story starts
-- Inside each build task, a failing unit or integration test comes first
+- Inside each build task, a failing test comes first, at the level "Tests" above asks for
 - Models before services, services before endpoints, endpoints before the pages that use them
 
 ### Parallel Opportunities

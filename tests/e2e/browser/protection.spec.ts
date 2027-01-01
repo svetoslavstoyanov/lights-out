@@ -1,63 +1,56 @@
 import { once } from "node:events";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
-import type { Browser, Page, Response } from "@playwright/test";
+import type { APIResponse, Browser, Page, Response } from "@playwright/test";
 import {
+  askForResetLink,
   button,
   confirmWith,
   createAccount,
-  emailField,
   fillSignUp,
   heading,
+  logInToAccount,
   main,
   newDetails,
   newName,
   newPassword,
   open,
+  emailField,
   passwordField,
   signUpForLink,
   text,
 } from "../support/accounts.ts";
-import { translations } from "../support/checks.ts";
 import { expect, test } from "../support/connection.ts";
 import { linkTo, waitForEmails } from "../support/mail.ts";
+import { formOf } from "../support/other-website.ts";
 import { openStatus, productName, refreshButton } from "../support/status.ts";
 
 // The browser protection of specs/002-accounts: FR-019 and SC-007, with the values of "Headers of
 // every page" in contracts/web.md.
 
-/** A text of the message files, by its key. */
-const fromMessages = (key: string): string => translations("en")[key] ?? `${key} is not in en.json`;
+// Each test stands alone. Without this, `--shard` keeps the whole file in one of the two parts of
+// `verify:browser`, and this file has more tests than one part should hold.
+test.describe.configure({ mode: "parallel" });
 
 const unknownPath = "/this-page-does-not-exist";
 
-// Every type of page, with its status. A story that adds a page adds one line here.
+// Every type of page that a visitor can open, with its status. A story that adds a page adds one
+// line here. The pages that need a login or a link of an email are in a test of their own below.
 const pages: [path: string, status: number][] = [
   ["/", 200],
   ["/status", 200],
   [unknownPath, 404],
   ["/sign-up", 200],
   ["/sign-up/sent", 200],
+  // Without a token, these are the pages of a link that does not work.
   ["/confirm-email", 200],
+  ["/reset-password", 200],
   ["/confirm-email/new", 200],
   ["/log-in", 200],
-  ["/log-in?done=confirmed", 200],
-  ["/log-in?next=/account", 200],
-  // Without a session, this ends on the login page. The account page itself is below.
-  ["/account", 200],
   ["/forgot-password", 200],
-  // Without a token, this is the page of a link that does not work. The form is below.
-  ["/reset-password", 200],
-  ["/log-in?done=reset", 200],
   ["/terms", 200],
   ["/privacy", 200],
-  // Without a session, this ends on the login page. The deletion page itself is below.
-  ["/account/delete", 200],
   ["/account-deleted", 200],
-  // Without a session, this ends on the login page. The password page itself is below.
-  ["/account/password", 200],
-  // Without a session, this ends on the login page. The name page itself is below.
-  ["/account/display-name", 200],
 ];
 
 // ---------------------------------------------------------------------------------------------
@@ -140,14 +133,21 @@ async function openUnexpectedError(page: Page): Promise<Response> {
 
 for (const [path, status] of pages) {
   test(`FR-019 ${path} has every protection header`, async ({ page }) => {
+    const blocked = await watchBlockedContent(page);
     const response = (await page.goto(path))!;
     expect(response.status()).toBe(status);
     await expectProtectionHeaders(response);
+    // SC-007: the protection blocks nothing of the page's own.
+    await settle(page);
+    expect(blocked).toEqual([]);
   });
 }
 
 test("FR-019 the page of an unexpected error has every protection header", async ({ page }) => {
+  const blocked = await watchBlockedContent(page);
   await expectProtectionHeaders(await openUnexpectedError(page));
+  await settle(page);
+  expect(blocked).toEqual([]);
 });
 
 test("FR-019 the page of a refused form has every protection header", async ({
@@ -189,38 +189,69 @@ const redirectPolicy = {
   "frame-ancestors": "'none'",
 };
 
-test.describe("without JavaScript, so that the browser gets the redirect itself", () => {
-  test.use({ javaScriptEnabled: false });
+/**
+ * Sends the form of the page as the browser itself does when the app's scripts have not loaded, and
+ * returns the answer to it, not what follows a redirect. The page's own scripts send with `fetch`,
+ * which gets no redirect to look at.
+ */
+async function sendItself(page: Page): Promise<APIResponse> {
+  const { action, fields } = await formOf(page);
+  const headers = { origin: new URL(page.url()).origin, accept: "text/html" };
+  return page.request.post(action, { form: Object.fromEntries(fields), headers, maxRedirects: 0 });
+}
 
-  test("FR-019 the redirect after signing up has every protection header", async ({ page }) => {
-    await open(page, "/sign-up", text.signUpTitle);
-    await fillSignUp(page, newDetails());
-    const [response] = await Promise.all([
-      page.waitForResponse((one) => one.request().method() === "POST"),
-      button(page, text.signUp).click(),
-    ]);
+/** A protected redirect to this path of the app, with its query. */
+async function expectRedirect(answer: APIResponse, to: string): Promise<void> {
+  expect(answer.status(), "a redirect after the form").toBe(303);
+  const target = new URL(answer.headers()["location"] ?? "", answer.url());
+  expect(target.pathname + target.search).toBe(to);
+  await expectProtectionHeaders(answer, redirectPolicy);
+}
 
-    expect(response.status(), "a redirect after the form").toBe(303);
-    expect(new URL((await response.headerValue("location"))!, response.url()).pathname).toBe(
-      "/sign-up/sent",
-    );
-    await expectProtectionHeaders(response, redirectPolicy);
-  });
-});
+/** A new player who is logged in and has this page open. */
+async function loggedInOn(page: Page, browser: Browser, path = "/account", title = "Your account") {
+  const account = await createAccount(browser);
+  await logInToAccount(page, account);
+  await open(page, path, title);
+  return account;
+}
 
-test("FR-019 SC-007 the confirmation form of a real link is protected and blocks nothing", async ({
+const field = (page: Page, name: string) => main(page).getByLabel(name, { exact: true });
+
+test("FR-019 FR-013 the pages of a player and of a link have every protection header and block nothing", async ({
   page,
+  browser,
 }) => {
-  const link = await signUpForLink(page, newDetails());
+  const account = await createAccount(browser);
+  const confirmLink = await signUpForLink(page, newDetails());
+  const resetLink = await askForResetLink(browser, account.email);
+  await logInToAccount(page, account);
   const blocked = await watchBlockedContent(page);
 
-  const response = (await page.goto(link))!;
-  await expectProtectionHeaders(response);
-  await settle(page);
+  for (const path of [
+    "/account",
+    "/account/display-name",
+    "/account/password",
+    "/account/delete",
+    confirmLink,
+    resetLink,
+  ]) {
+    await test.step(new URL(path, "http://app").pathname, async () => {
+      const response = (await page.goto(path))!;
+      expect(response.status()).toBe(200);
+      await expectProtectionHeaders(response);
+      await settle(page);
+      // The page of the form itself, and not the login page or a link that does not work.
+      await expect(main(page).locator("form")).toHaveCount(1);
+    });
+  }
   expect(blocked).toEqual([]);
 });
 
-test("SC-007 signing up and confirming with JavaScript blocks nothing", async ({ page }) => {
+test("SC-007 the whole life of an account with JavaScript blocks nothing", async ({
+  page,
+  browser,
+}) => {
   const blocked = await watchBlockedContent(page);
   await expectPolicy(await open(page, "/sign-up", text.signUpTitle));
   const details = newDetails();
@@ -239,301 +270,112 @@ test("SC-007 signing up and confirming with JavaScript blocks nothing", async ({
   await open(page, linkTo(email, "/confirm-email"), text.confirmTitle);
   await confirmWith(page, details.password);
   await expect(heading(page)).toHaveText(text.logInTitle);
+  await logInToAccount(page, details);
   await settle(page);
-  expect(blocked).toEqual([]);
-});
 
-// ---------------------------------------------------------------------------------------------
-// The pages that need a login
+  await open(page, "/account/display-name", "Change your display name");
+  details.displayName = newName();
+  await field(page, text.displayName).fill(details.displayName);
+  await button(page, "Save new name").click();
+  await expect(main(page)).toContainText("Your display name was saved.");
 
-/** Sends the login form of the page that is open, and returns the answer to it. */
-async function logInFrom(page: Page, email: string, password: string): Promise<Response> {
-  await emailField(page).fill(email);
-  await passwordField(page).fill(password);
-  const [response] = await Promise.all([
-    page.waitForResponse((one) => one.request().method() === "POST"),
-    button(page, "Log in").click(),
-  ]);
-  return response;
-}
-
-test("FR-019 SC-007 the account page is protected and blocks nothing", async ({
-  page,
-  browser,
-}) => {
-  const account = await createAccount(browser);
-  await open(page, "/log-in", text.logInTitle);
-  await logInFrom(page, account.email, account.password);
-  await expect(heading(page)).toHaveText("Your account");
-  const blocked = await watchBlockedContent(page);
-
-  const response = await open(page, "/account", "Your account");
-  await expectProtectionHeaders(response);
-  await settle(page);
-  expect(blocked).toEqual([]);
-});
-
-test("SC-007 logging in and out with JavaScript blocks nothing", async ({ page, browser }) => {
-  const account = await createAccount(browser);
-  const blocked = await watchBlockedContent(page);
-  await expectPolicy((await page.goto("/account", { waitUntil: "networkidle" }))!);
-  await logInFrom(page, account.email, account.password);
-  await expect(heading(page)).toHaveText("Your account");
-  await settle(page);
+  const changed = newPassword();
+  await open(page, "/account/password", "Change your password");
+  await button(page, "Show current password").click();
+  await field(page, "Current password").fill(details.password);
+  await field(page, "New password").fill(changed);
+  await button(page, "Save new password").click();
+  await expect(main(page)).toContainText("Your password was changed.");
   await button(page, "Log out").click();
-  await expect.poll(() => new URL(page.url()).pathname).toBe("/");
+  await expect(page).toHaveURL("/");
   await settle(page);
-  expect(blocked).toEqual([]);
-});
 
-test.describe("without JavaScript, the redirects of logging in and out", () => {
-  test.use({ javaScriptEnabled: false });
+  // The link is asked for in another browser, so that it can be opened in this one.
+  const resetLink = await askForResetLink(browser, details.email);
+  await open(page, resetLink, "Set a new password");
+  const password = newPassword();
+  await field(page, "New password").fill(password);
+  await button(page, "Save new password").click();
+  await expect(heading(page)).toHaveText(text.logInTitle);
+  await settle(page);
 
-  test("FR-019 have every protection header", async ({ page, browser }) => {
-    const account = await createAccount(browser);
-    const shown = (await page.goto("/account"))!;
-    const toLogIn = await shown.request().redirectedFrom()?.response();
-    expect(toLogIn, "a redirect from the account page").toBeTruthy();
-    await expectProtectionHeaders(toLogIn!, redirectPolicy);
-
-    const loggedIn = await logInFrom(page, account.email, account.password);
-    expect(loggedIn.status()).toBe(303);
-    await expectProtectionHeaders(loggedIn, redirectPolicy);
-    await expect(heading(page)).toHaveText("Your account");
-
-    const [loggedOut] = await Promise.all([
-      page.waitForResponse((one) => one.request().method() === "POST"),
-      button(page, "Log out").click(),
-    ]);
-    expect(loggedOut.status()).toBe(303);
-    await expectProtectionHeaders(loggedOut, redirectPolicy);
-  });
-});
-
-// ---------------------------------------------------------------------------------------------
-// The deletion of an account (specs/003-profile-account-deletion, FR-013)
-
-/** A new player who is logged in and has the deletion page open, and its answer. */
-async function openDeletion(page: Page, browser: Browser) {
-  const account = await createAccount(browser);
-  await open(page, "/log-in", text.logInTitle);
-  await logInFrom(page, account.email, account.password);
-  await expect(heading(page)).toHaveText("Your account");
-  const response = await open(page, "/account/delete", "Delete your account");
-  return { account, response };
-}
-
-/** Fills in and sends the deletion form, and returns the answer to it. */
-async function deleteFrom(page: Page, password: string): Promise<Response> {
+  await logInToAccount(page, { ...details, password });
+  await open(page, "/account/delete", "Delete your account");
   await passwordField(page).fill(password);
-  const [response] = await Promise.all([
-    page.waitForResponse((one) => one.request().method() === "POST"),
-    button(page, "Delete my account").click(),
-  ]);
-  return response;
-}
-
-test("FR-013 the deletion page of a logged-in player is protected and blocks nothing", async ({
-  page,
-  browser,
-}) => {
-  await openDeletion(page, browser);
-  const blocked = await watchBlockedContent(page);
-
-  const response = await open(page, "/account/delete", "Delete your account");
-  await expectProtectionHeaders(response);
-  await settle(page);
-  expect(blocked).toEqual([]);
-});
-
-test("FR-013 deleting an account with JavaScript blocks nothing", async ({ page, browser }) => {
-  const blocked = await watchBlockedContent(page);
-  const { account, response } = await openDeletion(page, browser);
-  await expectPolicy(response);
-  await button(page, text.showPassword).click();
-  await deleteFrom(page, account.password);
+  await button(page, "Delete my account").click();
   await expect(heading(page)).toHaveText("Your account was deleted");
   await settle(page);
   expect(blocked).toEqual([]);
 });
 
-test.describe("without JavaScript, the redirect after a deletion", () => {
-  test.use({ javaScriptEnabled: false });
+// ---------------------------------------------------------------------------------------------
+// The redirects after a sent form
 
-  test("FR-013 has every protection header", async ({ page, browser }) => {
-    const { account } = await openDeletion(page, browser);
-    const response = await deleteFrom(page, account.password);
+test("FR-019 the redirect after signing up has every protection header", async ({ page }) => {
+  await open(page, "/sign-up", text.signUpTitle);
+  await fillSignUp(page, newDetails());
 
-    expect(response.status(), "a redirect after the form").toBe(303);
-    await expectProtectionHeaders(response, redirectPolicy);
-    await expect(heading(page)).toHaveText("Your account was deleted");
-  });
+  await expectRedirect(await sendItself(page), "/sign-up/sent");
 });
 
-// ---------------------------------------------------------------------------------------------
-// The change of a password (specs/003-profile-account-deletion, FR-013)
-
-/** A new player who is logged in and has the password page open, and its answer. */
-async function openPasswordChange(page: Page, browser: Browser) {
-  const account = await createAccount(browser);
-  await open(page, "/log-in", text.logInTitle);
-  await logInFrom(page, account.email, account.password);
-  await expect(heading(page)).toHaveText("Your account");
-  const response = await open(page, "/account/password", "Change your password");
-  return { account, response };
-}
-
-/** Fills in and sends the password form, and returns the answer to it. */
-async function changeFrom(page: Page, current: string): Promise<Response> {
-  await main(page).getByLabel("Current password", { exact: true }).fill(current);
-  await main(page).getByLabel("New password", { exact: true }).fill(newPassword());
-  const [response] = await Promise.all([
-    page.waitForResponse((one) => one.request().method() === "POST"),
-    button(page, "Save new password").click(),
-  ]);
-  return response;
-}
-
-test("FR-013 the password page is protected, and a change with JavaScript blocks nothing", async ({
+test("FR-019 the redirects of the account page, of logging in and of logging out have every protection header", async ({
   page,
   browser,
 }) => {
-  const blocked = await watchBlockedContent(page);
-  const { account, response } = await openPasswordChange(page, browser);
-  await expectProtectionHeaders(response);
-  await button(page, "Show current password").click();
-  await changeFrom(page, account.password);
-  await expect(main(page)).toContainText("Your password was changed.");
-  await settle(page);
-  expect(blocked).toEqual([]);
-});
-
-test.describe("without JavaScript, the redirect after a password change", () => {
-  test.use({ javaScriptEnabled: false });
-
-  test("FR-013 has every protection header", async ({ page, browser }) => {
-    const { account } = await openPasswordChange(page, browser);
-    const response = await changeFrom(page, account.password);
-
-    expect(response.status(), "a redirect after the form").toBe(303);
-    await expectProtectionHeaders(response, redirectPolicy);
-    await expect(main(page)).toContainText("Your password was changed.");
-  });
-});
-
-// ---------------------------------------------------------------------------------------------
-// The change of a display name (specs/003-profile-account-deletion, FR-013)
-
-/** A new player who is logged in and has the name page open, and its answer. */
-async function openNameChange(page: Page, browser: Browser) {
   const account = await createAccount(browser);
-  await open(page, "/log-in", text.logInTitle);
-  await logInFrom(page, account.email, account.password);
-  await expect(heading(page)).toHaveText("Your account");
-  const response = await open(page, "/account/display-name", "Change your display name");
-  return { account, response };
-}
+  const shown = (await page.goto("/account", { waitUntil: "networkidle" }))!;
+  const toLogIn = await shown.request().redirectedFrom()?.response();
+  expect(toLogIn, "a redirect from the account page").toBeTruthy();
+  await expectProtectionHeaders(toLogIn!, redirectPolicy);
 
-/** Fills in and sends the name form, and returns the answer to it. */
-async function renameFrom(page: Page): Promise<Response> {
-  await main(page).getByLabel("Display name", { exact: true }).fill(newName());
-  const [response] = await Promise.all([
-    page.waitForResponse((one) => one.request().method() === "POST"),
-    button(page, "Save new name").click(),
-  ]);
-  return response;
-}
-
-test("FR-013 the name page is protected, and a change with JavaScript blocks nothing", async ({
-  page,
-  browser,
-}) => {
-  const blocked = await watchBlockedContent(page);
-  const { response } = await openNameChange(page, browser);
-  await expectProtectionHeaders(response);
-  await renameFrom(page);
-  await expect(main(page)).toContainText("Your display name was saved.");
-  await settle(page);
-  expect(blocked).toEqual([]);
-});
-
-test.describe("without JavaScript, the redirect after a name change", () => {
-  test.use({ javaScriptEnabled: false });
-
-  test("FR-013 has every protection header", async ({ page, browser }) => {
-    await openNameChange(page, browser);
-    const response = await renameFrom(page);
-
-    expect(response.status(), "a redirect after the form").toBe(303);
-    await expectProtectionHeaders(response, redirectPolicy);
-    await expect(main(page)).toContainText("Your display name was saved.");
-  });
-});
-
-// ---------------------------------------------------------------------------------------------
-// The pages of a password reset
-
-/** A confirmed account that asks for a reset, and the link of the email. */
-async function resetLink(page: Page, browser: Browser): Promise<string> {
-  const account = await createAccount(browser);
-  await open(page, "/forgot-password", fromMessages("forgot_password_title"));
   await emailField(page).fill(account.email);
-  await button(page, fromMessages("forgot_password_submit")).click();
-  await expect(main(page).getByText(fromMessages("forgot_password_sent"))).toBeVisible();
-  // The confirmation email of the sign-up, and this one.
-  const [email] = await waitForEmails(account.email, 2);
-  return linkTo(email, "/reset-password");
-}
+  await passwordField(page).fill(account.password);
+  await expectRedirect(await sendItself(page), "/account");
 
-/** Fills in and sends the form of a reset link, and returns the answer to it. */
-async function saveNewPassword(page: Page): Promise<Response> {
-  await main(page)
-    .getByLabel(fromMessages("reset_password_new"), { exact: true })
-    .fill(newPassword());
-  const [response] = await Promise.all([
-    page.waitForResponse((one) => one.request().method() === "POST"),
-    button(page, fromMessages("reset_password_submit")).click(),
-  ]);
-  return response;
-}
+  await open(page, "/account", "Your account");
+  await expectRedirect(await sendItself(page), "/");
+});
 
-test("FR-019 SC-007 the form of a real reset link is protected and blocks nothing", async ({
+test("FR-013 the redirect after a deletion has every protection header", async ({
   page,
   browser,
 }) => {
-  const link = await resetLink(page, browser);
-  const blocked = await watchBlockedContent(page);
+  const account = await loggedInOn(page, browser, "/account/delete", "Delete your account");
+  await passwordField(page).fill(account.password);
 
-  const response = await open(page, link, fromMessages("reset_password_title"));
-  await expectProtectionHeaders(response);
-  await settle(page);
-  expect(blocked).toEqual([]);
+  await expectRedirect(await sendItself(page), "/account-deleted");
 });
 
-test("SC-007 resetting a password with JavaScript blocks nothing", async ({ page, browser }) => {
-  const blocked = await watchBlockedContent(page);
-  await expectPolicy((await page.goto("/forgot-password", { waitUntil: "networkidle" }))!);
-  const link = await resetLink(page, browser);
-  await settle(page);
-  await open(page, link, fromMessages("reset_password_title"));
-  await button(page, text.showPassword).click();
-  await saveNewPassword(page);
-  await expect(heading(page)).toHaveText(text.logInTitle);
-  await settle(page);
-  expect(blocked).toEqual([]);
+test("FR-013 the redirect after a password change has every protection header", async ({
+  page,
+  browser,
+}) => {
+  const account = await loggedInOn(page, browser, "/account/password", "Change your password");
+  await field(page, "Current password").fill(account.password);
+  await field(page, "New password").fill(newPassword());
+
+  await expectRedirect(await sendItself(page), "/account?done=password");
 });
 
-test.describe("without JavaScript, the redirect after a reset", () => {
-  test.use({ javaScriptEnabled: false });
+test("FR-013 the redirect after a name change has every protection header", async ({
+  page,
+  browser,
+}) => {
+  await loggedInOn(page, browser, "/account/display-name", "Change your display name");
+  await field(page, text.displayName).fill(newName());
 
-  test("FR-019 has every protection header", async ({ page, browser }) => {
-    await open(page, await resetLink(page, browser), fromMessages("reset_password_title"));
-    const response = await saveNewPassword(page);
+  await expectRedirect(await sendItself(page), "/account?done=name");
+});
 
-    expect(response.status(), "a redirect after the form").toBe(303);
-    await expectProtectionHeaders(response, redirectPolicy);
-    await expect(heading(page)).toHaveText(text.logInTitle);
-  });
+test("FR-019 the redirect after a password reset has every protection header", async ({
+  page,
+  browser,
+}) => {
+  const account = await createAccount(browser);
+  await open(page, await askForResetLink(browser, account.email), "Set a new password");
+  await field(page, "New password").fill(newPassword());
+
+  await expectRedirect(await sendItself(page), "/log-in?done=reset");
 });
 
 // ---------------------------------------------------------------------------------------------
@@ -721,23 +563,6 @@ test("SC-007 blocked content is noticed by these tests", async ({ page, baseURL 
   await settle(page);
   expect(blocked.join("\n")).toMatch(/script-src\S* blocked/);
   expect(blocked.join("\n")).toMatch(/style-src\S* blocked/);
-});
-
-for (const [path] of pages) {
-  test(`SC-007 ${path} has no blocked content`, async ({ page }) => {
-    const blocked = await watchBlockedContent(page);
-    const response = (await page.goto(path))!;
-    await expectPolicy(response);
-    await settle(page);
-    expect(blocked).toEqual([]);
-  });
-}
-
-test("SC-007 the page of an unexpected error has no blocked content", async ({ page }) => {
-  const blocked = await watchBlockedContent(page);
-  await expectPolicy(await openUnexpectedError(page));
-  await settle(page);
-  expect(blocked).toEqual([]);
 });
 
 test("SC-007 using the app without a new page load blocks nothing", async ({ page, context }) => {

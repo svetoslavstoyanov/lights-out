@@ -60,11 +60,14 @@ The list has the direct dependencies, not the packages that these bring with the
 | `Microsoft.EntityFrameworkCore.Relational` | MIT | Database access | Server |
 | `Npgsql.EntityFrameworkCore.PostgreSQL` | PostgreSQL | Database access for PostgreSQL | Server |
 | `NSec.Cryptography` | MIT; brings `libsodium` under ISC | Hashes passwords with Argon2id | Server |
+| `FluentValidation` | Apache-2.0 | Checks the fields of requests | Server |
 | `MailKit` | MIT | Sends emails | Server |
 | `Microsoft.EntityFrameworkCore.Design` | MIT | Database changes, for `dotnet-ef` | Development |
 | `Microsoft.Extensions.ApiDescription.Server` | MIT | Writes the OpenAPI file during the build | Development |
 | `Microsoft.AspNetCore.Mvc.Testing` | MIT | API tests | Development |
 | `Testcontainers.PostgreSql` | MIT | Starts PostgreSQL for the API tests | Development |
+| `TngTech.ArchUnitNET` | Apache-2.0 | Checks the structure of the API in its tests | Development |
+| `TngTech.ArchUnitNET.xUnitV3` | Apache-2.0 | Checks the structure of the API in its tests | Development |
 | `xunit.v3` | Apache-2.0 | API tests | Development |
 | `dotnet-ef` | MIT | Adds and applies database changes | Development |
 

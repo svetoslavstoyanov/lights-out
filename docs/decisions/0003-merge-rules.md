@@ -14,7 +14,7 @@ Two rulesets are active. Nobody can bypass them, not even the owner of the repos
 
 - Changes arrive through a pull request. No approval is required.
 - The branches cannot be deleted or force-pushed.
-- These nine checks from GitHub Actions must pass: `web`, `api`, `browser`, `tooling (1)`, `tooling (2)`, `tooling (3)`, `generated`, `secrets` and `release-source`.
+- These ten checks from GitHub Actions must pass: `web`, `api`, `browser (1)`, `browser (2)`, `tooling (1)`, `tooling (2)`, `tooling (3)`, `generated`, `secrets` and `release-source`.
 
 **"keep branches up to date with develop"**, for `develop` only:
 
@@ -31,3 +31,5 @@ Two rulesets are active. Nobody can bypass them, not even the owner of the repos
 - When `develop` changes, open feature branches must take in the change and run the checks again.
 - A job in `.github/workflows/checks.yml` that is renamed, added, removed or split differently needs the same change in the rulesets. Otherwise a pull request waits for a check that never reports, or a new job does not block a merge.
 - A person agrees to every change of the rulesets first.
+- Feature 004 split `browser` in two. The first ruleset was changed to `browser (1)` and `browser (2)` on 2027-01-01, as the human asked. The second names only `web` and stayed the same.
+- The `tooling` jobs always report. When no file that their tests cover changed, they pass without running those tests ([004, checks](../../specs/004-technical-cleanup/contracts/checks.md)). The jobs themselves must not be skipped: a skipped job with parts reports no `tooling (1)`, and the pull request would wait for it.

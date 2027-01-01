@@ -60,18 +60,6 @@ public class StatusTests
         await AssertUnavailableInUnder3SecondsAsync(client);
     }
 
-    [Fact]
-    public async Task US2AS2DatabaseStoppedBeforeTheFirstCheckIsReportedAsUnavailableInUnder3Seconds()
-    {
-        await using var postgres = await StartPostgresAsync();
-        var connection = postgres.GetConnectionString();
-        await postgres.StopAsync(Cancel);
-        await using var api = new Api(connection);
-        using var client = api.CreateClient();
-
-        await AssertUnavailableInUnder3SecondsAsync(client);
-    }
-
     // A paused container keeps its port open: connections are accepted and nothing answers.
     [Fact]
     public async Task US2AS2DatabaseThatStopsAnsweringIsReportedAsUnavailableInUnder3Seconds()
@@ -85,34 +73,6 @@ public class StatusTests
         await postgres.PauseAsync(Cancel);
 
         await AssertUnavailableInUnder3SecondsAsync(client);
-    }
-
-    [Fact]
-    public async Task US2AS2DatabaseSilentFromTheFirstCheckIsReportedAsUnavailableInUnder3Seconds()
-    {
-        await using var postgres = await StartPostgresAsync();
-        await postgres.PauseAsync(Cancel);
-        await using var api = new Api(postgres.GetConnectionString());
-        using var client = api.CreateClient();
-
-        await AssertUnavailableInUnder3SecondsAsync(client);
-    }
-
-    [Theory]
-    [InlineData(Database.Working)]
-    [InlineData(Database.Stopped)]
-    [InlineData(Database.Silent)]
-    [InlineData(Database.RefusingTheLogin)]
-    public async Task AnswerMustNotBeStored(Database database)
-    {
-        await using var postgres = await StartPostgresAsync();
-        await using var api = new Api(await PutIntoStateAsync(postgres, database));
-        using var client = api.CreateClient();
-
-        using var response = await GetStatusAsync(client);
-
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Equal("no-store", response.Headers.CacheControl?.ToString());
     }
 
     [Theory]
@@ -135,6 +95,8 @@ public class StatusTests
         Assert.Equal(
             database == Database.Working ? "ok" : "unavailable",
             report.GetProperty("database").GetString());
+        // No cache may keep the answer.
+        Assert.True(response.Headers.CacheControl?.NoStore, "the answer has no Cache-Control: no-store");
 
         // The check time is left out: its digits could contain the port by chance.
         var body = await response.Content.ReadAsStringAsync(Cancel);

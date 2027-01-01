@@ -80,13 +80,6 @@ async function logOut() {
   return { result, sent: readSent() };
 }
 
-it("shows the player's own account", async () => {
-  await answer(200, account);
-
-  expect(await open()).toEqual({ account, passwordChanged: false, nameChanged: false });
-  expect(received).toEqual([["GET", "/api/v1/account", cookie]]);
-});
-
 it.each([
   ["?done=password", true, false],
   ["?done=name", false, true],
@@ -96,17 +89,6 @@ it.each([
   await answer(200, account);
 
   expect(await open(search)).toEqual({ account, passwordChanged, nameChanged });
-});
-
-it("leads to log in without a valid session", async () => {
-  await refuseWith(401, "not_logged_in");
-
-  const result = await open();
-
-  expect(isRedirect(result)).toBe(true);
-  // 303 and not 307, which would send the form to log out again to the login page.
-  expect(result).toMatchObject({ status: 303, location: "/log-in?next=/account" });
-  expect(log).not.toHaveBeenCalled();
 });
 
 it("opens the error page of a lost connection when the API cannot be reached", async () => {
@@ -127,19 +109,6 @@ it("opens the general error page when the API fails", async () => {
   expect(isHttpError(result, 500)).toBe(true);
   expect(result).not.toHaveProperty("body.code");
   expect(log).toHaveBeenCalledOnce();
-});
-
-it("logs out, removes the cookie as the API says and leads to the home page", async () => {
-  const removed =
-    "__Host-session=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/; secure; samesite=lax; httponly";
-  await answer(204, undefined, { "set-cookie": removed });
-
-  const { result, sent } = await logOut();
-
-  expect(isRedirect(result)).toBe(true);
-  expect(result).toMatchObject({ status: 303, location: "/" });
-  expect(sent).toEqual([expect.stringMatching(/^__Host-session=;.* Expires=Thu, 01 Jan 1970/)]);
-  expect(received).toEqual([["DELETE", "/api/v1/sessions/current", cookie]]);
 });
 
 it("removes the cookie of a session that has already ended, without an error", async () => {

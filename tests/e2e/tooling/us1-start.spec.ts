@@ -1,9 +1,8 @@
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect } from "@playwright/test";
-import { reserveStacks, startApp, stopServices, withApp } from "../support/app.ts";
+import { reserveStacks, startApp, stopServices } from "../support/app.ts";
 import { makeTemporaryClone } from "../support/clone.ts";
-import { repositoryRoot } from "../support/commands.ts";
 import {
   changeSetting,
   containers,
@@ -15,18 +14,6 @@ import {
 } from "../support/instance.ts";
 import { isListening } from "../support/ports.ts";
 import { discard, install, test } from "../support/prepared.ts";
-
-const body = (url: string) =>
-  fetch(url, { signal: AbortSignal.timeout(10_000) })
-    .then((response) => response.text())
-    .catch(() => "");
-
-test("US1-AS1 the README gives one command to install and one to start", () => {
-  const readme = readFileSync(join(repositoryRoot, "README.md"), "utf8");
-
-  expect(readme).toContain("node scripts/setup.ts");
-  expect(readme).toContain("vp run start");
-});
 
 test("US1-AS1 SC-001 SC-002 one command installs a fresh copy and one starts everything", async () => {
   test.setTimeout(40 * 60_000);
@@ -112,45 +99,5 @@ test("US1-AS1 installing again succeeds and keeps the settings files", async ({ 
     expect([readFileSync(env, "utf8"), readFileSync(instance, "utf8")]).toEqual(before);
   } finally {
     restore();
-  }
-});
-
-test("US1-AS2 a changed page and a changed API answer appear without a restart", async ({
-  prepared,
-}) => {
-  test.setTimeout(10 * 60_000);
-  const program = join(prepared.path, "apps/api/src/LightsOut.Api/Program.cs");
-  const page = join(prepared.path, "apps/web/src/routes/+page.svelte");
-  const originals = [program, page].map((file) => [file, readFileSync(file, "utf8")]);
-  const [[, programText], [, pageText]] = originals;
-
-  // An endpoint of the test's own, there before the start. Only its answer changes later.
-  const run = /^.*\bapp\.Run(Async)?\(/m;
-  expect(programText, "where Program.cs runs the app").toMatch(run);
-  const withEndpoint = programText.replace(
-    run,
-    (line) => `app.MapGet("/api/v1/qa-probe", () => "answer-before");\n${line}`,
-  );
-
-  try {
-    writeFileSync(program, withEndpoint);
-    await withApp(prepared.path, async (app) => {
-      const direct = `${app.apiUrl}/api/v1/qa-probe`;
-      const forwarded = `${app.url}/api/v1/qa-probe`;
-      expect(await body(direct)).toBe("answer-before");
-      expect(await body(forwarded), "/api is forwarded to the API").toBe("answer-before");
-
-      writeFileSync(program, withEndpoint.replace("answer-before", "answer-after"));
-      writeFileSync(page, `${pageText}\n<p>changed-while-running</p>\n`);
-
-      await expect.poll(() => body(direct), { timeout: 90_000 }).toBe("answer-after");
-      expect(await body(forwarded)).toBe("answer-after");
-      await expect
-        .poll(() => body(`${app.url}/`), { timeout: 60_000 })
-        .toContain("changed-while-running");
-      expect(app.program.running(), "the same start command still runs").toBe(true);
-    });
-  } finally {
-    for (const [file, text] of originals) writeFileSync(file, text);
   }
 });

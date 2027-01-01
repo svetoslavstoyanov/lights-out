@@ -130,6 +130,72 @@ export type GetStatusResponses = {
 
 export type GetStatusResponse = GetStatusResponses[keyof GetStatusResponses];
 
+export type LogInData = {
+    body: LogInRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/sessions';
+};
+
+export type LogInErrors = {
+    /**
+     * validation_failed or bad_request
+     */
+    400: ApiError;
+    /**
+     * invalid_credentials, the same for a wrong password, an unknown address and one that is not confirmed yet
+     */
+    401: ApiError;
+    /**
+     * login_locked or too_many_requests
+     */
+    429: ApiError;
+    /**
+     * Unexpected failure
+     */
+    500: ApiError;
+};
+
+export type LogInError = LogInErrors[keyof LogInErrors];
+
+export type LogInResponses = {
+    /**
+     * Logged in
+     */
+    204: void;
+};
+
+export type LogInResponse = LogInResponses[keyof LogInResponses];
+
+export type LogOutData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/sessions/current';
+};
+
+export type LogOutErrors = {
+    /**
+     * not_logged_in
+     */
+    401: ApiError;
+    /**
+     * Unexpected failure
+     */
+    500: ApiError;
+};
+
+export type LogOutError = LogOutErrors[keyof LogOutErrors];
+
+export type LogOutResponses = {
+    /**
+     * Logged out
+     */
+    204: void;
+};
+
+export type LogOutResponse = LogOutResponses[keyof LogOutResponses];
+
 export type SignUpData = {
     body: SignUpRequest;
     path?: never;
@@ -160,35 +226,6 @@ export type SignUpResponses = {
      */
     202: unknown;
 };
-
-export type GetAccountData = {
-    body?: never;
-    path?: never;
-    query?: never;
-    url: '/api/v1/account';
-};
-
-export type GetAccountErrors = {
-    /**
-     * not_logged_in
-     */
-    401: ApiError;
-    /**
-     * Unexpected failure
-     */
-    500: ApiError;
-};
-
-export type GetAccountError = GetAccountErrors[keyof GetAccountErrors];
-
-export type GetAccountResponses = {
-    /**
-     * The account
-     */
-    200: AccountDetails;
-};
-
-export type GetAccountResponse = GetAccountResponses[keyof GetAccountResponses];
 
 export type RequestConfirmationEmailData = {
     body: EmailRequest;
@@ -343,6 +380,35 @@ export type ResetPasswordResponses = {
 
 export type ResetPasswordResponse = ResetPasswordResponses[keyof ResetPasswordResponses];
 
+export type GetAccountData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/account';
+};
+
+export type GetAccountErrors = {
+    /**
+     * not_logged_in
+     */
+    401: ApiError;
+    /**
+     * Unexpected failure
+     */
+    500: ApiError;
+};
+
+export type GetAccountError = GetAccountErrors[keyof GetAccountErrors];
+
+export type GetAccountResponses = {
+    /**
+     * The account
+     */
+    200: AccountDetails;
+};
+
+export type GetAccountResponse = GetAccountResponses[keyof GetAccountResponses];
+
 export type ChangeDisplayNameData = {
     body: ChangeDisplayNameRequest;
     path?: never;
@@ -453,69 +519,3 @@ export type DeleteAccountResponses = {
 };
 
 export type DeleteAccountResponse = DeleteAccountResponses[keyof DeleteAccountResponses];
-
-export type LogInData = {
-    body: LogInRequest;
-    path?: never;
-    query?: never;
-    url: '/api/v1/sessions';
-};
-
-export type LogInErrors = {
-    /**
-     * validation_failed or bad_request
-     */
-    400: ApiError;
-    /**
-     * invalid_credentials, the same for a wrong password, an unknown address and one that is not confirmed yet
-     */
-    401: ApiError;
-    /**
-     * login_locked or too_many_requests
-     */
-    429: ApiError;
-    /**
-     * Unexpected failure
-     */
-    500: ApiError;
-};
-
-export type LogInError = LogInErrors[keyof LogInErrors];
-
-export type LogInResponses = {
-    /**
-     * Logged in
-     */
-    204: void;
-};
-
-export type LogInResponse = LogInResponses[keyof LogInResponses];
-
-export type LogOutData = {
-    body?: never;
-    path?: never;
-    query?: never;
-    url: '/api/v1/sessions/current';
-};
-
-export type LogOutErrors = {
-    /**
-     * not_logged_in
-     */
-    401: ApiError;
-    /**
-     * Unexpected failure
-     */
-    500: ApiError;
-};
-
-export type LogOutError = LogOutErrors[keyof LogOutErrors];
-
-export type LogOutResponses = {
-    /**
-     * Logged out
-     */
-    204: void;
-};
-
-export type LogOutResponse = LogOutResponses[keyof LogOutResponses];

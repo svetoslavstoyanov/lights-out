@@ -24,7 +24,7 @@ Three private endpoints and four pages are added to what 002 built. The deletion
 
 **Performance Goals**: The page limits in [docs/performance.md](../../docs/performance.md). The spec sets no times of its own.
 
-**Constraints**: A deletion completes fully or changes nothing; forms work without JavaScript; no text for players in API code; WCAG 2.2 AA
+**Constraints**: A deletion completes fully or changes nothing; forms send by `POST`, so no secret is ever in an address; no text for players in API code; WCAG 2.2 AA
 
 **Scale/Scope**: Four new pages and one changed, three endpoints, one new email and one changed, one table, one setting
 
@@ -68,6 +68,8 @@ specs/003-profile-account-deletion/
 ```
 
 ### Source Code (repository root)
+
+The folders and classes of the API, and how it checks requests, are older than feature 004. Today's are in [0007](../../docs/decisions/0007-api-structure.md).
 
 ```text
 apps/api/
@@ -227,7 +229,7 @@ One column of at most 448 px: the `h1`, the warning, a card, the form and the li
 | Sending | As in "Form parts": the field is `readonly` and the button is busy |
 
 - `delete_account_wrong_password` and `delete_account_failed` are new. `delete_account_failed` is for every failure without a text of its own, also when the web app or the API cannot be reached. It does not promise that nothing was deleted, because an answer can be lost after the deletion. Then the next try leads to the login page.
-- **After a failed try**: The password is empty after an answer of a server and is never sent back. With a wrong field, focus moves to it. Otherwise focus stays and the message is announced. The browser title is `layout_page_title_error`, with and without JavaScript.
+- **After a failed try**: The password is empty after an answer of a server and is never sent back. With a wrong field, focus moves to it. Otherwise focus stays and the message is announced. The browser title is `layout_page_title_error`.
 - The browser title is `layout_page_title` with `delete_account_title`. The field has `autocomplete="current-password"`. There is no sentence about required fields, as in other forms with one field.
 - **Session ended**: Opening or sending the page leads to `/log-in?next=/account/delete`, which shows `log_in_needed`.
 - Tab follows the order on the screen: header, the privacy link, the password field, the show button, the delete button, the link back, footer.
@@ -305,7 +307,7 @@ The two show buttons have names of their own, so that they can be told apart in 
 | Current password | `currentPassword` | `current-password` |
 | New password | `newPassword` | `new-password` |
 
-Before the two fields, the form has the email address for password managers: `<input type="email" autocomplete="username" hidden readonly>` with the address as its value. It is not seen, read or reached with Tab, and the action does not use it. It is there also after a failed try without JavaScript. If the address cannot be loaded then, the input is left out and the form and its message stay.
+Before the two fields, the form has the email address for password managers: `<input type="email" autocomplete="username" hidden readonly>` with the address as its value. It is not seen, read or reached with Tab, and the action does not use it. It is there also after a failed try. If the address cannot be loaded then, the input is left out and the form and its message stay.
 
 | State | What the player sees |
 |---|---|
@@ -321,7 +323,7 @@ Before the two fields, the form has the email address for password managers: `<i
 | Sending | As in "Form parts": both fields are `readonly` and the button is busy |
 
 - `change_password_wrong_password` and `change_password_failed` are new. `change_password_failed` is for every failure without a text of its own, also when the web app or the API cannot be reached. It does not promise that nothing changed, because an answer can be lost after the change. The browser then has an old key, so the next try leads to the login page, where the new password works.
-- **After a failed try**: After an answer of a server, both fields are empty, and no password is sent back. When only the browser's own check failed, the typed values stay. With a wrong field, focus moves to the first one, so to the current password when both are wrong, and its errors are read. Otherwise focus stays and the message is announced. The browser title is `layout_page_title_error`, with and without JavaScript. The API checks the fields before the password, so a wrong current password is never shown together with an error of the new one.
+- **After a failed try**: After an answer of a server, both fields are empty, and no password is sent back. When only the browser's own check failed, the typed values stay. With a wrong field, focus moves to the first one, so to the current password when both are wrong, and its errors are read. Otherwise focus stays and the message is announced. The browser title is `layout_page_title_error`. The API checks the fields before the password, so a wrong current password is never shown together with an error of the new one.
 - The browser title is `layout_page_title` with `change_password_title`.
 - **Session ended**: Opening or sending the page leads to `/log-in?next=/account/password`, which shows `log_in_needed`. Fields that the web app refuses are shown first, because they never reach the API.
 - Tab follows the order on the screen: header, the current password, its show button, the new password, its show button, the save button, the link back, footer. Enter in a field sends the form.
@@ -393,7 +395,7 @@ One column of at most 448 px: the `h1` with its text below it (the page title pa
 
 The field is a text field with the `name` `displayName` and `autocomplete="nickname"`, as on `/sign-up`. It has no `maxlength`, so that a pasted name is not cut off without a word.
 
-**The field is filled in** with the current name, as [contracts/web.md](./contracts/web.md) says. The player sees what the name is now, and can correct one letter or only the upper and lower case without typing it all again. After a failed try it holds what was typed, also when that is nothing and also without JavaScript, not the current name. Sending the current name unchanged is accepted.
+**The field is filled in** with the current name, as [contracts/web.md](./contracts/web.md) says. The player sees what the name is now, and can correct one letter or only the upper and lower case without typing it all again. After a failed try it holds what was typed, also when that is nothing, not the current name. Sending the current name unchanged is accepted.
 
 The page says only that the old name becomes free (FR-004). It does not say who sees the name, because other players do not see it yet, and it does not name the limit before it is reached. No email is sent for a name change.
 
@@ -409,10 +411,10 @@ The page says only that the old name becomes free (FR-004). It does not say who 
 | Sending | As in "Form parts": the field is `readonly` and the button is busy |
 
 - All field codes are those of [contracts/errors.md](./contracts/errors.md) for `displayName`, and their texts exist. `change_display_name_failed` is new. It is for every failure without a text of its own, also when the web app or the API cannot be reached. It does not promise that nothing changed, because an answer can be lost after the change. Trying again is safe, because the current name is accepted.
-- **Checks**: The browser may check the name before it sends it, with the rules of the server, and then nothing counts towards the limit. The web server does not check it and passes it on as typed, so without JavaScript every answer comes from the API.
-- **After a failed try**: The typed name stays. With a wrong field, focus moves to it and its errors are read. Otherwise focus stays and the message is announced. The browser title is `layout_page_title_error`, with and without JavaScript.
+- **Checks**: The browser may check the name before it sends it, with the rules of the server, and then nothing counts towards the limit. The web server does not check it and passes it on as typed.
+- **After a failed try**: The typed name stays. With a wrong field, focus moves to it and its errors are read. Otherwise focus stays and the message is announced. The browser title is `layout_page_title_error`.
 - The browser title is `layout_page_title` with `change_display_name_title`. There is no sentence about required fields, as in other forms with one field.
-- **Session ended**: Opening or sending the page leads to `/log-in?next=/account/display-name`, which shows `log_in_needed`. A name that the browser's check refuses is shown first, because it is not sent. If the current name cannot be loaded after a failed try without JavaScript, the form and its message stay.
+- **Session ended**: Opening or sending the page leads to `/log-in?next=/account/display-name`, which shows `log_in_needed`. A name that the browser's check refuses is shown first, because it is not sent. If the current name cannot be loaded after a failed try, the form and its message stay.
 - Tab follows the order on the screen: header, the field, the save button, the link back, footer. Enter in the field sends the form.
 
 **`/account`**
@@ -439,7 +441,7 @@ The page says only that the old name becomes free (FR-004). It does not say who 
 | A failure part way | Integration test: an error in the last step leaves everything as it was, and no email is sent |
 | Deletion together with login, logout, reset, name change, password change, sign-up and cleanup | Integration tests that hold one side open |
 | A restored account is deleted again | Integration test with the statement in [contracts/restore.md](./contracts/restore.md) |
-| Pages, keyboard and axe (SC-004) | Browser tests, also without JavaScript |
+| Pages, keyboard and axe (SC-004) | Browser tests |
 | Headers and no blocked content on new pages | The tests of 002 get the new addresses |
 | Five people (SC-001) and the security review (SC-005) | People and the code reviewer, before merge |
 

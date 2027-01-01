@@ -1,4 +1,4 @@
-// The rules of the API for what it gets, to check forms in the browser and on the web server.
+// What the API gets and answers, without the lengths and patterns of requests: apps/web has them.
 import "./zod-setup.ts";
 
 export * from "./generated/zod.gen.ts";

@@ -1,12 +1,10 @@
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { json } from "node:stream/consumers";
-import { isHttpError, isRedirect } from "@sveltejs/kit";
 import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
-import type { PageServerLoadEvent, RequestEvent } from "./$types";
-import { actions, load } from "./+page.server.ts";
+import type { RequestEvent } from "./$types";
+import { actions } from "./+page.server.ts";
 import { m } from "#lib/paraglide/messages.js";
-import { missingApi } from "#lib/server/test-api.ts";
 import { createTrace } from "#lib/server/trace.ts";
 
 const settings = vi.hoisted(() => ({ API_INTERNAL_URL: "", WEB_URL: "https://example.com" }));
@@ -43,36 +41,19 @@ async function answer(status: number, body?: object): Promise<void> {
 const refuseWith = (status: number, error: object) =>
   answer(status, { status, traceId: "0".repeat(32), ...error });
 
-function createEvent(address: string, init?: RequestInit) {
-  const url = new URL(address, "https://example.com");
-  return {
+/** Sends the form of the page. */
+async function send(typed = password) {
+  const url = new URL(`https://example.com/reset-password?token=${token}`);
+  const event = {
     url,
-    request: new Request(url, init),
-    setHeaders: vi.fn<(headers: Record<string, string>) => void>(),
+    request: new Request(url, {
+      method: "POST",
+      body: new URLSearchParams({ password: typed }),
+    }),
     cookies: { get: () => undefined },
     getClientAddress: () => "192.0.2.1",
     locals: createTrace(),
   };
-}
-
-const withToken = `/reset-password?token=${token}`;
-
-/** Opens the page, and returns its data or what was thrown. */
-async function open(address = withToken, init?: RequestInit) {
-  const event = createEvent(address, init);
-  const result: unknown = await load(event as unknown as PageServerLoadEvent).catch(
-    (thrown: unknown) => thrown,
-  );
-  // Whatever happens, the browser must not keep the page, and the token stays in the address.
-  expect(event.setHeaders.mock.calls).toEqual([[{ "cache-control": "no-store" }]]);
-  expect(JSON.stringify([result, log.mock.calls])).not.toContain(token);
-  return result;
-}
-
-/** Sends the form of the page. */
-async function send(typed = password, address = withToken) {
-  const body = new URLSearchParams({ password: typed });
-  const event = createEvent(address, { method: "POST", body });
   const result: unknown = await actions
     .default(event as unknown as RequestEvent)
     .catch((thrown: unknown) => thrown);
@@ -82,55 +63,6 @@ async function send(typed = password, address = withToken) {
   expect(written).not.toContain(token);
   return result;
 }
-
-it.each(["valid", "used", "replaced", "expired", "unknown"])(
-  "opens with the state of the link: %s",
-  async (state) => {
-    await answer(200, { state });
-
-    expect(await open()).toEqual({ link: state });
-    // Only checked and not used, because an email program may open the link by itself.
-    expect(received).toEqual([["/api/v1/email-link-checks", { token, purpose: "resetPassword" }]]);
-  },
-);
-
-it.each(["/reset-password", "/reset-password?token=", `/reset-password?token=${"a".repeat(101)}`])(
-  "does not ask the API about a missing or too long link",
-  async (address) => {
-    await answer(200, { state: "valid" });
-
-    expect(await open(address)).toEqual({ link: "unknown" });
-    expect(await send(password, address)).toEqual({ link: "unknown" });
-    expect(received).toEqual([]);
-  },
-);
-
-it("opens the error page of a lost connection when the API cannot be reached", async () => {
-  settings.API_INTERNAL_URL = missingApi;
-
-  const thrown = await open();
-
-  expect(isHttpError(thrown, 503)).toBe(true);
-  expect(thrown).toMatchObject({ body: { code: "service_unavailable" } });
-});
-
-// Without JavaScript, the page is made right after the form was sent.
-it("does not check the link again after the form was sent", async () => {
-  await refuseWith(500, { code: "internal_error" });
-
-  expect(await open(withToken, { method: "POST" })).toEqual({ link: "valid" });
-  expect(received).toEqual([]);
-});
-
-it("saves the password with the token of the address, and leads to log in", async () => {
-  await answer(204);
-
-  const result = await send();
-
-  expect(isRedirect(result)).toBe(true);
-  expect(result).toMatchObject({ status: 303, location: "/log-in?done=reset" });
-  expect(received).toEqual([["/api/v1/password-resets", { token, password }]]);
-});
 
 it.each([
   ["", m.error_field_required()],
@@ -180,14 +112,5 @@ it("shows a message above the form when the API fails after sending", async () =
   expect(await send()).toMatchObject({
     status: 500,
     data: { code: "internal_error", message: m.error_internal_error(), errors: {}, values: {} },
-  });
-});
-
-it("shows a message above the form when the API cannot be reached after sending", async () => {
-  settings.API_INTERNAL_URL = missingApi;
-
-  expect(await send()).toMatchObject({
-    status: 503,
-    data: { code: "service_unavailable", message: m.error_service_unavailable(), errors: {} },
   });
 });

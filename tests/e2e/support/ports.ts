@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { connect, createServer, type Server } from "node:net";
+import { connect } from "node:net";
 import { tryLock } from "./lock.ts";
 
 // Tests take their ports from 10000 to 19999. Checkouts that people use have other ports.
@@ -43,14 +43,5 @@ export function isListening(port: number): Promise<boolean> {
       .once("close", () => done(false));
     socket.setTimeout(2000, () => socket.destroy());
     socket.once("connect", () => socket.destroy());
-  });
-}
-
-/** Takes a port, as another program would. */
-export function occupy(port: number): Promise<Server> {
-  return new Promise((done, failed) => {
-    const server = createServer((socket) => socket.destroy())
-      .once("error", failed)
-      .listen(port, "127.0.0.1", () => done(server));
   });
 }

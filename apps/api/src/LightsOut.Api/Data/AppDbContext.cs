@@ -1,6 +1,6 @@
-using LightsOut.Api.Accounts;
-using LightsOut.Api.Security;
-using LightsOut.Api.Sessions;
+using LightsOut.Api.Common.Security;
+using LightsOut.Api.Features.Accounts.Entities;
+using LightsOut.Api.Features.Sessions.Entities;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
@@ -33,7 +33,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityUser
             account.Property(one => one.Email).IsRequired().HasMaxLength(254);
             account.Property(one => one.NormalizedEmail).IsRequired();
             account.Property(one => one.PasswordHash).IsRequired();
-            // SignUps looks for the address first, with a lock. This holds even for code without the lock.
+            // A sign-up looks for the address first, with a lock. This holds even for code without the lock.
             account.HasIndex(one => one.NormalizedEmail).IsUnique();
         });
         builder.Entity<ReservedName>(name =>

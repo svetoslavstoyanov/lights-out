@@ -7,8 +7,9 @@ import { passSessionOn } from "#lib/server/session.ts";
 import type { PageServerLoadEvent, RequestEvent } from "./$types";
 
 export async function load(event: PageServerLoadEvent) {
-  // Without JavaScript, this also runs after a failed try. The API has just checked the session then,
-  // and if it still fails, the error page would take the place of the form and its message.
+  // This also runs after a failed try, if the form was sent before the scripts of the page had loaded.
+  // The API has just checked the session then, and if it still fails, the error page would take the
+  // place of the form and its message.
   if (event.request.method !== "POST") await loadAccount(event);
 }
 

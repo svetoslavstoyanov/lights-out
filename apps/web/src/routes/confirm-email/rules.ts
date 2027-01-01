@@ -1,4 +1,4 @@
-import { zConfirmEmailRequest } from "@lights-out/api-client/rules";
+import { password } from "#lib/rules.ts";
 
 /** What the browser and the web server check before the API does. */
-export const confirmEmailRules = { password: zConfirmEmailRequest.shape.password };
+export const confirmEmailRules = { password };

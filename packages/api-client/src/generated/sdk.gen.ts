@@ -28,6 +28,33 @@ export const getStatus = <ThrowOnError extends boolean = false>(options: Options
 });
 
 /**
+ * Start a session
+ */
+export const logIn = <ThrowOnError extends boolean = false>(options: Options<LogInData, ThrowOnError>): RequestResult<LogInResponses, LogInErrors, ThrowOnError> => options.client.post<LogInResponses, LogInErrors, ThrowOnError>({
+    responseValidator: async (data) => await zLogInResponse.parseAsync(data),
+    url: '/api/v1/sessions',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * End this session and remove its cookie
+ */
+export const logOut = <ThrowOnError extends boolean = false>(options: Options<LogOutData, ThrowOnError>): RequestResult<LogOutResponses, LogOutErrors, ThrowOnError> => options.client.delete<LogOutResponses, LogOutErrors, ThrowOnError>({
+    responseValidator: async (data) => await zLogOutResponse.parseAsync(data),
+    security: [{
+            in: 'cookie',
+            name: 'session',
+            type: 'apiKey'
+        }],
+    url: '/api/v1/sessions/current',
+    ...options
+});
+
+/**
  * Create an unconfirmed account and send an email
  *
  * The answer is the same whether or not the email address has an account.
@@ -39,20 +66,6 @@ export const signUp = <ThrowOnError extends boolean = false>(options: Options<Si
         'Content-Type': 'application/json',
         ...options.headers
     }
-});
-
-/**
- * The account of the logged-in player
- */
-export const getAccount = <ThrowOnError extends boolean = false>(options: Options<GetAccountData, ThrowOnError>): RequestResult<GetAccountResponses, GetAccountErrors, ThrowOnError> => options.client.get<GetAccountResponses, GetAccountErrors, ThrowOnError>({
-    responseValidator: async (data) => await zGetAccountResponse.parseAsync(data),
-    security: [{
-            in: 'cookie',
-            name: 'session',
-            type: 'apiKey'
-        }],
-    url: '/api/v1/account',
-    ...options
 });
 
 /**
@@ -125,6 +138,20 @@ export const resetPassword = <ThrowOnError extends boolean = false>(options: Opt
 });
 
 /**
+ * The account of the logged-in player
+ */
+export const getAccount = <ThrowOnError extends boolean = false>(options: Options<GetAccountData, ThrowOnError>): RequestResult<GetAccountResponses, GetAccountErrors, ThrowOnError> => options.client.get<GetAccountResponses, GetAccountErrors, ThrowOnError>({
+    responseValidator: async (data) => await zGetAccountResponse.parseAsync(data),
+    security: [{
+            in: 'cookie',
+            name: 'session',
+            type: 'apiKey'
+        }],
+    url: '/api/v1/account',
+    ...options
+});
+
+/**
  * Change the display name of the logged-in player
  *
  * Every request counts towards the limit of the account, also one that is refused.
@@ -180,31 +207,4 @@ export const deleteAccount = <ThrowOnError extends boolean = false>(options: Opt
         'Content-Type': 'application/json',
         ...options.headers
     }
-});
-
-/**
- * Start a session
- */
-export const logIn = <ThrowOnError extends boolean = false>(options: Options<LogInData, ThrowOnError>): RequestResult<LogInResponses, LogInErrors, ThrowOnError> => options.client.post<LogInResponses, LogInErrors, ThrowOnError>({
-    responseValidator: async (data) => await zLogInResponse.parseAsync(data),
-    url: '/api/v1/sessions',
-    ...options,
-    headers: {
-        'Content-Type': 'application/json',
-        ...options.headers
-    }
-});
-
-/**
- * End this session and remove its cookie
- */
-export const logOut = <ThrowOnError extends boolean = false>(options: Options<LogOutData, ThrowOnError>): RequestResult<LogOutResponses, LogOutErrors, ThrowOnError> => options.client.delete<LogOutResponses, LogOutErrors, ThrowOnError>({
-    responseValidator: async (data) => await zLogOutResponse.parseAsync(data),
-    security: [{
-            in: 'cookie',
-            name: 'session',
-            type: 'apiKey'
-        }],
-    url: '/api/v1/sessions/current',
-    ...options
 });

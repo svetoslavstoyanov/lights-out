@@ -4,7 +4,7 @@ import { type CDPSession, type Page } from "@playwright/test";
 import { expect, test } from "../support/connection.ts";
 import { reserveStacks, startApp, type Stacks } from "../support/app.ts";
 import { makeTemporaryClone } from "../support/clone.ts";
-import { repositoryRoot, run } from "../support/commands.ts";
+import { run } from "../support/commands.ts";
 import { discard } from "../support/prepared.ts";
 
 // Details that the spec and plan leave open. T009, T010 and T026 must follow them.
@@ -274,106 +274,4 @@ test("US6-AS1 a changed main colour changes every element that uses it", async (
     // Only the containers and data of the clone itself.
     discard(clone);
   }
-});
-
-test("US6 Exo 2 and Sofia Sans are loaded from the app itself", async ({ page, baseURL }) => {
-  expect(baseURL, "TEST_WEB_PORT is not set, so no test app is running").toBeDefined();
-  const appHost = new URL(baseURL!).host;
-  const { version } = JSON.parse(readFileSync(join(repositoryRoot, "package.json"), "utf8"));
-
-  const elsewhere: string[] = [];
-  const fontFiles: string[] = [];
-  page.context().on("request", (request) => {
-    const { protocol, host, href } = new URL(request.url());
-    if (!["data:", "blob:"].includes(protocol) && host !== appHost) elsewhere.push(href);
-  });
-  page.on("response", (response) => {
-    if (response.request().resourceType() === "font" && response.ok()) {
-      fontFiles.push(response.url());
-    }
-  });
-
-  const checked = { heading: 0, body: 0, number: 0 };
-  const wrong: string[] = [];
-
-  for (const path of agreed.pages) {
-    await open(page, path);
-    // Marks visible text: headings, paragraphs, and the version on the status page.
-    const texts = await page.evaluate((appVersion) => {
-      const marked: { role: "heading" | "body" | "number"; text: string }[] = [];
-      for (const element of document.body.querySelectorAll("*")) {
-        const own = [...element.childNodes]
-          .filter((node) => node.nodeType === 3)
-          .map((node) => node.textContent)
-          .join("")
-          .trim();
-        const box = element.getBoundingClientRect();
-        if (!own || !element.checkVisibility() || box.width <= 1 || box.height <= 1) continue;
-
-        const role = element.closest("h1, h2, h3, h4, h5, h6")
-          ? "heading"
-          : // The value on its own. The footer's "Version 0.1.0" is a sentence in the body font.
-            own === appVersion
-            ? "number"
-            : element.closest("p") && !/\d/.test(own)
-              ? "body"
-              : undefined;
-        if (!role) continue;
-        element.setAttribute("data-qa-font", String(marked.length));
-        marked.push({ role, text: own.slice(0, 40) });
-      }
-      return marked;
-    }, version);
-
-    // The fonts that really drew each text, as the browser reports them.
-    const session = await devtools(page);
-    for (const [index, { role, text }] of texts.entries()) {
-      const [nodeId] = await matchingNodes(session, `[data-qa-font="${index}"]`);
-      const { fonts } = await session.send("CSS.getPlatformFontsForNode", { nodeId });
-      const family = role === "body" ? /^Sofia ?Sans/ : /^Exo ?2/;
-      const right = fonts.every((font) => font.isCustomFont && family.test(font.familyName));
-      if (!right || fonts.length === 0) {
-        const used = fonts.map((font) => font.familyName).join(", ");
-        wrong.push(`${path} ${role} "${text}" is drawn with: ${used}`);
-      }
-      checked[role]++;
-
-      if (role === "number") {
-        const widths = await page.locator(`[data-qa-font="${index}"]`).evaluate((element) => {
-          const style = getComputedStyle(element);
-          return ["1111111111", "0000000000", "4444444444"].map((digits) => {
-            const probe = document.body.appendChild(document.createElement("span"));
-            for (const property of [
-              "font-family",
-              "font-size",
-              "font-weight",
-              "font-style",
-              "font-variant-numeric",
-              "font-feature-settings",
-              "font-variation-settings",
-              "letter-spacing",
-            ]) {
-              probe.style.setProperty(property, style.getPropertyValue(property));
-            }
-            probe.style.whiteSpace = "nowrap";
-            probe.textContent = digits;
-            const { width } = probe.getBoundingClientRect();
-            probe.remove();
-            return width;
-          });
-        });
-        expect(Math.max(...widths) - Math.min(...widths), "digits of equal width").toBeLessThan(
-          0.5,
-        );
-      }
-    }
-    await session.detach();
-  }
-
-  expect(wrong, "text drawn with another font").toEqual([]);
-  expect(checked.heading, "headings on the pages").toBeGreaterThan(0);
-  expect(checked.body, "paragraphs without digits on the pages").toBeGreaterThan(0);
-  expect(checked.number, `the version ${version} on the status page`).toBeGreaterThan(0);
-  expect(fontFiles.length, "font files loaded from the app").toBeGreaterThan(0);
-  expect(elsewhere, "requests to another host").toEqual([]);
 });

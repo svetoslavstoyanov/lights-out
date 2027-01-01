@@ -35,11 +35,14 @@ All four are loaded when you start.
 3. Compare the changes with the spec and tasks: is everything there, and nothing extra?
 4. Check the constitution's rules, in particular:
    - Tests exist, and acceptance tests were not weakened
+   - Each rule is tested once: tests are not duplicated across levels (unit, API, browser)
+   - No security, data protection or permission rule lost its test
    - Package boundaries and file ownership are respected
    - Generated API code was not edited by hand
    - Every API error uses the shared format with a stable code
    - All visible text comes from translation files
    - The server checks permissions on every protected request
+   - The server checks every request with its own rules, whatever the browser repeats
    - No secrets, no unlocked versions, no paid-licence dependencies
    - Commits are small, with one logical change each
 5. Look for the simplest version of each change. Flag extra layers, options or abstractions the task does not need.

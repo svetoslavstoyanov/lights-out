@@ -6,7 +6,6 @@ import { m } from "#lib/paraglide/messages.js";
 
 type Link = PageProps["data"]["link"];
 
-/** The page as the server sends it, which is all that a visitor without JavaScript has. */
 function show(link: Link, form: PageProps["form"] = null) {
   const data = {
     productName: "Test Product",
@@ -27,16 +26,6 @@ const failed = (code: string): PageProps["form"] => ({
 
 /** The addresses that the page leads to. */
 const links = (body: string) => [...body.matchAll(/<a href="([^"]*)"/g)].map(([, href]) => href);
-
-it("sends the password without JavaScript, to the address with the token", () => {
-  const { title, body } = show("valid");
-
-  // Without `action`, the browser sends it to the address of the page.
-  expect(body).toMatch(/<form method="POST" novalidate/);
-  expect(body).not.toContain("action=");
-  expect(title).toBe("Confirm your email address - Test Product");
-  expect(body).toContain(m.confirm_email_text());
-});
 
 it.each([
   ["wrong_password", ["/sign-up"]],

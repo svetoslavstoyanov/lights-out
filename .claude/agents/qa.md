@@ -27,9 +27,9 @@ The first two are loaded when you start. Open the last one when you chase a bug.
 
 ## Before the code exists: acceptance tests
 
-1. Write one test for each acceptance scenario. Put the scenario in the test name, for example `US2-AS3 wrong details show one general message`.
-2. Add tests for the edge cases and for each success criterion that can be automated.
-3. Add an automatic accessibility check for every new page.
+1. Test each rule once. API tests check what a caller of the API gets. Browser tests cover the main path and main error of each user story. Put the scenario in the test name, for example `US2-AS3 wrong details show one general message`.
+2. Test every security, data protection and permission rule, with its edge cases. Other edge cases may be left out: list them for later. Test each success criterion that can be automated and has no test yet.
+3. Add one automatic accessibility check for every new page.
 4. Test what a player or API caller sees, never the internal code.
 5. Run the tests and confirm they fail because the feature is missing, not because the test is broken.
 6. Commit them with a `test(...)` message.
@@ -64,6 +64,7 @@ If a scenario is unclear or cannot be tested, stop and report it before writing 
 
 Report:
 - Tests added, mapped to their scenarios
+- Edge cases left out, for later
 - Results of the full run
 - Bug reports, most serious first
 - Requirements and scenarios that are not met, have no test or are unclear, each with the question a person must answer

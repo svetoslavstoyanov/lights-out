@@ -13,7 +13,7 @@ This adds to [the pages, cookie, headers and emails of 002](../../002-accounts/c
 | `/account-deleted` | That the account is deleted and an email follows. Public, and the same for everyone who opens it. | |
 
 - The three pages are private. Without a valid session, opening or sending one leads to `/log-in?next=` with its own address. `/log-in` shows its message "Log in to see your account" for `/account` and every address below it.
-- Every form works without JavaScript.
+- Every form is sent by `POST`, so that a password or another secret never ends up in an address, also when a form is sent before the page's scripts have loaded.
 - A failed form keeps the display name and never a password.
 - A wrong current password is shown at its field.
 - `login_locked` is a message above the form with a link to `/forgot-password`. The player stays logged in.
@@ -23,7 +23,7 @@ This adds to [the pages, cookie, headers and emails of 002](../../002-accounts/c
 Two things are accepted, because nothing is changed or lost by them:
 
 - The message on `/account` depends only on `done` in the address, like `/log-in?done=reset`. A link on another website, or a reload, can show it although nothing was changed.
-- Without JavaScript, a second click on the button can end on `/log-in`, although the first one has deleted the account or changed the password. The email says what happened.
+- Before the page's scripts have loaded, a second click on the button can end on `/log-in`, although the first one has deleted the account or changed the password. The email says what happened.
 
 ## Session cookie
 

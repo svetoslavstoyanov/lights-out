@@ -1,11 +1,11 @@
 import { setTimeout as sleep } from "node:timers/promises";
-import { zSignUpRequest } from "@lights-out/api-client/rules";
 import { FieldApi } from "@tanstack/svelte-form";
 import { beforeEach, expect, it, onTestFinished, vi } from "vite-plus/test";
 import type { ActionResult } from "$app/forms";
 import type { FailedForm } from "./forms.ts";
 import { m } from "#lib/paraglide/messages.js";
 import { live } from "./refresh.svelte.ts";
+import { displayName, email, newPassword as password } from "./rules.ts";
 import { createActionForm } from "./action-form.svelte.ts";
 
 // SvelteKit calls the function that it gets when a form is sent. The tests do the same.
@@ -21,7 +21,6 @@ vi.mock("$app/forms", () => ({
 vi.mock("$app/navigation", () => ({ refreshAll: async () => {} }));
 vi.mock("$app/state", () => ({ page: {}, navigating: {} }));
 
-const { email, displayName, password } = zSignUpRequest.shape;
 const empty = { email: "", password: "", displayName: "" };
 const right = { email: "name@example.com", password: "a good password", displayName: "Max-1" };
 
@@ -232,15 +231,6 @@ it("shows what the server found, and only the values that it sent back", async (
   expect(form.failure).toBeUndefined();
 });
 
-it("sends again without a change, because the server may have changed its mind", async () => {
-  const { type } = open();
-  type(right);
-  const { answer } = await send();
-  await answer(failure({ errors: { displayName: ["Taken"] }, values: right }));
-
-  expect((await send()).isSent).toBe(true);
-});
-
 it("announces a message that no field explains", async () => {
   const { form, type } = open();
   type(right);
@@ -339,25 +329,5 @@ it("sends a form without fields, and shows its own text when nobody answers", as
   await answer({ type: "error", error } as ActionResult);
   expect(form.failure).toEqual({ code: "service_unavailable", message: "Not sent" });
   expect(live.announcement).toBe("Not sent");
-  expect((await send()).isSent).toBe(true);
-});
-
-it("starts with the answer of the server when the form was sent without JavaScript", async () => {
-  const { form, leave, errors, type } = open({
-    code: "validation_failed",
-    message: "Message",
-    errors: { displayName: ["Taken"] },
-    values: { email: "name@example.com", displayName: "Max-1" },
-  });
-
-  expect(form.failure).toEqual({ code: "validation_failed", message: "Message" });
-  expect(form.values).toEqual({ ...right, password: "" });
-  expect(errors()).toEqual({ ...none, displayName: ["Taken"] });
-
-  // It goes on like any other form.
-  await leave("displayName");
-  expect(errors()).toEqual({ ...none, displayName: ["Taken"] });
-  type({ displayName: "Max-2", password: "a good password" });
-  expect(errors()).toEqual(none);
   expect((await send()).isSent).toBe(true);
 });

@@ -1,6 +1,6 @@
 // Runs the checks of a pull request: vp run verify
-// One part of them, as in one job there: vp run verify:web, verify:api, verify:browser,
-// verify:tooling [--shard=1/3], verify:generated or verify:secrets
+// One part of them, as in one job there: vp run verify:web, verify:api, verify:browser
+// [--shard=1/2], verify:tooling [--shard=1/3], verify:generated or verify:secrets
 import { execFileSync } from "node:child_process";
 import { closeSync, mkdtempSync, openSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -35,6 +35,30 @@ const gitleaks =
 // After Ctrl+C, the browser and tooling tests may clean up for `testGrace`. Then their command stops
 // the services it started, for which Docker allows 10 seconds. Whatever waits for it needs longer.
 const grace = testGrace + 15_000;
+
+/**
+ * The two runs of Playwright for the browser tests. In one run, `outage` depends on `browser`, and
+ * Playwright does not cut a dependency into parts, so with `--shard` one part would get every
+ * browser test. Here `outage` still runs after `browser`, with the one worker of its project.
+ */
+export function browserRuns(args: string[]) {
+  return [
+    { name: "browser tests", args: ["--project=browser", ...args], env: {} },
+    {
+      name: "tests with a stopped service",
+      args: [
+        "--project=outage",
+        "--no-deps",
+        // `--shard` can leave a part without any of these few tests.
+        "--pass-with-no-tests",
+        // Each run empties its folders when it starts, so the second has its own.
+        "--output=test-results/outage",
+        ...args,
+      ],
+      env: { PLAYWRIGHT_HTML_OUTPUT_DIR: "playwright-report/outage" },
+    },
+  ];
+}
 
 /** The tag of a tooling test that measures times, so no other tooling test may run beside it. */
 const alone = "@alone";
@@ -96,6 +120,18 @@ export function secretSearch(checkout: string): string[] {
   return [...container, ...mounts, gitleaks, "git", ...options, "/repository.git"];
 }
 
+/** One step for each run of Playwright. */
+const playwright = (runs: ReturnType<typeof browserRuns>): Step[] =>
+  runs.map(({ name, args, env }) => ({
+    name,
+    run: () =>
+      run(process.execPath, ["scripts/test-e2e.ts", ...args], {
+        cwd: root,
+        env: { ...process.env, ...env },
+        grace,
+      }),
+  }));
+
 const findSecrets = () => run("docker", secretSearch(root), { cwd: root, env: process.env });
 
 /** The steps of each part. `args` are options for Playwright. */
@@ -122,22 +158,8 @@ const parts: Record<string, (args: string[]) => Step[]> = {
       needs: "build and analyzers",
     },
   ],
-  browser: (args) => [
-    {
-      name: "browser tests",
-      run: node("scripts/test-e2e.ts", "--project=browser", "--project=outage", ...args),
-    },
-  ],
-  tooling: (args) =>
-    toolingRuns(args).map(({ name, args: options, env }) => ({
-      name,
-      run: () =>
-        run(process.execPath, ["scripts/test-e2e.ts", ...options], {
-          cwd: root,
-          env: { ...process.env, ...env },
-          grace,
-        }),
-    })),
+  browser: (args) => playwright(browserRuns(args)),
+  tooling: (args) => playwright(toolingRuns(args)),
   generated: () => [
     // First, because building the API for the migrations may update its outdated description.
     {

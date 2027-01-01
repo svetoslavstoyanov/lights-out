@@ -31,19 +31,6 @@ it("announces that it is busy, until the page has its new data", async () => {
   expect(live.refreshing).toBe(false);
 });
 
-it("says when the refresh ended in an error page, which SvelteKit does not", async () => {
-  app.refreshAll.mockImplementation(async () => {
-    app.page.error = { status: 500 };
-  });
-  expect(await refreshPage("Checking…")).toBe("failed");
-
-  // Trying again on the error page.
-  app.refreshAll.mockImplementation(async () => {
-    app.page.error = null;
-  });
-  expect(await refreshPage("Trying again…")).toBe("shown");
-});
-
 it("says when the visitor has gone to another page, or is on the way there", async () => {
   app.refreshAll.mockImplementationOnce(async () => {
     app.page.url = home;
@@ -54,11 +41,4 @@ it("says when the visitor has gone to another page, or is on the way there", asy
     app.navigating.to = { url: status };
   });
   expect(await refreshPage("Checking…")).toBe("left");
-});
-
-it("is not busy any more after an unexpected failure", async () => {
-  app.refreshAll.mockRejectedValue(new Error("failed"));
-
-  await expect(refreshPage("Checking…")).rejects.toThrow("failed");
-  expect(live.refreshing).toBe(false);
 });

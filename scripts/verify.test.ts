@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
-import { capture, runSteps, summarize, toolingRuns } from "./verify.ts";
+import { browserRuns, capture, runSteps, summarize, toolingRuns } from "./verify.ts";
 
 const passes = async () => {};
 const fails = async () => {
@@ -94,4 +94,20 @@ it("runs the tooling tests that must run alone after the others, with the same o
     "--output=test-results/tooling-alone",
   ]);
   expect(alone.env).toEqual({ PLAYWRIGHT_HTML_OUTPUT_DIR: "playwright-report/alone" });
+});
+
+it("runs the tests with a stopped service after the other browser tests, in the same part", () => {
+  const [pages, outage] = browserRuns(["--shard=2/2"]);
+
+  expect(pages).toMatchObject({ args: ["--project=browser", "--shard=2/2"], env: {} });
+  // Without `--no-deps`, Playwright would run every browser test again, uncut. A part that got none
+  // of these passes. Their own folders keep the first reports.
+  expect(outage.args).toEqual([
+    "--project=outage",
+    "--no-deps",
+    "--pass-with-no-tests",
+    "--output=test-results/outage",
+    "--shard=2/2",
+  ]);
+  expect(outage.env).toEqual({ PLAYWRIGHT_HTML_OUTPUT_DIR: "playwright-report/outage" });
 });

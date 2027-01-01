@@ -78,7 +78,7 @@ No new package is needed. The libraries and versions are those of [002](../002-a
 
 - **Decision**: The counter of 002 (`Limit`) with the account ID as key: 10 in one hour, setting `LIMIT_NAME_CHANGES`. A small middleware after the session check counts the request, before .NET checks its fields.
 - **Rationale**: FR-011 counts every submitted change, also one that is refused. The filter of 002 for connections runs after .NET's check of the request model, so names that break a rule would not count.
-- **Detail**: The web server does not check the name itself but passes it on, so that a form without JavaScript counts too. A check in the browser that stops the sending is no submitted change.
+- **Detail**: The web server does not check the name itself but passes it on, so that every submitted change counts. A check in the browser that stops the sending is no submitted change.
 - **Alternatives considered**: `DisableValidation()` on the endpoint and a check by hand would also work, but then this one endpoint would make its errors in another way.
 - **To prove**: A test sends 10 invalid names and gets 429 for the next valid one.
 - **Sources**: [Middleware order](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/middleware/?view=aspnetcore-10.0), [Validation in minimal APIs](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/minimal-apis?view=aspnetcore-10.0)
@@ -99,7 +99,7 @@ No new package is needed. The libraries and versions are those of [002](../002-a
 ## 10. Pages
 
 - **Decision**: One page for each task under `/account`, with links from the account page. Each has one form with a default action, like all forms of 002. The page after a deletion, `/account-deleted`, is public.
-- **Rationale**: `createActionForm` holds one form for each page: its title, its message and the focus after a failed try. Separate pages reuse it unchanged, also without JavaScript.
+- **Rationale**: `createActionForm` holds one form for each page: its title, its message and the focus after a failed try. Separate pages reuse it unchanged.
 - **Alternatives considered**: All forms on `/account` with named actions. A page with a default action cannot have named ones too, so logging out would change as well, and each error would have to find its form.
 - **Sources**: [Form actions](https://svelte.dev/docs/kit/form-actions)
 
