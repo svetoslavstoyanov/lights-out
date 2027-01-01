@@ -1,5 +1,5 @@
-using LightsOut.Api.Accounts;
 using LightsOut.Api.Common.Security;
+using LightsOut.Api.Features.Accounts.Entities;
 using LightsOut.Api.Features.Sessions.Entities;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;

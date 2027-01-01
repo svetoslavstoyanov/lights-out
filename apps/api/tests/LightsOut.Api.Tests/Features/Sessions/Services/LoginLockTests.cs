@@ -1,13 +1,10 @@
-using LightsOut.Api.Features.Sessions.Contracts;
-using Microsoft.AspNetCore.Mvc.Testing;
 using System.Net;
-using LightsOut.Api.Accounts;
 using LightsOut.Api.Common.Security;
-using LightsOut.Api.Data;
+using LightsOut.Api.Features.Sessions.Contracts;
 using LightsOut.Api.Features.Sessions.Entities;
-using LightsOut.Api.Features.Sessions.Services;
 using LightsOut.Api.Tests.Common.Security;
 using LightsOut.Api.Tests.Data;
+using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 

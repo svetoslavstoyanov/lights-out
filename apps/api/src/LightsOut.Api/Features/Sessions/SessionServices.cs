@@ -1,5 +1,5 @@
-using LightsOut.Api.Features.Sessions.Repositories;
 using LightsOut.Api.Features.Sessions.Contracts;
+using LightsOut.Api.Features.Sessions.Repositories;
 using LightsOut.Api.Features.Sessions.Services;
 using Microsoft.AspNetCore.Authentication;
 

@@ -1,11 +1,9 @@
 using System.Net;
 using System.Security.Cryptography;
-using System.Text.Json;
 using System.Text;
+using System.Text.Json;
 using LightsOut.Api.Common.Security;
-using LightsOut.Api.Data;
 using LightsOut.Api.Features.Sessions.Entities;
-using LightsOut.Api.Features.Sessions.Services;
 using LightsOut.Api.Tests.Common.Security;
 using LightsOut.Api.Tests.Data;
 using Microsoft.AspNetCore.Builder;

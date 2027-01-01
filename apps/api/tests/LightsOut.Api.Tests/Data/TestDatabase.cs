@@ -1,5 +1,6 @@
-using LightsOut.Api.Accounts;
 using LightsOut.Api.Data;
+using LightsOut.Api.Features.Accounts.Entities;
+using LightsOut.Api.Features.Accounts.Requests;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;

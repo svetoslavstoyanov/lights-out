@@ -1,9 +1,9 @@
-using System.Net.Http.Json;
 using System.Net;
+using System.Net.Http.Json;
 using System.Text.Json;
-using LightsOut.Api.Accounts;
 using LightsOut.Api.Common.Security;
-using LightsOut.Api.Features.Sessions.Services;
+using LightsOut.Api.Features.Accounts.Entities;
+using LightsOut.Api.Features.Accounts.Repositories;
 using LightsOut.Api.Tests.Common.Security;
 using LightsOut.Api.Tests.Data;
 using Microsoft.AspNetCore.Mvc.Testing;

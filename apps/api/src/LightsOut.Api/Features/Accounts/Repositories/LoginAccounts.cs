@@ -1,6 +1,6 @@
-using LightsOut.Api.Accounts;
 using LightsOut.Api.Data;
 using LightsOut.Api.Features.Accounts.Contracts;
+using LightsOut.Api.Features.Accounts.Entities;
 using Microsoft.EntityFrameworkCore;
 
 namespace LightsOut.Api.Features.Accounts.Repositories;

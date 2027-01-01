@@ -1,11 +1,10 @@
-using LightsOut.Api.Tests.Features.Sessions;
 using System.ComponentModel.DataAnnotations;
 using System.Net;
-using System.Text.Json;
 using System.Text;
+using System.Text.Json;
 using LightsOut.Api.Common.Security;
-using LightsOut.Api.Features.Sessions.Services;
 using LightsOut.Api.Tests.Data;
+using LightsOut.Api.Tests.Features.Sessions;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Testing;

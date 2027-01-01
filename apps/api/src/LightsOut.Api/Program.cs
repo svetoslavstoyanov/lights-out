@@ -1,4 +1,4 @@
-using LightsOut.Api.Accounts;
+using LightsOut.Api.Common;
 using LightsOut.Api.Common.Cleanup;
 using LightsOut.Api.Common.Email;
 using LightsOut.Api.Common.Errors;
@@ -7,15 +7,14 @@ using LightsOut.Api.Common.OpenApi;
 using LightsOut.Api.Common.Passwords;
 using LightsOut.Api.Common.Security;
 using LightsOut.Api.Common.Settings;
-using LightsOut.Api.Common;
 using LightsOut.Api.Data;
+using LightsOut.Api.Features.Accounts;
 using LightsOut.Api.Features.Accounts.Repositories;
-using LightsOut.Api.Features.Sessions.Repositories;
-using LightsOut.Api.Features.Sessions.Services;
 using LightsOut.Api.Features.Sessions;
+using LightsOut.Api.Features.Sessions.Repositories;
 using LightsOut.Api.Features.Status;
-using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Options;
 
 var builder = WebApplication.CreateBuilder(args);

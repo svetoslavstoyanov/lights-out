@@ -1,5 +1,5 @@
-using LightsOut.Api.Accounts;
 using LightsOut.Api.Common.Passwords;
+using LightsOut.Api.Features.Accounts.Entities;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 

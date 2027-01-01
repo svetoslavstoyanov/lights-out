@@ -1,8 +1,9 @@
 using System.Net;
-using LightsOut.Api.Accounts;
 using LightsOut.Api.Common.Cleanup;
 using LightsOut.Api.Common.Security;
 using LightsOut.Api.Data;
+using LightsOut.Api.Features.Accounts.Entities;
+using LightsOut.Api.Features.Accounts.Repositories;
 using LightsOut.Api.Features.Sessions.Entities;
 using LightsOut.Api.Tests.Data;
 using Microsoft.EntityFrameworkCore;
