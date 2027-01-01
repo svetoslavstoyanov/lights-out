@@ -34,7 +34,7 @@
 
 ### Check User Story 1
 
-- [ ] T008 [QA] [US1] Run all checks, including the tooling tests, and report the durations, also without the `tooling` jobs (SC-001).
+- [X] T008 [QA] [US1] Run all checks, including the tooling tests, and report the durations, also without the `tooling` jobs (SC-001).
 
 **Checkpoint**: with the human's permission, push and open the draft pull request. The human changes both rulesets to `browser (1)` and `browser (2)`. Read the durations on GitHub.
 
@@ -90,7 +90,7 @@ Each task writes what it removed to `dropped-tests.md`, with the spec the case c
 
 ### Build for User Story 3 (unit tests, trimmed)
 
-- [ ] T025 [DEV] [P] [US3] Trim the unit tests in `API-TESTS/LightsOut.Api.Tests/` and `apps/web/src/`: remove what an API or browser test already proves (FR-008, FR-009).
+- [ ] T025 [DEV] [P] [US3] Trim the unit tests in `API-TESTS/LightsOut.Api.Tests/` and `apps/web/src/`: remove what an API or browser test already proves (FR-008, FR-009). Rename or remove the page tests and comments that still speak of working without JavaScript.
 
 ### Check User Story 3
 

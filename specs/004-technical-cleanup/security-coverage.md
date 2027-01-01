@@ -47,8 +47,8 @@ Places: `A` = `apps/api/tests/LightsOut.Api.AcceptanceTests`, `U` = `apps/api/te
 | Lock after 5 failures (003 FR-002) | change password | `A/PasswordChangeTests.cs: US2AS2FR002FiveWrongPasswordsLock` | |
 | Attempts at the same moment cannot pass the lock (002 FR-009) | log in | `A/LoginLockTests.cs: US2AS7Only5OfManyPasswordsAtTheSameMomentAreChecked` | |
 | 30 attempts per connection (002 FR-010) | log in | `A/LoginLockTests.cs: FR010The31stAttemptFromOneConnectionIsRefused` | `E/browser/us2-log-in.spec.ts: FR-010 after 30 logins from one connection, the page says when to try again` |
-| Counts as a login attempt (002 FR-010) | confirm | `A/ConfirmEmailTests.cs: FR010ThePasswordsOfTheConfirmationPageCountAsLoginAttempts` | `E/browser/us1-keeping.spec.ts: FR-010 after 30 password attempts from one connection, confirming says when to try again` |
-| Counts as a login attempt (003 FR-002) | delete | `A/AccountDeletionTests.cs: FR002The31stEntryFromOneConnectionIsRefused` | |
+| Counts as a login attempt (002 FR-010) | confirm | `A/LoginLockTests.cs: FR010LoginsAndConfirmationsCountTogether` | `A/ConfirmEmailTests.cs: FR010ThePasswordsOfTheConfirmationPageCountAsLoginAttempts`<br>`E/browser/us1-keeping.spec.ts: FR-010 after 30 password attempts from one connection, confirming says when to try again` |
+| Counts as a login attempt (003 FR-002) | delete | `A/AccountDeletionTests.cs: FR002DeletionsAndLoginsShareTheLimitOfAConnection` | `A/AccountDeletionTests.cs: FR002The31stEntryFromOneConnectionIsRefused` |
 | Counts as a login attempt (003 FR-002) | change password | `A/PasswordChangeTests.cs: FR002ChangesAndLoginsShareTheLimitOfAConnection` | |
 | 10 sign-ups per connection (002 FR-010) | sign up | `A/LimitTests.cs: TheLimitForOneConnection` | `E/browser/us1-keeping.spec.ts: FR-010 after 10 sign-ups from one connection, the page says when to try again and keeps the rest` |
 | 10 email requests per connection (002 FR-010) | new confirmation link | `A/LimitTests.cs: TheLimitForOneConnection` | `E/browser/us1-keeping.spec.ts: FR-010 after 10 requests for a new link from one connection, the page says when to try again` |
@@ -119,8 +119,8 @@ The five actions without a test use the same check of SvelteKit as the five with
 |---|---|---|---|
 | Headers on every page (002 FR-019, 003 FR-013) | every page | `E/browser/protection.spec.ts: FR-019 ${path} has every protection header` | `W/lib/server/headers.test.ts: keeps the policy that SvelteKit gave a page, and adds the other headers` |
 | Headers on error pages (002 FR-019) | unexpected error, refused form | `E/browser/protection.spec.ts: FR-019 the page of an unexpected error has every protection header`<br>`E/browser/protection.spec.ts: FR-019 the page of a refused form has every protection header` | |
-| Added scripts do not run (002 FR-019) | every page | `E/browser/protection.spec.ts: FR-019 a script added to ${path} does not run` | |
-| No frame of another website (002 FR-019) | login page | `E/browser/protection.spec.ts: FR-019 another website cannot show the login address in a frame` | |
+| Added scripts do not run (002 FR-019) | every page | `E/browser/protection.spec.ts: FR-019 a script added to ${path} does not run`, with its control test without a policy | |
+| No frame of another website (002 FR-019) | login page | `E/browser/protection.spec.ts: FR-019 another website cannot show the login address in a frame`, with its control test without a policy | |
 | A new nonce for each page (002 FR-019) | every page | `E/browser/protection.spec.ts: FR-019 each page gets a new nonce` | |
 | HTTPS only, over HTTPS (002 FR-019) | every page | `W/lib/server/headers.test.ts: on %s, sends Strict-Transport-Security: %s` | |
 | Headers on redirects (002 FR-019) | sign up | `E/browser/protection.spec.ts: FR-019 the redirect after signing up has every protection header` | `W/lib/server/headers.test.ts: protects a redirect, whose own headers cannot be changed` |
@@ -175,7 +175,7 @@ The five actions without a test use the same check of SvelteKit as the five with
 | Recorded (003 FR-010) | change name, reached limit | `A/DisplayNameTests.cs: FR010AChangeIsRecorded`<br>`A/DisplayNameTests.cs: FR010AReachedLimitIsRecorded` | |
 | Recorded, also wrong passwords (003 FR-010) | change password | `A/PasswordChangeTests.cs: FR010AChangeIsRecorded`<br>`A/PasswordChangeTests.cs: FR010WrongPasswordsAndTheLockAreRecorded` | |
 | Recorded, also wrong passwords (003 FR-010) | delete | `A/AccountDeletionTests.cs: FR010ADeletionIsRecorded`<br>`A/AccountDeletionTests.cs: FR010WrongPasswordsAndTheLockAreRecorded` | |
-| No passwords, links, keys or addresses in them (002 FR-020) | every record | `A/LimitTests.cs: RecordsHoldNoSecretsAndNoAddresses` | |
+| No passwords, links, keys or addresses in them (002 FR-020) | every record | `A/LimitTests.cs: RecordsHoldNoSecretsAndNoAddresses` (sign-up, confirm, limits); for reset, password change, deletion and name change, the assertions in the tests named above for those records | |
 | Deleted after 90 days (002 FR-020) | cleanup | `A/LimitTests.cs: RecordsAreDeletedAfter90Days` | `U/Cleanup/CleanupTests.cs: ARecordOutlivesItsAccountAndGoesAfter90Days` |
 
 ## Deletion of data
