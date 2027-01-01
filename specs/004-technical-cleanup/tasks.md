@@ -57,9 +57,9 @@ These tasks run one at a time. Unit tests move with their code. Give DEV tasks o
 
 - [X] T010 [DEV] [US2] Structure tests for rules 1 to 4 of `contracts/structure.md` with ArchUnitNET in `API-TESTS/LightsOut.Api.Tests/Architecture/`. Skipped until T019.
 - [X] T011 [DEV] [US2] Move the technical code to `API/Common/` (Cleanup, Email, Errors, Logging, OpenApi, Passwords, Security, Settings). Files and namespaces change, and each feature's cleanup moves to that feature, as `contracts/structure.md` says. Where it needs a feature, follow the last paragraph of `contracts/structure.md`.
-- [ ] T012 [DEV] [US2] Add controller support in `API/Program.cs` with what `plan.md` lists: `bad_request` for unreadable bodies, no implicit required, JSON options, field names in `ApiErrorWriter`, private by default.
-- [ ] T013 [DEV] [US2] Add the FluentValidation package, the shared asynchronous validation filter and the marker attributes for required and email in `API/Common/Validation/`.
-- [ ] T014 [DEV] [US2] Move Status to `API/Features/Status/` as a controller. This is the first pattern the other features follow.
+- [X] T012 [DEV] [US2] Add controller support in `API/Program.cs` with what `plan.md` lists: `bad_request` for unreadable bodies, no implicit required, JSON options, field names in `ApiErrorWriter`, private by default.
+- [X] T013 [DEV] [US2] Add the FluentValidation package, the shared asynchronous validation filter and the marker attributes for required and email in `API/Common/Validation/`.
+- [X] T014 [DEV] [US2] Move Status to `API/Features/Status/` as a controller. This is the first pattern the other features follow.
 - [ ] T015 [DEV] [US2] Move Sessions to `API/Features/Sessions/`: controller, services, repositories, interfaces, validators, the login lock and the cleanup of sessions and login attempts.
 - [ ] T016 [DEV] [US2] Move sign-up, confirmation, reset and the current account to `API/Features/Accounts/`, the same way.
 - [ ] T017 [DEV] [US2] Move name change, password change and deletion to `API/Features/Accounts/`. Transactions and lock order stay.
