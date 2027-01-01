@@ -20,6 +20,9 @@ Places: `A` = `apps/api/tests/LightsOut.Api.AcceptanceTests`, `U` = `apps/api/te
 | Logout needs no session and harms no other (002 FR-014) | log out | `A/SessionTests.cs: FR014LoggingOutWithoutASession` | |
 | Confirmed before first login (002 FR-004) | log in | `A/SessionTests.cs: US2AS3AnUnconfirmedAccountCannotLogIn` | |
 | Confirming needs the password (002 FR-004) | confirm | `A/ConfirmEmailTests.cs: US1AS7AWrongPasswordLeavesTheAccountUnconfirmedAndTheLinkWorking` | |
+| Terms accepted and 16 or older; the versions and the date are stored (002 FR-006) | sign up | `A/SignUpTests.cs: US1AS5ARefusedSignUpCreatesNothing`<br>`A/SignUpTests.cs: US1AS5AcceptanceIsChecked`<br>`A/SignUpTests.cs: US1AS1ValidDetailsGetAConfirmationEmail` | |
+| A new sign-up replaces the details of an unconfirmed account (002 FR-005) | sign up | `A/SignUpTests.cs: US1AS6OlderLinksStopWorking` | |
+| An unconfirmed account gets no reset link (002 FR-013) | ask for a reset | `A/PasswordResetTests.cs: US3AS4AnUnconfirmedAccountIsToldToFinishSigningUp` | |
 | A return address of another website is ignored (002 edge case) | log in | `W/lib/server/return-address.test.ts: leads to the home page instead of %j` | `W/routes/log-in/page.server.test.ts: leads after logging in at %j to %s`<br>`E/browser/us2-log-in.spec.ts: US2-AS1 US2-AS4 US2-AS6 a visitor of the account page logs in, stays logged in and sees only their own name and address` (one address of another website) |
 
 ## Sessions
@@ -47,6 +50,9 @@ Places: `A` = `apps/api/tests/LightsOut.Api.AcceptanceTests`, `U` = `apps/api/te
 | Lock after 5 failures (003 FR-002) | delete | `A/AccountDeletionTests.cs: US1AS3FR002FiveWrongPasswordsLock` | |
 | Lock after 5 failures (003 FR-002) | change password | `A/PasswordChangeTests.cs: US2AS2FR002FiveWrongPasswordsLock` | |
 | Attempts at the same moment cannot pass the lock (002 FR-009) | log in | `A/LoginLockTests.cs: US2AS7Only5OfManyPasswordsAtTheSameMomentAreChecked` | |
+| The right password forgets the failed attempts (002 FR-009, 003 FR-002) | log in, confirm | `A/LoginLockTests.cs: FR009TheRightPasswordForgetsTheAttempts`<br>`A/LoginLockTests.cs: FR009ConfirmingForgetsTheFailedLogins` | |
+| A reset works while locked and ends the lock (002 FR-009) | reset | `A/PasswordResetTests.cs: US3AS2AResetEndsTheLock` | |
+| The limit of reset emails stays after a deletion (003 FR-008) | delete | `A/AccountDeletionTests.cs: US1AS5FR008TheLimitOfResetEmailsStays` | |
 | 30 attempts per connection (002 FR-010) | log in | `A/LoginLockTests.cs: FR010The31stAttemptFromOneConnectionIsRefused` | |
 | Counts as a login attempt (002 FR-010) | confirm | `A/LoginLockTests.cs: FR010LoginsAndConfirmationsCountTogether` | |
 | Counts as a login attempt (003 FR-002) | delete | `A/AccountDeletionTests.cs: FR002DeletionsAndLoginsShareTheLimitOfAConnection` | |
@@ -98,6 +104,8 @@ Places: `A` = `apps/api/tests/LightsOut.Api.AcceptanceTests`, `U` = `apps/api/te
 | No secret in the repository (001 FR-006, FR-014) | every commit | `E/tooling/us3-problems.spec.ts: US3-AS2 SC-004 a made-up key fails verify:secrets`<br>`E/tooling/us3-problems.spec.ts: US3-AS2 SC-004 a key that was committed and removed again still fails verify:secrets` | |
 | No email leaves a developer's computer (001 FR-012) | every email | `E/tooling/us1-mail.spec.ts: FR-012 a message is caught by the local mail server, which cannot pass it on` | |
 | The password of the mail server goes only over encryption | every email | `U/Common/Email/EmailSenderTests.cs: APasswordIsNeverSentToAServerWithoutEncryption`<br>`U/Common/Email/EmailSenderTests.cs: ACertificateThatNobodyTrustsIsRefused` | |
+| A command prints no setting value (001 contracts/configuration.md) | setup, start | `E/tooling/us1-messages.spec.ts: US1-AS3 an invalid setting is named with its file, and no setting's value is printed`<br>`E/tooling/us1-login.spec.ts: US1-AS3 a POSTGRES_PASSWORD that the database does not accept is named, not printed` | |
+| No secret in the settings of the agents' tools (001 FR-020) | every commit | `E/tooling/us5-agents.spec.ts: US5-AS3 FR-020 .mcp.json holds no secret` | |
 
 ## Requests from other websites
 
@@ -138,7 +146,7 @@ All ten actions of the web app have a browser test of that check. The web server
 | Only the __Host- cookie over HTTPS (002 FR-012) | any private request | `A/SessionTests.cs: FR012OverHttpsOnlyTheHostCookieCounts` | |
 | The cookie is removed (002 FR-007) | log out | `A/SessionTests.cs: US2AS5LoggingOutRemovesTheCookie` | `W/lib/server/session.test.ts: removes the cookie in the form that the browser accepts for %s` |
 | The web server passes on only the session cookie (002 contracts/web.md) | every request | `W/lib/server/session.test.ts: passes no other cookie on` | `W/lib/server/api.test.ts: sends nothing else that the browser sent` |
-| Forms, links and account data are not stored (002 contracts/web.md) | every sent form | `W/hooks.server.test.ts: keeps the answer to a form out of the browser's store, and leaves other answers alone` | `E/browser/pages.spec.ts` (each page with personal data or a link asserts no-store) |
+| Forms, links and account data are not stored (002 contracts/web.md) | every sent form, every page with a link or account data | `W/hooks.server.test.ts: keeps the answer to a form out of the browser's store, and leaves other answers alone` (sent forms)<br>`E/browser/pages.spec.ts` (each test that sets `notStored`, for the pages that a link or a session opens) | |
 
 ## Password storage and rules
 
@@ -200,6 +208,16 @@ All ten actions of the web app have a browser test of that check. The web server
 | The policy says what is kept (003 FR-012) | privacy page | `E/browser/account-deletion.spec.ts: FR-012 the privacy policy says what a deletion removes, what is kept and for how long` | |
 | A session that becomes active during the cleanup stays (002 FR-008) | cleanup | `U/Common/Cleanup/CleanupTests.cs: ASessionStaysThatIsActiveMeanwhile` | |
 | The old password no longer logs in, with the answer of any wrong details (003 US1-AS4) | log in after a deletion | `E/browser/account-deletion.spec.ts: US1-AS1 US1-AS2 US1-AS4 a player deletes the account with the password, which ends every session` | |
+
+## Development and workflow
+
+| Rule (spec) | Action | Stays | Also at |
+|---|---|---|---|
+| The local services accept only connections from this computer (001 FR-012) | setup | `E/tooling/us1-start.spec.ts: US1-AS1 SC-001 SC-002 one command installs a fresh copy and one starts everything` | |
+| Changes reach main and develop only through a pull request, and only develop goes into main (001 FR-015) | commit, pull request | `E/tooling/us5-hooks.spec.ts: US5 hooks: a commit on develop or main is refused, and on a feature branch it is not`<br>`E/tooling/us3-workflow.spec.ts: FR-015 the branch check refuses ${name} as the source for main`<br>`E/tooling/us3-workflow.spec.ts: FR-015 the release-source job runs the branch check` | |
+| Generated code is not edited by hand | edit | `E/tooling/us5-hooks.spec.ts: US5 hooks: the settings run each hook, and deny edits of the generated API client` | |
+| Each agent has only the tools it needs, and the reviewer cannot edit (001 FR-019) | every agent | `E/tooling/us5-agents.spec.ts: US5-AS2 FR-019 each agent has a list of only the tools it needs` | |
+| The workflow can only read, uses no secrets and pins each action (001 plan) | every pull request | `E/tooling/us3-workflow.spec.ts: US3 the workflow can only read, and uses no secrets`<br>`E/tooling/us3-workflow.spec.ts: US3 every action is pinned to a full commit hash` | |
 
 ## Rules without a test
 
