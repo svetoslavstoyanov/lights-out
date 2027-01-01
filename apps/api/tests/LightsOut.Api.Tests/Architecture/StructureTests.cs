@@ -18,7 +18,6 @@ namespace LightsOut.Api.Tests.Architecture;
 /// </summary>
 public partial class StructureTests
 {
-    private const string NotYet = "The API gets this structure in T011 to T018 of 004-technical-cleanup. T019 turns this on.";
     private const string Common = "LightsOut.Api.Common";
     private const string CommonSecurity = Common + ".Security";
     private const string Data = "LightsOut.Api.Data";
@@ -39,7 +38,7 @@ public partial class StructureTests
     private static readonly string[] Features =
         [.. Code.Types.Select(type => FeatureOf(type.Namespace.FullName)).OfType<string>().Distinct()];
 
-    [Fact(Skip = NotYet)]
+    [Fact]
     public void Rule1AFeatureUsesAnotherOnlyThroughItsContracts()
     {
         Assert.True(Features.Length > 1, "Rule 1 found no features to compare.");
@@ -52,7 +51,7 @@ public partial class StructureTests
                 .Check(Code))]);
     }
 
-    [Fact(Skip = NotYet)]
+    [Fact]
     public void Rule2OnlyRepositoriesUseTheDatabaseContext() =>
         Types().That().FollowCustomPredicate(
                 type => !IsInRepositories(type) && !IsIn(type, Data) && !IsIn(type, CommonSecurity),
@@ -61,7 +60,7 @@ public partial class StructureTests
             .Because("rule 2 says that only the repositories of a feature use the database context")
             .Check(Code);
 
-    [Fact(Skip = NotYet)]
+    [Fact]
     public void Rule2OnlyTheRepositoriesOfAFeatureUseItsEntities()
     {
         Assert.True(Entities.Length > 0, "Rule 2 found no entities.");
@@ -77,7 +76,7 @@ public partial class StructureTests
         })]);
     }
 
-    [Fact(Skip = NotYet)]
+    [Fact]
     public void Rule3CommonUsesNoFeature() =>
         Types().That().FollowCustomPredicate(type => IsIn(type, Common), "are in Common")
             .Should().NotDependOnAny(Types().That().FollowCustomPredicate(
@@ -85,7 +84,7 @@ public partial class StructureTests
             .Because("rule 3 says that Common uses no feature")
             .Check(Code);
 
-    [Fact(Skip = NotYet)]
+    [Fact]
     public void Rule4ControllersUseNoRepositoryAndNoDatabase()
     {
         // ASP.NET Core accepts both as a controller.

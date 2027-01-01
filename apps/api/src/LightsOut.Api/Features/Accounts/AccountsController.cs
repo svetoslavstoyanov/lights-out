@@ -81,7 +81,7 @@ public sealed class AccountsController(
         StatusCodes.Status200OK, MediaTypeNames.Application.Json, Description = "The state of the link")]
     public async Task<Ok<EmailLinkCheck>> CheckEmailLinkAsync(EmailLinkCheckRequest request)
     {
-        var (_, state) = await links.FindAsync(request.Token!, request.Purpose);
+        var state = await links.CheckAsync(request.Token!, request.Purpose);
         DoNotStore();
         return TypedResults.Ok(new EmailLinkCheck(state));
     }

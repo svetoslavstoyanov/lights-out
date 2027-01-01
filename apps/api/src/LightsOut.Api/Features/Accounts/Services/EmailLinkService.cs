@@ -31,6 +31,9 @@ public sealed class EmailLinkService(IEmailLinkRepository links, TimeProvider ti
         return (link, StateOf(link));
     }
 
+    public async Task<EmailLinkState> CheckAsync(string token, EmailLinkPurpose purpose) =>
+        (await FindAsync(token, purpose)).State;
+
     public async Task<bool> TryUseAsync(EmailLinkDetails link)
     {
         var now = time.GetUtcNow();

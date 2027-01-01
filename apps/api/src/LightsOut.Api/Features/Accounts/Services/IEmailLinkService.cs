@@ -29,6 +29,9 @@ public interface IEmailLinkService
     /// <summary>The link with this token and its state. Without one for this purpose, it is null and unknown.</summary>
     Task<(EmailLinkDetails? Link, EmailLinkState State)> FindAsync(string token, EmailLinkPurpose purpose);
 
+    /// <summary>Only the state of the link with this token.</summary>
+    Task<EmailLinkState> CheckAsync(string token, EmailLinkPurpose purpose);
+
     /// <summary>
     /// Uses up a link. Of several uses at the same moment, only one gets true. The caller has locked
     /// the account, and does what the link is for in the same transaction.
