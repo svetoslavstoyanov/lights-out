@@ -4,7 +4,6 @@ using LightsOut.Api.Common.Cleanup;
 using LightsOut.Api.Common.Security;
 using LightsOut.Api.Data;
 using LightsOut.Api.Features.Sessions.Entities;
-using LightsOut.Api.Sessions;
 using LightsOut.Api.Tests.Data;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;

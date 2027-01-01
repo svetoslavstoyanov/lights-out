@@ -2,9 +2,10 @@ using System.Buffers.Text;
 using System.Security.Cryptography;
 using System.Text;
 using LightsOut.Api.Data;
+using LightsOut.Api.Features.Sessions.Entities;
 using Microsoft.EntityFrameworkCore;
 
-namespace LightsOut.Api.Sessions;
+namespace LightsOut.Api.Features.Sessions.Services;
 
 /// <summary>Starts, finds and ends sessions.</summary>
 public sealed class SessionStore(TimeProvider time)

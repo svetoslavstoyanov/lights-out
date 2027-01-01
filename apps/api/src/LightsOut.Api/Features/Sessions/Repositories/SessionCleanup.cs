@@ -1,7 +1,6 @@
 using LightsOut.Api.Common.Cleanup;
 using LightsOut.Api.Data;
 using LightsOut.Api.Features.Sessions.Services;
-using LightsOut.Api.Sessions;
 using Microsoft.EntityFrameworkCore;
 
 namespace LightsOut.Api.Features.Sessions.Repositories;

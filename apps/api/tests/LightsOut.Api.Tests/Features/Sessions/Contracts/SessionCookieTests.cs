@@ -1,9 +1,9 @@
 using LightsOut.Api.Common.Settings;
-using LightsOut.Api.Sessions;
+using LightsOut.Api.Features.Sessions.Contracts;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Options;
 
-namespace LightsOut.Api.Tests.Sessions;
+namespace LightsOut.Api.Tests.Features.Sessions.Contracts;
 
 /// <summary>The parts of the cookie in contracts/web.md of 002-accounts.</summary>
 public class SessionCookieTests

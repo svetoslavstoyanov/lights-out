@@ -1,9 +1,7 @@
 using System.ComponentModel.DataAnnotations;
-using System.Text;
 using System.Text.Json;
+using System.Text;
 using LightsOut.Api.Common.Security;
-using LightsOut.Api.Sessions;
-using LightsOut.Api.Tests.Common.Security;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -13,7 +11,7 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.OpenApi;
 
-namespace LightsOut.Api.Tests.Sessions;
+namespace LightsOut.Api.Tests.Common.Security;
 
 /// <summary>Every endpoint needs a session, unless it is marked as public.</summary>
 public sealed class PrivateByDefaultTests : IAsyncDisposable

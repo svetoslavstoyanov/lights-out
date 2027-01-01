@@ -1,6 +1,8 @@
+using LightsOut.Api.Features.Sessions.Contracts;
+using LightsOut.Api.Features.Sessions.Services;
 using Microsoft.AspNetCore.Authentication;
 
-namespace LightsOut.Api.Sessions;
+namespace LightsOut.Api.Features.Sessions;
 
 public static class SessionServices
 {

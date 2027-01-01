@@ -1,4 +1,4 @@
-namespace LightsOut.Api.Sessions;
+namespace LightsOut.Api.Features.Sessions.Entities;
 
 /// <summary>One logged-in browser. Its cookie has the key, and the database only the hash of the key.</summary>
 public class Session

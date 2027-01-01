@@ -1,10 +1,11 @@
 using System.Net;
 using System.Security.Cryptography;
-using System.Text;
 using System.Text.Json;
+using System.Text;
 using LightsOut.Api.Common.Security;
 using LightsOut.Api.Data;
-using LightsOut.Api.Sessions;
+using LightsOut.Api.Features.Sessions.Entities;
+using LightsOut.Api.Features.Sessions.Services;
 using LightsOut.Api.Tests.Common.Security;
 using LightsOut.Api.Tests.Data;
 using Microsoft.AspNetCore.Builder;
@@ -13,7 +14,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
 
-namespace LightsOut.Api.Tests.Sessions;
+namespace LightsOut.Api.Tests.Features.Sessions;
 
 /// <summary>What a request with a session cookie gets from a private and a public endpoint.</summary>
 [Trait("Needs", "Docker")]

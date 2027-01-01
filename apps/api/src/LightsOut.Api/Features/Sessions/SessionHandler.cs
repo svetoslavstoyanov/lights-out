@@ -3,11 +3,13 @@ using System.Text.Encodings.Web;
 using LightsOut.Api.Common.Errors;
 using LightsOut.Api.Common.Security;
 using LightsOut.Api.Data;
+using LightsOut.Api.Features.Sessions.Contracts;
+using LightsOut.Api.Features.Sessions.Services;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
-namespace LightsOut.Api.Sessions;
+namespace LightsOut.Api.Features.Sessions;
 
 /// <summary>Finds out who sent a request, and answers one that needs a session and has none.</summary>
 public sealed class SessionHandler(

@@ -1,16 +1,16 @@
-using System.Net;
 using System.Net.Http.Json;
+using System.Net;
 using System.Text.Json;
 using LightsOut.Api.Accounts;
 using LightsOut.Api.Common.Security;
-using LightsOut.Api.Sessions;
+using LightsOut.Api.Features.Sessions.Services;
 using LightsOut.Api.Tests.Common.Security;
 using LightsOut.Api.Tests.Data;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Net.Http.Headers;
 
-namespace LightsOut.Api.Tests.Sessions;
+namespace LightsOut.Api.Tests.Features.Sessions;
 
 /// <summary>What the acceptance tests of logOut do not show.</summary>
 [Trait("Needs", "Docker")]

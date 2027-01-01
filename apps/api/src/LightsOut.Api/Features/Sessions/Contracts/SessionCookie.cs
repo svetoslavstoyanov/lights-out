@@ -2,7 +2,7 @@ using LightsOut.Api.Common.Settings;
 using Microsoft.Extensions.Options;
 using Microsoft.Net.Http.Headers;
 
-namespace LightsOut.Api.Sessions;
+namespace LightsOut.Api.Features.Sessions.Contracts;
 
 /// <summary>The cookie with the key of a session, as agreed in contracts/web.md of 002-accounts.</summary>
 public sealed class SessionCookie(IOptions<ApiSettings> settings)

@@ -1,12 +1,11 @@
-using System.Net;
 using System.Net.Http.Json;
+using System.Net;
 using System.Security.Cryptography;
-using System.Text;
 using System.Text.Json;
+using System.Text;
 using LightsOut.Api.Accounts;
 using LightsOut.Api.Common.Passwords;
 using LightsOut.Api.Data;
-using LightsOut.Api.Sessions;
 using LightsOut.Api.Tests.Common.Security;
 using LightsOut.Api.Tests.Data;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -16,7 +15,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Net.Http.Headers;
 using NSec.Cryptography;
 
-namespace LightsOut.Api.Tests.Sessions;
+namespace LightsOut.Api.Tests.Features.Sessions;
 
 /// <summary>
 /// What the acceptance tests of logIn do not show, above all what may happen while the password is

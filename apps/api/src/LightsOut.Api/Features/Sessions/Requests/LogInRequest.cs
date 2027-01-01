@@ -1,7 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using LightsOut.Api.Common.Validation;
 
-namespace LightsOut.Api.Sessions;
+namespace LightsOut.Api.Features.Sessions.Requests;
 
 /// <summary>
 /// The login form. A field that can be null is <c>required</c> when it is missing. After the check, it

@@ -4,12 +4,13 @@ using LightsOut.Api.Common.Errors;
 using LightsOut.Api.Common.Passwords;
 using LightsOut.Api.Common.Security;
 using LightsOut.Api.Data;
+using LightsOut.Api.Features.Sessions.Requests;
 using LightsOut.Api.Features.Sessions.Services;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
-namespace LightsOut.Api.Sessions;
+namespace LightsOut.Api.Features.Sessions.Services;
 
 /// <summary>
 /// Starts sessions with an email address and a password. A caller must not learn whether an address has

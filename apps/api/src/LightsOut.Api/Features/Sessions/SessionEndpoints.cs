@@ -2,11 +2,14 @@ using System.Net.Mime;
 using LightsOut.Api.Common.Errors;
 using LightsOut.Api.Common.Security;
 using LightsOut.Api.Data;
+using LightsOut.Api.Features.Sessions.Contracts;
+using LightsOut.Api.Features.Sessions.Requests;
+using LightsOut.Api.Features.Sessions.Services;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi;
 
-namespace LightsOut.Api.Sessions;
+namespace LightsOut.Api.Features.Sessions;
 
 public static class SessionEndpoints
 {

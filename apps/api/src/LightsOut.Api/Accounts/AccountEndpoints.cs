@@ -3,7 +3,7 @@ using System.Security.Claims;
 using LightsOut.Api.Common.Errors;
 using LightsOut.Api.Common.Security;
 using LightsOut.Api.Data;
-using LightsOut.Api.Sessions;
+using LightsOut.Api.Features.Sessions.Contracts;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
