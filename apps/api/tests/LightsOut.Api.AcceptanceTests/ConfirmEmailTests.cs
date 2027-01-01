@@ -554,6 +554,35 @@ public class ConfirmEmailTests(TestServices services)
         Assert.Equal(2, (await host.Mail.ToAsync(locked.Details.Email)).Count);
     }
 
+    // As in PasswordResetTests: every look at the accounts is held back, because an answer that waits for
+    // one takes longer for some addresses than for others.
+    [Fact(DisplayName = "FR-011 SC-004 the answer to a request for a new link does not wait for the account to be looked up")]
+    public async Task FR011TheAnswerForANewLinkDoesNotWaitForTheAccount()
+    {
+        await using var host = await services.StartHostAsync();
+        var confirmed = await host.ConfirmedPlayerAsync();
+        var unconfirmed = (await SignUpAsync(host)).Details;
+        await using var database = await host.OpenDatabaseAsync();
+        await using var held = await database.BeginTransactionAsync(Cancel);
+        await using (var hold = new NpgsqlCommand("""LOCK TABLE "Accounts" IN ACCESS EXCLUSIVE MODE""", database, held))
+        {
+            await hold.ExecuteNonQueryAsync(Cancel);
+        }
+
+        foreach (var address in new[] { confirmed.Email, unconfirmed.Email, TestData.NewEmail() })
+        {
+            using var client = host.Connect();
+            var request = client.RequestConfirmationEmailAsync(address);
+            Assert.Same(request, await Task.WhenAny(request, Task.Delay(TimeSpan.FromSeconds(5), Cancel)));
+            using var response = await request;
+            Assert.Equal(HttpStatusCode.Accepted, response.StatusCode);
+        }
+
+        // The email follows once the accounts can be read again.
+        await held.RollbackAsync(Cancel);
+        await host.Mail.WaitForAsync(unconfirmed.Email, 2);
+    }
+
     // Emails that cannot be sent
 
     [Fact]
