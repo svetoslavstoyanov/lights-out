@@ -225,6 +225,16 @@ const covered = [
   "compose.yaml",
   ".env.example",
   ".gitleaks.toml",
+  "tests/e2e/playwright.config.ts",
+  "tests/e2e/package.json",
+  "tsconfig.json",
+  "eslint.config.js",
+  ".node-version",
+  ".worktreeinclude",
+  ".mcp.json",
+  ".claude/agents/new.md",
+  ".specify/templates/overrides/new.md",
+  "CLAUDE.md",
 ];
 
 /** Product files, among them some whose names are close to those of covered ones. */
@@ -239,6 +249,9 @@ const uncovered = [
   "tests/e2e/browser/new.spec.ts",
   "tests/e2e/outage/new.spec.ts",
   "docs/scripts.md",
+  "specs/004-technical-cleanup/tasks.md",
+  "apps/web/tsconfig.json",
+  ".specify/memory/constitution.md",
 ];
 
 test("US1-AS2 FR-002 the tooling steps run for a change of a covered file, and for no other", () => {
