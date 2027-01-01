@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Abstractions;
 using Microsoft.AspNetCore.Mvc.Filters;
+using Microsoft.AspNetCore.Mvc.Infrastructure;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.Routing;
@@ -48,6 +49,16 @@ public sealed class ValidationFilterTests : IAsyncDisposable
         Assert.Equal("validation_failed", error.GetProperty("code").GetString());
         Assert.Equal(errors, error.GetProperty("errors").GetRawText());
     }
+
+    // The filter checks only bodies, and MVC checks nothing.
+    [Fact]
+    public void NoActionTakesARequestModelThatIsNotItsBody() =>
+        Assert.Empty(_api.Services.GetRequiredService<IActionDescriptorCollectionProvider>().ActionDescriptors.Items
+            .SelectMany(action => action.Parameters.Concat(action.BoundProperties), (action, one) => (action, one))
+            .Where(found => found.one.ParameterType is { IsEnum: false } type && type.Assembly == typeof(Program).Assembly
+                && found.one.BindingInfo?.BindingSource is var source
+                && source != BindingSource.Body && source?.IsFromRequest != false)
+            .Select(found => $"{found.action.DisplayName}: {found.one.Name}"));
 
     // A browser that hangs up must not stop a password change or a deletion.
     [Fact]

@@ -28,7 +28,7 @@ The API stays one application with one database. Each feature has a folder in `a
 
 - **Folders, not projects or services.** One application is simple to run, and an action across features can use one transaction. The tests keep the borders that separate projects would give.
 - **Interfaces between features** show exactly what one needs from another. That list is the start of a later split.
-- **Our own filter**, because FluentValidation no longer supports its automatic validation in ASP.NET Core and recommends calling the validators. The filter also keeps the order: read the body, check it, then count the limit of the connection.
+- **Our own filter**, because FluentValidation no longer supports its automatic validation in ASP.NET Core and recommends calling the validators. The filter also keeps the order: read the body, check it, then count the limit of the connection. It checks only bodies, so a test refuses an action that takes another request model, such as one from the query. A single value from the address has no validator: its action checks it.
 - **Rules by hand in the browser**, because copying validators into the description would need more code of our own. A later spec may fetch or generate them.
 
 ## Consequences

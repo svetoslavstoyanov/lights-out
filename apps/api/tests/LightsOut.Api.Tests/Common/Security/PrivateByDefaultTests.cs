@@ -25,7 +25,12 @@ public sealed class PrivateByDefaultTests : IAsyncDisposable
     [Fact]
     public void EveryEndpointHasARequirement() => Assert.Empty(WithoutARequirement(_api));
 
-    // So that the test above cannot pass only because it finds nothing.
+    // The description would still list a 401 for its actions.
+    [Fact]
+    public void NoWholeControllerIsPublic() =>
+        Assert.DoesNotContain(typeof(Program).Assembly.GetTypes(), type => type.IsDefined(typeof(AllowAnonymousAttribute), inherit: true));
+
+    // So that the first test cannot pass only because it finds nothing.
     [Fact]
     public async Task AnEndpointWithoutARequirementIsFound()
     {
