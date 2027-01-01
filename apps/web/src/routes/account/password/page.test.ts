@@ -42,6 +42,7 @@ it("tells a password manager the address of the account, without showing or send
   }
   expect(first).toMatch(/ hidden/);
   expect(first).toMatch(/ readonly/);
+  expect(first).not.toMatch(/ name=/);
 });
 
 it("keeps the form and its message when the address could not be loaded", () => {
