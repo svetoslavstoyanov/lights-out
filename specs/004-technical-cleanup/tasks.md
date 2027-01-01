@@ -10,8 +10,8 @@
 
 ## Phase 1: New rules
 
-- [ ] T001 [DEV] Apply `contracts/constitution-amendment.md` to `.specify/memory/constitution.md`, version 2.0.0. The human approved this change of the constitution on 2027-01-01.
-- [ ] T002 [DEV] Update `.specify/templates/overrides/tasks-template.md`, `.claude/agents/*.md` and `CLAUDE.md` to the new way of testing and of validation.
+- [X] T001 [DEV] Apply `contracts/constitution-amendment.md` to `.specify/memory/constitution.md`, version 2.0.0. The human approved this change of the constitution on 2027-01-01.
+- [X] T002 [DEV] Update `.specify/templates/overrides/tasks-template.md`, `.claude/agents/*.md` and `CLAUDE.md` to the new way of testing and of validation.
 
 ---
 
@@ -21,11 +21,19 @@
 
 **Independent Test**: the duration of the checks on the pull request.
 
+### Acceptance tests for User Story 1
+
 - [ ] T003 [QA] [US1] Change the workflow tests to `contracts/checks.md`: two browser parts, tooling steps that run only for covered files or into `main`, in `tests/e2e/tooling/us3-workflow.spec.ts`. They fail.
 - [ ] T004 [QA] [US1] First list the security and data protection rules of 001 to 003 with their tests in `specs/004-technical-cleanup/security-coverage.md` (FR-015). Then remove every test that turns JavaScript off from `tests/e2e/browser/`. Where one is the only check of a security rule (redirects after logout, reset, deletion, password and name change; secrets never in an address, FR-004), replace it with a test that runs with JavaScript. Add a page test in `apps/web/src/` that every form sends by POST (FR-004). List what was removed in `specs/004-technical-cleanup/dropped-tests.md`.
+
+### Build for User Story 1
+
 - [ ] T005 [DEV] [US1] Remove the no-JavaScript promises from `specs/002-accounts/contracts/web.md` and `specs/003-profile-account-deletion/contracts/web.md`. Forms still send by POST.
 - [ ] T006 [DEV] [US1] Split the browser job and add the file condition to the tooling steps in `.github/workflows/checks.yml` and, if needed, `scripts/verify.ts` with its tests.
 - [ ] T007 [DEV] [US1] Update `docs/performance.md`, `docs/decisions/0003-merge-rules.md` (new check names) and `specs/001-project-setup/plan.md`.
+
+### Check User Story 1
+
 - [ ] T008 [QA] [US1] Run all checks, including the tooling tests, and report the durations, also without the `tooling` jobs (SC-001).
 
 **Checkpoint**: with the human's permission, push and open the draft pull request. The human changes both rulesets to `browser (1)` and `browser (2)`. Read the durations on GitHub.
@@ -40,7 +48,12 @@
 
 These tasks run one at a time. Unit tests move with their code. Give DEV tasks of this story to `developer` with `model: opus`.
 
+### Acceptance tests for User Story 2
+
 - [ ] T009 [QA] [US2] Before any move, add API tests for what controllers can change by accident and no test covers yet (FR-014): headers and cookies, log contents, unreadable body, wrong content type, missing body, number sent as text, order of validation and the two kinds of limits, private by default. In `API-TESTS/LightsOut.Api.AcceptanceTests/`. They pass today.
+
+### Build for User Story 2
+
 - [ ] T010 [DEV] [US2] Structure tests for rules 1 to 4 of `contracts/structure.md` with ArchUnitNET in `API-TESTS/LightsOut.Api.Tests/Architecture/`. Skipped until T019.
 - [ ] T011 [DEV] [US2] Move the technical code to `API/Common/` (Cleanup, Email, Errors, Logging, OpenApi, Passwords, Security, Settings). Files and namespaces change, and each feature's cleanup moves to that feature, as `contracts/structure.md` says. Where it needs a feature, follow the last paragraph of `contracts/structure.md`.
 - [ ] T012 [DEV] [US2] Add controller support in `API/Program.cs` with what `plan.md` lists: `bad_request` for unreadable bodies, no implicit required, JSON options, field names in `ApiErrorWriter`, private by default.
@@ -53,6 +66,9 @@ These tasks run one at a time. Unit tests move with their code. Give DEV tasks o
 - [ ] T019 [DEV] [US2] Turn on the structure tests and fix what they find. Only here may `API-TESTS/LightsOut.Api.Tests/Architecture/` be changed, to remove the skip.
 - [ ] T020 [DEV] [US2] Regenerate the API client (`vp run generate`) and write the lost lengths and patterns by hand in the `rules.ts` files under `apps/web/src/routes/` and `apps/web/src/lib/server/email-links.ts`, with the same error codes.
 - [ ] T021 [DEV] [US2] Record the decision in `docs/decisions/0007-api-structure.md` and update paths in `CLAUDE.md`.
+
+### Check User Story 2
+
 - [ ] T022 [QA] [US2] Run all checks except `verify:tooling`. Compare the published description with `develop`: only lengths and patterns may differ. Check the forms' messages in the browser.
 
 **Checkpoint**: push, and fix failed checks.
@@ -67,9 +83,17 @@ These tasks run one at a time. Unit tests move with their code. Give DEV tasks o
 
 Each task writes what it removed to `dropped-tests.md`, with the spec the case came from. Before any task removes a security, data protection or permission test, it names the covering test in `security-coverage.md` (FR-015). T023 to T025 write their lists and coverage changes in their reports, and the main session adds them to both files.
 
+### Acceptance tests for User Story 3 (trimmed, none added)
+
 - [ ] T023 [QA] [P] [US3] Trim the API acceptance tests in `API-TESTS/LightsOut.Api.AcceptanceTests/`: each rule once. Keep `security-coverage.md` current (FR-015).
 - [ ] T024 [QA] [P] [US3] Trim `tests/e2e/browser/`: main path and main error of each user story, one accessibility check of each page, and the security rules that only a browser can show.
+
+### Build for User Story 3 (unit tests, trimmed)
+
 - [ ] T025 [DEV] [P] [US3] Trim the unit tests in `API-TESTS/LightsOut.Api.Tests/` and `apps/web/src/`: remove what an API or browser test already proves (FR-008, FR-009).
+
+### Check User Story 3
+
 - [ ] T026 [QA] [US3] Trim `tests/e2e/tooling/` to one test of each command and hook.
 - [ ] T027 [QA] [US3] Check SC-004: every rule in `security-coverage.md` still has its test. Add what is missing. Report the line count for SC-003.
 
