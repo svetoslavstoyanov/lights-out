@@ -22,7 +22,7 @@ public sealed class LogIns(
     Argon2idHasher hasher,
     ILookupNormalizer normalizer,
     SessionStore sessions,
-    SecurityRecorder recorder)
+    ISecurityRecorder recorder)
 {
     /// <summary>
     /// Returns the key of a new session, or the reason why there is none. <paramref name="oldKey"/> is
@@ -100,7 +100,7 @@ public sealed class LogIns(
         await LoginLock.ForgetAsync(database, account.NormalizedEmail!);
         await SessionStore.EndAsync(database, oldKey);
         var key = sessions.Add(database, account.Id, stayLoggedIn);
-        recorder.Add(database, SecurityRecordType.LoggedIn, visitor, account.Id);
+        recorder.Add(SecurityRecordType.LoggedIn, visitor, account.Id);
         await database.SaveChangesAsync();
         await transaction.CommitAsync();
         return key;

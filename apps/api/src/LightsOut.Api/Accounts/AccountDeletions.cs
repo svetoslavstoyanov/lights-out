@@ -11,7 +11,7 @@ public sealed class AccountDeletions(
     AppDbContext database,
     CurrentPassword currentPassword,
     AccountEmails emails,
-    SecurityRecorder recorder,
+    ISecurityRecorder recorder,
     TimeProvider time)
 {
     /// <summary>
@@ -27,7 +27,7 @@ public sealed class AccountDeletions(
             // account in its records.
             await database.Users.Where(one => one.Id == accountId).ExecuteDeleteAsync();
             database.DeletedAccounts.Add(new DeletedAccount { AccountId = accountId, DeletedAt = time.GetUtcNow() });
-            recorder.Add(database, SecurityRecordType.AccountDeleted, visitor);
+            recorder.Add(SecurityRecordType.AccountDeleted, visitor);
             deleted = account;
             return null;
         });

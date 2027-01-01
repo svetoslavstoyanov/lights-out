@@ -3,7 +3,7 @@ using System.Collections.Concurrent;
 namespace LightsOut.Api.Common.Security;
 
 /// <summary>Makes the limits and knows them all, so that the <see cref="LimitCleanup"/> cannot miss one.</summary>
-public sealed class Limits(TimeProvider time, SecurityRecorder recorder)
+public sealed class Limits(TimeProvider time, LimitRecorder recorder)
 {
     // The groups of limits are made with the first request that needs them, perhaps several at once.
     private readonly ConcurrentQueue<Limit> _all = new();

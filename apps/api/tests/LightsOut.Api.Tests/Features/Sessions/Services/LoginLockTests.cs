@@ -8,7 +8,6 @@ using LightsOut.Api.Tests.Common.Security;
 using LightsOut.Api.Tests.Data;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging.Abstractions;
 
 namespace LightsOut.Api.Tests.Features.Sessions.Services;
 
@@ -29,7 +28,7 @@ public class LoginLockTests(TestDatabase database) : IClassFixture<TestDatabase>
         get
         {
             var databases = database.Services.GetRequiredService<IDbContextFactory<AppDbContext>>();
-            return new(databases, new(databases, _clock, NullLogger<SecurityRecorder>.Instance), _clock);
+            return new(databases, _clock);
         }
     }
 

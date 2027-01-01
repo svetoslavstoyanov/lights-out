@@ -6,7 +6,7 @@ namespace LightsOut.Api.Common.Security;
 /// Allows each key, such as a connection or an email address, <paramref name="number"/> requests in
 /// any time as long as <paramref name="window"/>.
 /// </summary>
-public sealed class Limit(int number, TimeSpan window, TimeProvider time, SecurityRecorder recorder)
+public sealed class Limit(int number, TimeSpan window, TimeProvider time, LimitRecorder recorder)
 {
     private readonly SlidingWindow _requests = new(number, window, time);
     private readonly SlidingWindow _records = new(1, window, time);
@@ -20,7 +20,7 @@ public sealed class Limit(int number, TimeSpan window, TimeProvider time, Securi
     /// that cannot be saved is logged and not tried again in that time.
     /// </summary>
     public Task RecordRefusalAsync(string key, IPAddress ipAddress, Guid? accountId = null) =>
-        _records.TryEnter(key, out _) ? recorder.SaveLimitReachedAsync(ipAddress, accountId) : Task.CompletedTask;
+        _records.TryEnter(key, out _) ? recorder.SaveAsync(ipAddress, accountId) : Task.CompletedTask;
 
     /// <inheritdoc cref="SlidingWindow.RemoveOld()"/>
     public void RemoveOld()

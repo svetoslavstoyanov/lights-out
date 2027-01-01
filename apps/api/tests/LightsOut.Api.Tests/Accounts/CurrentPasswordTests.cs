@@ -16,7 +16,6 @@ using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging.Abstractions;
 
 namespace LightsOut.Api.Tests.Accounts;
 
@@ -53,17 +52,16 @@ public sealed class CurrentPasswordTests(TestDatabase database) : IClassFixture<
         Account account, string password, Func<AppDbContext, ProblemHttpResult?>? end = null, SemaphoreSlim? places = null)
     {
         var databases = database.Services.GetRequiredService<IDbContextFactory<AppDbContext>>();
-        var recorder = new SecurityRecorder(databases, _clock, NullLogger<SecurityRecorder>.Instance);
         await using var data = database.Open();
         var refusal = await new CurrentPassword(
-                data, new LoginLock(databases, recorder, _clock), new Argon2idHasher(places ?? new SemaphoreSlim(1)))
+                data, new LoginLock(databases, _clock), new Argon2idHasher(places ?? new SemaphoreSlim(1)))
             .ConfirmAsync(account.Id, password, Visitor, async current =>
             {
                 _worked++;
                 // One change that is made at once, and one that is still to be saved.
                 await data.Users.Where(one => one.Id == current.Id)
                     .ExecuteUpdateAsync(set => set.SetProperty(one => one.Language, "changed"), Cancel);
-                recorder.Add(data, SecurityRecordType.PasswordReset, Visitor, current.Id);
+                new SecurityRecorder(data, _clock).Add(SecurityRecordType.PasswordReset, Visitor, current.Id);
                 return end?.Invoke(data);
             });
         if (refusal is null)

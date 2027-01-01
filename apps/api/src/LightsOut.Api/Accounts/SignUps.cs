@@ -20,7 +20,7 @@ public sealed class SignUps(
     EmailLimits limits,
     EmailTexts texts,
     AccountEmails emails,
-    SecurityRecorder recorder,
+    ISecurityRecorder recorder,
     TimeProvider time)
 {
     /// <summary>Returns false if the display name is taken. Every other result looks the same.</summary>
@@ -106,7 +106,7 @@ public sealed class SignUps(
             database.Entry(old).CurrentValues.SetValues(account);
         }
 
-        recorder.Add(database, SecurityRecordType.SignedUp, visitor, account.Id);
+        recorder.Add(SecurityRecordType.SignedUp, visitor, account.Id);
         await database.SaveChangesAsync();
         // Also for a new account, which has none: a confirmed one needs two queries as well.
         await database.EmailLinks

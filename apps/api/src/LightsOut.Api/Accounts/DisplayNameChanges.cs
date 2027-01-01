@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 namespace LightsOut.Api.Accounts;
 
 /// <summary>Changes the display name of a logged-in player.</summary>
-public sealed class DisplayNameChanges(AppDbContext database, DisplayNames names, SecurityRecorder recorder)
+public sealed class DisplayNameChanges(AppDbContext database, DisplayNames names, ISecurityRecorder recorder)
 {
     /// <summary>
     /// Returns null if the account has the name now, and otherwise the reason. The name it already has
@@ -43,7 +43,7 @@ public sealed class DisplayNameChanges(AppDbContext database, DisplayNames names
         // It would still hold the name after the next change.
         await database.ReservedNames.Where(one => one.AccountId == accountId && one.NormalizedName == name)
             .ExecuteDeleteAsync();
-        recorder.Add(database, SecurityRecordType.DisplayNameChanged, visitor, accountId);
+        recorder.Add(SecurityRecordType.DisplayNameChanged, visitor, accountId);
         await database.SaveChangesAsync();
         await transaction.CommitAsync();
         return null;

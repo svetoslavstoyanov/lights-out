@@ -74,7 +74,8 @@ public static class ConnectionLimitExtensions
 {
     public static void AddConnectionLimits(this IServiceCollection services)
     {
-        services.AddSingleton<SecurityRecorder>();
+        services.AddScoped<ISecurityRecorder, SecurityRecorder>();
+        services.AddSingleton<LimitRecorder>();
         services.AddSingleton<Limits>();
         services.AddSingleton<ConnectionLimits>();
     }

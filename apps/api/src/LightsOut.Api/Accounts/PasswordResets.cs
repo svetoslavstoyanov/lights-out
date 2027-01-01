@@ -14,7 +14,7 @@ public sealed class PasswordResets(
     EmailLinks links,
     Argon2idHasher hasher,
     AccountEmails emails,
-    SecurityRecorder recorder)
+    ISecurityRecorder recorder)
 {
     /// <summary>Returns null if the new password is set, and otherwise the reason.</summary>
     public async Task<ProblemHttpResult?> ResetAsync(ResetPasswordRequest request, IPAddress visitor)
@@ -65,7 +65,7 @@ public sealed class PasswordResets(
             .ExecuteUpdateAsync(set => set.SetProperty(one => one.PasswordHash, passwordHash));
         await database.Sessions.Where(one => one.AccountId == link.AccountId).ExecuteDeleteAsync();
         await LoginLock.ForgetAsync(database, email);
-        recorder.Add(database, SecurityRecordType.PasswordReset, visitor, link.AccountId);
+        recorder.Add(SecurityRecordType.PasswordReset, visitor, link.AccountId);
         await database.SaveChangesAsync();
         await transaction.CommitAsync();
         return true;

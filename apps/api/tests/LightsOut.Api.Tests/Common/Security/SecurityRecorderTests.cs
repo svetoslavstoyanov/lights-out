@@ -13,8 +13,6 @@ public class SecurityRecorderTests(TestDatabase database) : IClassFixture<TestDa
 
     private static CancellationToken Cancel => TestContext.Current.CancellationToken;
 
-    private SecurityRecorder Recorder => database.Services.GetRequiredService<SecurityRecorder>();
-
     [Fact]
     public async Task ARecordIsSavedOnlyWithTheTransactionOfTheCaller()
     {
@@ -30,7 +28,7 @@ public class SecurityRecorderTests(TestDatabase database) : IClassFixture<TestDa
         {
             await using var data = database.Open();
             await using var transaction = await data.Database.BeginTransactionAsync(Cancel);
-            Recorder.Add(data, SecurityRecordType.LoggedIn, Address, account.Id);
+            new SecurityRecorder(data, TimeProvider.System).Add(SecurityRecordType.LoggedIn, Address, account.Id);
             await data.SaveChangesAsync(Cancel);
             if (account == kept)
             {
@@ -52,7 +50,7 @@ public class SecurityRecorderTests(TestDatabase database) : IClassFixture<TestDa
         await using var data = database.Open();
         data.Users.Add(account);
         await data.SaveChangesAsync(Cancel);
-        var limit = new Limit(1, TimeSpan.FromHours(1), new StoppedClock(), Recorder);
+        var limit = new Limit(1, TimeSpan.FromHours(1), new StoppedClock(), database.Services.GetRequiredService<LimitRecorder>());
 
         await limit.RecordRefusalAsync("A@EXAMPLE.COM", Address, account.Id);
         await limit.RecordRefusalAsync("A@EXAMPLE.COM", IPAddress.Parse("192.0.2.2"), account.Id);

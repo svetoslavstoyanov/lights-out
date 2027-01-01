@@ -17,7 +17,7 @@ public sealed class PasswordChanges(
     SessionStore sessions,
     EmailLinks links,
     AccountEmails emails,
-    SecurityRecorder recorder)
+    ISecurityRecorder recorder)
 {
     /// <summary>
     /// Ends all sessions of the account, and returns the new one for the browser with
@@ -43,7 +43,7 @@ public sealed class PasswordChanges(
             await database.Users.Where(one => one.Id == accountId)
                 .ExecuteUpdateAsync(set => set.SetProperty(one => one.PasswordHash, passwordHash));
             await links.UseAllAsync(database, accountId, EmailLinkPurpose.ResetPassword);
-            recorder.Add(database, SecurityRecordType.PasswordChanged, visitor, accountId);
+            recorder.Add(SecurityRecordType.PasswordChanged, visitor, accountId);
             return null;
         });
         if (refusal is not null)

@@ -72,7 +72,7 @@ public static class SessionEndpoints
     }
 
     private static async Task<NoContent> LogOutAsync(
-        AppDbContext database, SecurityRecorder recorder, SessionCookie cookie, HttpContext http)
+        AppDbContext database, ISecurityRecorder recorder, SessionCookie cookie, HttpContext http)
     {
         await using var transaction = await database.Database.BeginTransactionAsync();
         // The record needs the account, and a deletion locks the account before its sessions. In another
@@ -83,7 +83,7 @@ public static class SessionEndpoints
         // clicks. That one has the record, and this player is logged out too.
         if (await SessionStore.EndAsync(database, cookie.Read(http.Request)) is { } accountId)
         {
-            recorder.Add(database, SecurityRecordType.LoggedOut, http.Connection.RemoteIpAddress!, accountId);
+            recorder.Add(SecurityRecordType.LoggedOut, http.Connection.RemoteIpAddress!, accountId);
             await database.SaveChangesAsync();
         }
 

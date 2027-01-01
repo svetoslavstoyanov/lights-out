@@ -14,7 +14,7 @@ namespace LightsOut.Api.Features.Sessions.Services;
 /// here is a normalised one. Whoever needs the row of an account too locks that one first, so that
 /// nobody waits in a circle.
 /// </summary>
-public sealed class LoginLock(IDbContextFactory<AppDbContext> databases, SecurityRecorder recorder, TimeProvider time)
+public sealed class LoginLock(IDbContextFactory<AppDbContext> databases, TimeProvider time)
 {
     private const int Allowed = 5;
 
@@ -66,7 +66,7 @@ public sealed class LoginLock(IDbContextFactory<AppDbContext> databases, Securit
         await using var transaction = await database.Database.BeginTransactionAsync();
         // The account cannot be deleted before the records with it are saved.
         var account = await database.LockAccountAsync(email);
-        recorder.Add(database, SecurityRecordType.LoginFailed, visitor, account?.Id);
+        new SecurityRecorder(database, time).Add(SecurityRecordType.LoginFailed, visitor, account?.Id);
         var hash = HashOf(email);
         var lockedUntil = time.GetUtcNow() + Period;
         // It empties the list, so of several failures at the same moment only one starts the lock.
@@ -76,7 +76,7 @@ public sealed class LoginLock(IDbContextFactory<AppDbContext> databases, Securit
                 .SetProperty(one => one.LockedUntil, lockedUntil)
                 .SetProperty(one => one.Attempts, new List<DateTimeOffset>())) > 0)
         {
-            recorder.Add(database, SecurityRecordType.LoginLocked, visitor, account?.Id);
+            new SecurityRecorder(database, time).Add(SecurityRecordType.LoginLocked, visitor, account?.Id);
         }
 
         await database.SaveChangesAsync();

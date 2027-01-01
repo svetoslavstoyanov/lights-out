@@ -16,7 +16,7 @@ public sealed class EmailConfirmations(
     EmailLinks links,
     LoginLock logins,
     Argon2idHasher hasher,
-    SecurityRecorder recorder)
+    ISecurityRecorder recorder)
 {
     /// <summary>Returns null if the address is confirmed now, and otherwise the reason.</summary>
     public async Task<ProblemHttpResult?> ConfirmAsync(ConfirmEmailRequest request, IPAddress visitor)
@@ -77,7 +77,7 @@ public sealed class EmailConfirmations(
         {
             await database.Users.Where(one => one.Id == account.Id)
                 .ExecuteUpdateAsync(set => set.SetProperty(one => one.EmailConfirmed, true));
-            recorder.Add(database, SecurityRecordType.EmailConfirmed, visitor, account.Id);
+            recorder.Add(SecurityRecordType.EmailConfirmed, visitor, account.Id);
             await database.SaveChangesAsync();
         }
 
