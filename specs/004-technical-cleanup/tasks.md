@@ -95,8 +95,8 @@ Each task writes what it removed to `dropped-tests.md`, with the spec the case c
 
 ### Check User Story 3
 
-- [ ] T026 [QA] [US3] Trim `tests/e2e/tooling/` to one test of each command and hook. Make `tests/e2e/support/workflow.ts` as small as its tests allow.
-- [ ] T027 [QA] [US3] Check SC-004: every rule in `security-coverage.md` still has its test. Add what is missing. Report the line count for SC-003.
+- [X] T026 [QA] [US3] Trim `tests/e2e/tooling/` to one test of each command and hook. Make `tests/e2e/support/workflow.ts` as small as its tests allow.
+- [X] T027 [QA] [US3] Check SC-004: every rule in `security-coverage.md` still has its test. Add what is missing. Report the line count for SC-003.
 
 **Checkpoint**: push, and read the durations on GitHub.
 
