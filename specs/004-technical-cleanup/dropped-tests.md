@@ -2,6 +2,21 @@
 
 For FR-011. Places are as in [security-coverage.md](security-coverage.md).
 
+## In short
+
+Most removed cases are still covered by another test. These groups are not, and a later spec may bring them back:
+
+- **Two requests at the same moment**: rare pairs, such as a deletion with a reset, or the cleanup with a change.
+- **Emails that fail or wait**: older links after a failed email, and places in the limits for later tries.
+- **Details of links and the login lock**: what a used link says after its time, and new attempts after a lock on the confirmation page.
+- **Pages**: accessibility, small screens and the test language in states such as locked, sending or expired; whole journeys with only the keyboard; fonts and icons.
+- **Forms sent before the scripts of the page have loaded.**
+- **Commands**: messages for a missing tool or a stopped Docker, changed logins, and special cases of the hooks.
+
+No rule of [security-coverage.md](security-coverage.md) is among them.
+
+## How to read the lists
+
 The parts are in the order of the work. "The same test with JavaScript" in T004 is the test of that time: if T024 removed or merged it, T024 says what covers the case now.
 
 ## T004: runs without JavaScript (FR-003)
@@ -199,7 +214,7 @@ All are browser tests in `tests/e2e/browser/`. Without JavaScript, the web serve
 | FR-002 an entry with a wrong field takes no place in a limit and is no failed attempt | 003 FR-002 | `A/LimitOrderTests.cs: OnlyAProperRequestTakesAPlace` |
 | FR-002 the fields are checked before the limit of the connection and before the lock | 003 FR-002 | `A/AccountDeletionTests.cs: US1AS3FR002FiveWrongPasswordsLock` |
 | FR-001 a body that is not JSON, as another website could send it, deletes nothing | 003 FR-001 | `A/EndpointTests.cs: AnotherContentTypeIsRefusedBeforeTheSession` |
-| US1-AS4 after a deletion the old password logs in like an address that was never used | 003 US1-AS4 | nothing |
+| US1-AS4 after a deletion the old password logs in like an address that was never used | 003 US1-AS4 | `E/browser/account-deletion.spec.ts: US1-AS1 US1-AS2 US1-AS4 a player deletes the account with the password, which ends every session` |
 | US1-AS4 a second deletion, from this session or another, asks for a login and does nothing | 003 US1-AS4 | `A/AccountDeletionTests.cs: US1AS2EverySessionEnds`, `A/AccountDeletionTests.cs: SC003WithoutASessionNothingIsDeleted` |
 | US1-AS2 of two deletions at the same moment one deletes, and one email is sent | 003 US1-AS2 | nothing |
 | US1-AS2 a password reset at the same moment leaves either no account or the account with its new password | 003 US1-AS2 | nothing |
@@ -286,6 +301,7 @@ All are browser tests in `tests/e2e/browser/`. Without JavaScript, the web serve
 | title and detail that an endpoint sets are not sent (the whole answers of the real endpoints are proved, not one that sets them) | 001 US4-AS3 | `A/EndpointTests.cs: EachEndpointAnswersWithItsWholeAnswer` |
 | an unknown address outside /api/v1 is not found, and the same in Development (rows) | 001 US4-AS3 | the same test, with the cases that stay |
 | a rule without a code, statuses of an endpoint and the trace ID in Development (rows) | 001 US4-AS3 | the same test, with the cases that stay |
+| a rule without a code sends `invalid`, on an endpoint of Minimal APIs, which the API no longer has | 001 US4-AS3 | `U/Common/Validation/ValidationFilterTests.cs: InvalidFieldsAreListedWithTheirCodesInTheirOrder` |
 
 ### LimitTests.cs
 
@@ -360,7 +376,6 @@ All are browser tests in `tests/e2e/browser/`. Without JavaScript, the web serve
 | US3-AS2 the new password is checked before the link | 002 US3-AS2 | `A/PasswordResetTests.cs: US3AS2AnUnknownLinkSaysSo` |
 | US3-AS2 FR-013 of two resets with one link at the same moment only one succeeds | 002 US3-AS2 FR-013 | `A/PasswordResetTests.cs: US3AS2AUsedLinkSaysThatItIsUsed` |
 | US3-AS2 FR-013 a reset link works until 1 hour has passed | 002 US3-AS2 FR-013 | `A/PasswordResetTests.cs: US3AS2ALinkExpiresAfterAnHour` |
-| US3-AS2 a sign-up with the address of a confirmed account does not replace its reset link | 002 US3-AS2 | nothing |
 | US3-AS2 an older reset link keeps working when the newer email cannot be sent | 002 US3-AS2 | nothing |
 | US3-AS2 FR-010 a later try of a reset email takes no second place in the limit of the address | 002 US3-AS2 FR-010 | nothing |
 | US3-AS3 a reset with a link that does not work sends no notice | 002 US3-AS3 | `A/PasswordResetTests.cs: US3AS2ARefusedPasswordDoesNotUseUpTheLink` |
@@ -406,7 +421,6 @@ All are browser tests in `tests/e2e/browser/`. Without JavaScript, the web serve
 | US1AS5 an unconfirmed address cannot take the name of another account | 002 US1-AS5 | `A/SignUpTests.cs: SC004ATakenNameGetsTheSameAnswerForEveryAddress` |
 | US1AS5 the name of a confirmed account is taken, also with its own address | 002 US1-AS5 | nothing |
 | US1AS5 of the people who take one name at the same moment only one succeeds | 002 US1-AS5 | `A/SignUpTests.cs: FR011OnlyOneGetsANameAtTheSameMoment` |
-| FR-011 sign-ups with one address at the same moment hold one name, for every address | 002 FR-011 | nothing |
 | US1AS5 every wrong field is reported at once | 002 US1-AS5 | `A/EndpointTests.cs: MissingAndNullFieldsAreRequired`, `A/EndpointTests.cs: AFieldWithSeveralErrorsHasAllTheirCodes` |
 | US1AS5 a common password and old versions are reported together with the other wrong fields | 002 US1-AS5 | `A/EndpointTests.cs: AFieldWithSeveralErrorsHasAllTheirCodes` |
 | US1AS5 taken is checked after all other rules, so another wrong field comes without it | 002 US1-AS5 | `A/SignUpTests.cs: US1AS5TheNameOfAnotherAccountIsTaken` |
