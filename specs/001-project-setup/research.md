@@ -61,6 +61,7 @@ Versions were read from the npm, NuGet, Node.js, Docker Hub and GitHub registrie
 
 ## 8. From API model to web app
 
+- **Changed in 004**: Controllers replaced the Minimal API endpoints, and the web app writes the lengths and patterns by hand: [0007](../../docs/decisions/0007-api-structure.md).
 - **Decision**: Minimal API endpoints with typed results. The build writes `apps/api/openapi/v1.json`, and Hey API creates types, Zod rules and functions using its Fetch client. Responses are validated with the generated rules. All generated files are committed.
 - **Rationale**: This is the framework's own OpenAPI support. A renamed field changes the types, so the web app stops compiling. `generate` runs again in CI, and any change in the generated files, including a new file that was never committed, fails the check.
 - **Alternatives considered**: Swashbuckle and NSwag add a dependency for something built in. Asking a running API for the file makes generation slower and depend on a database.

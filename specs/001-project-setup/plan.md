@@ -71,6 +71,8 @@ specs/001-project-setup/
 
 ### Source Code (repository root)
 
+The folders of the API are older than feature 004. Today's are in [0007](../../docs/decisions/0007-api-structure.md).
+
 ```text
 .
 ├── package.json, pnpm-workspace.yaml, pnpm-lock.yaml, .node-version

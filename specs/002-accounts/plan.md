@@ -67,6 +67,8 @@ specs/002-accounts/
 
 ### Source Code (repository root)
 
+The folders of the API are older than feature 004. Today's are in [0007](../../docs/decisions/0007-api-structure.md).
+
 ```text
 apps/api/
 ├── src/LightsOut.Api/
