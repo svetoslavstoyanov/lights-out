@@ -23,8 +23,8 @@
 
 ### Acceptance tests for User Story 1
 
-- [ ] T003 [QA] [US1] Change the workflow tests to `contracts/checks.md`: two browser parts, tooling steps that run only for covered files or into `main`, in `tests/e2e/tooling/us3-workflow.spec.ts`. They fail.
-- [ ] T004 [QA] [US1] First list the security and data protection rules of 001 to 003 with their tests in `specs/004-technical-cleanup/security-coverage.md` (FR-015). Then remove every test that turns JavaScript off from `tests/e2e/browser/`. Where one is the only check of a security rule (redirects after logout, reset, deletion, password and name change; secrets never in an address, FR-004), replace it with a test that runs with JavaScript. Add a page test in `apps/web/src/` that every form sends by POST (FR-004). List what was removed in `specs/004-technical-cleanup/dropped-tests.md`.
+- [X] T003 [QA] [US1] Change the workflow tests to `contracts/checks.md`: two browser parts, tooling steps that run only for covered files or into `main`, in `tests/e2e/tooling/us3-workflow.spec.ts`. They fail.
+- [X] T004 [QA] [US1] First list the security and data protection rules of 001 to 003 with their tests in `specs/004-technical-cleanup/security-coverage.md` (FR-015). Then remove every test that turns JavaScript off from `tests/e2e/browser/`. Where one is the only check of a security rule (redirects after logout, reset, deletion, password and name change; secrets never in an address, FR-004), replace it with a test that runs with JavaScript. Add a page test in `apps/web/src/` that every form sends by POST (FR-004). List what was removed in `specs/004-technical-cleanup/dropped-tests.md`.
 
 ### Build for User Story 1
 
@@ -50,7 +50,7 @@ These tasks run one at a time. Unit tests move with their code. Give DEV tasks o
 
 ### Acceptance tests for User Story 2
 
-- [ ] T009 [QA] [US2] Before any move, add API tests for what controllers can change by accident and no test covers yet (FR-014): headers and cookies, log contents, unreadable body, wrong content type, missing body, number sent as text, order of validation and the two kinds of limits, private by default. In `API-TESTS/LightsOut.Api.AcceptanceTests/`. They pass today.
+- [ ] T009 [QA] [US2] Before any move, add API tests for what controllers can change by accident and no test covers yet (FR-014): headers and cookies, log contents, unreadable body, wrong content type, missing body, number sent as text, order of validation and the two kinds of limits, private by default. Also the same answer time for a sign-up and for a new confirmation link, which `security-coverage.md` lists without a test. In `API-TESTS/LightsOut.Api.AcceptanceTests/`. They pass today.
 
 ### Build for User Story 2
 
@@ -86,7 +86,7 @@ Each task writes what it removed to `dropped-tests.md`, with the spec the case c
 ### Acceptance tests for User Story 3 (trimmed, none added)
 
 - [ ] T023 [QA] [P] [US3] Trim the API acceptance tests in `API-TESTS/LightsOut.Api.AcceptanceTests/`: each rule once. Keep `security-coverage.md` current (FR-015).
-- [ ] T024 [QA] [P] [US3] Trim `tests/e2e/browser/`: main path and main error of each user story, one accessibility check of each page, and the security rules that only a browser can show.
+- [ ] T024 [QA] [P] [US3] Trim `tests/e2e/browser/`: main path and main error of each user story, one accessibility check of each page, and the security rules that only a browser can show. Add the missing tests that a form sent from another website is refused: sign-up, confirm, new link, ask for a reset, reset (see `security-coverage.md`).
 
 ### Build for User Story 3 (unit tests, trimmed)
 
@@ -94,7 +94,7 @@ Each task writes what it removed to `dropped-tests.md`, with the spec the case c
 
 ### Check User Story 3
 
-- [ ] T026 [QA] [US3] Trim `tests/e2e/tooling/` to one test of each command and hook.
+- [ ] T026 [QA] [US3] Trim `tests/e2e/tooling/` to one test of each command and hook. Make `tests/e2e/support/workflow.ts` as small as its tests allow.
 - [ ] T027 [QA] [US3] Check SC-004: every rule in `security-coverage.md` still has its test. Add what is missing. Report the line count for SC-003.
 
 **Checkpoint**: push, and read the durations on GitHub.
