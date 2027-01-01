@@ -2,13 +2,12 @@ using System.Net.Mime;
 using System.Security.Claims;
 using LightsOut.Api.Common.Errors;
 using LightsOut.Api.Common.Security;
-using LightsOut.Api.Data;
+using LightsOut.Api.Features.Accounts.Repositories;
 using LightsOut.Api.Features.Accounts.Requests;
 using LightsOut.Api.Features.Accounts.Services;
 using LightsOut.Api.Features.Sessions.Contracts;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi;
 
 namespace LightsOut.Api.Features.Accounts;
@@ -148,7 +147,7 @@ public static class AccountEndpoints
         });
 
     private static async Task<Results<Accepted, ProblemHttpResult>> SignUpAsync(
-        SignUpRequest request, SignUps signUps, HttpContext http)
+        SignUpRequest request, ISignUpService signUps, HttpContext http)
     {
         if (!await signUps.TryAddAsync(request, http.Connection.RemoteIpAddress!))
         {
@@ -160,12 +159,9 @@ public static class AccountEndpoints
     }
 
     private static async Task<Results<Ok<AccountDetails>, ProblemHttpResult>> GetAccountAsync(
-        ClaimsPrincipal player, AppDbContext database)
+        ClaimsPrincipal player, IAccountRepository accounts)
     {
-        var id = SignedInPlayer.AccountOf(player);
-        var account = await database.Users.Where(one => one.Id == id)
-            .Select(one => new AccountDetails(one.UserName!, one.Email!))
-            .SingleOrDefaultAsync();
+        var account = await accounts.FindDetailsAsync(SignedInPlayer.AccountOf(player));
         // It can be deleted after its session was found.
         return account is null
             ? ApiErrors.Problem(StatusCodes.Status401Unauthorized, "not_logged_in")
@@ -174,7 +170,7 @@ public static class AccountEndpoints
 
     // It does not look for an account, so its answer and time are the same for every address.
     private static Accepted RequestConfirmationEmail(
-        EmailRequest request, AccountEmails emails, ILookupNormalizer normalizer, HttpContext http)
+        EmailRequest request, IAccountEmails emails, ILookupNormalizer normalizer, HttpContext http)
     {
         emails.AddConfirmation(normalizer.NormalizeEmail(request.Email!), http.Connection.RemoteIpAddress!);
         http.Response.Headers.CacheControl = "no-store";
@@ -183,7 +179,7 @@ public static class AccountEndpoints
 
     // As above, it only adds a job.
     private static Accepted RequestPasswordResetEmail(
-        EmailRequest request, AccountEmails emails, ILookupNormalizer normalizer, HttpContext http)
+        EmailRequest request, IAccountEmails emails, ILookupNormalizer normalizer, HttpContext http)
     {
         emails.AddPasswordReset(normalizer.NormalizeEmail(request.Email!), http.Connection.RemoteIpAddress!);
         http.Response.Headers.CacheControl = "no-store";
@@ -191,15 +187,15 @@ public static class AccountEndpoints
     }
 
     private static async Task<Ok<EmailLinkCheck>> CheckEmailLinkAsync(
-        EmailLinkCheckRequest request, AppDbContext database, EmailLinks links, HttpResponse response)
+        EmailLinkCheckRequest request, IEmailLinkService links, HttpResponse response)
     {
-        var link = await EmailLinks.FindAsync(database, request.Token!, request.Purpose);
+        var (_, state) = await links.FindAsync(request.Token!, request.Purpose);
         response.Headers.CacheControl = "no-store";
-        return TypedResults.Ok(new EmailLinkCheck(links.StateOf(link)));
+        return TypedResults.Ok(new EmailLinkCheck(state));
     }
 
     private static async Task<Results<NoContent, ProblemHttpResult>> ConfirmEmailAsync(
-        ConfirmEmailRequest request, EmailConfirmations confirmations, HttpContext http)
+        ConfirmEmailRequest request, IEmailConfirmationService confirmations, HttpContext http)
     {
         if (await confirmations.ConfirmAsync(request, http.Connection.RemoteIpAddress!) is { } error)
         {
@@ -211,7 +207,7 @@ public static class AccountEndpoints
     }
 
     private static async Task<Results<NoContent, ProblemHttpResult>> ResetPasswordAsync(
-        ResetPasswordRequest request, PasswordResets resets, HttpContext http)
+        ResetPasswordRequest request, IPasswordResetService resets, HttpContext http)
     {
         if (await resets.ResetAsync(request, http.Connection.RemoteIpAddress!) is { } error)
         {

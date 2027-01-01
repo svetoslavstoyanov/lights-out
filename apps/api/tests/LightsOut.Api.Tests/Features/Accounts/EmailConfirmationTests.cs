@@ -6,7 +6,6 @@ using LightsOut.Api.Common.Security;
 using LightsOut.Api.Data;
 using LightsOut.Api.Features.Accounts.Entities;
 using LightsOut.Api.Features.Accounts.Requests;
-using LightsOut.Api.Features.Accounts.Services;
 using LightsOut.Api.Tests.Common.Security;
 using LightsOut.Api.Tests.Data;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -53,7 +52,7 @@ public sealed class EmailConfirmationTests : IClassFixture<TestDatabase>, IAsync
         await using var data = _database.Open();
         data.Users.Add(account);
         await data.SaveChangesAsync(Cancel);
-        var link = await new EmailLinks(_clock).AddAsync(data, account.Id, EmailLinkPurpose.ConfirmEmail, Cancel);
+        var link = await TestLinks.In(data, _clock).AddAsync(account.Id, EmailLinkPurpose.ConfirmEmail, Cancel);
         return (account, link.Token);
     }
 

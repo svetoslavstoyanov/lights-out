@@ -8,11 +8,9 @@ namespace LightsOut.Api.Tests.Features.Accounts.Services;
 
 /// <summary>How links are kept, found and used up. The emails with them are in AccountEmailsTests.</summary>
 [Trait("Needs", "Docker")]
-public class EmailLinksTests(TestDatabase database) : IClassFixture<TestDatabase>
+public class EmailLinkServiceTests(TestDatabase database) : IClassFixture<TestDatabase>
 {
     private readonly StoppedClock _clock = new();
-
-    private EmailLinks Links => new(_clock);
 
     private static CancellationToken Cancel => TestContext.Current.CancellationToken;
 
@@ -28,27 +26,27 @@ public class EmailLinksTests(TestDatabase database) : IClassFixture<TestDatabase
     private async Task<NewEmailLink> AddAsync(Account account, EmailLinkPurpose purpose = EmailLinkPurpose.ConfirmEmail)
     {
         await using var data = database.Open();
-        return await Links.AddAsync(data, account.Id, purpose, Cancel);
+        return await TestLinks.In(data, _clock).AddAsync(account.Id, purpose, Cancel);
     }
 
     private async Task<EmailLinkState> StateAsync(NewEmailLink link, EmailLinkPurpose purpose = EmailLinkPurpose.ConfirmEmail)
     {
         await using var data = database.Open();
-        return Links.StateOf(await EmailLinks.FindAsync(data, link.Token, purpose));
+        return (await TestLinks.In(data, _clock).FindAsync(link.Token, purpose)).State;
     }
 
     /// <summary>Uses a link as an endpoint does: the account is locked first, and all is one transaction.</summary>
     private async Task<bool> UseAsync(Account account, NewEmailLink link, EmailLinkPurpose purpose = EmailLinkPurpose.ConfirmEmail, bool withLock = true)
     {
         await using var data = database.Open();
-        var found = (await EmailLinks.FindAsync(data, link.Token, purpose))!;
+        var found = (await TestLinks.In(data, _clock).FindAsync(link.Token, purpose)).Link!;
         await using var transaction = await data.Database.BeginTransactionAsync(Cancel);
         if (withLock)
         {
             await data.LockAccountAsync(account.NormalizedEmail!, Cancel);
         }
 
-        var used = await Links.TryUseAsync(data, found);
+        var used = await TestLinks.In(data, _clock).TryUseAsync(found);
         await transaction.CommitAsync(Cancel);
         return used;
     }
@@ -89,17 +87,13 @@ public class EmailLinksTests(TestDatabase database) : IClassFixture<TestDatabase
     [InlineData(true, false, EmailLinkState.Used)]
     [InlineData(false, true, EmailLinkState.Replaced)]
     [InlineData(false, false, EmailLinkState.Expired)]
-    public void OneStateCountsWhenSeveralApply(bool used, bool replaced, EmailLinkState expected)
+    public async Task OneStateCountsWhenSeveralApply(bool used, bool replaced, EmailLinkState expected)
     {
+        await using var data = database.Open();
         var past = _clock.GetUtcNow().AddMinutes(-1);
 
-        Assert.Equal(expected, Links.StateOf(new EmailLink
-        {
-            TokenHash = [],
-            ExpiresAt = past,
-            UsedAt = used ? past : null,
-            ReplacedAt = replaced ? past : null,
-        }));
+        Assert.Equal(expected, TestLinks.In(data, _clock).StateOf(
+            new(Guid.Empty, Guid.Empty, default, past, used ? past : null, replaced ? past : null)));
     }
 
     [Theory]
@@ -132,7 +126,7 @@ public class EmailLinksTests(TestDatabase database) : IClassFixture<TestDatabase
 
         await using (var data = database.Open())
         {
-            await Links.ReplaceOlderAsync(data, link);
+            await TestLinks.In(data, _clock).ReplaceOlderAsync(link);
         }
 
         Assert.False(await UseAsync(account, older));

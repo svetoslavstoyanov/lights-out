@@ -17,8 +17,8 @@ public sealed class PasswordChanges(
     CurrentPassword currentPassword,
     Argon2idHasher hasher,
     IAccountSessions sessions,
-    EmailLinks links,
-    AccountEmails emails,
+    IEmailLinkService links,
+    IAccountEmails emails,
     ISecurityRecorder recorder)
 {
     /// <summary>
@@ -44,7 +44,7 @@ public sealed class PasswordChanges(
 
             await database.Users.Where(one => one.Id == accountId)
                 .ExecuteUpdateAsync(set => set.SetProperty(one => one.PasswordHash, passwordHash));
-            await links.UseAllAsync(database, accountId, EmailLinkPurpose.ResetPassword);
+            await links.UseAllAsync(accountId, EmailLinkPurpose.ResetPassword);
             recorder.Add(SecurityRecordType.PasswordChanged, visitor, accountId);
             return null;
         });

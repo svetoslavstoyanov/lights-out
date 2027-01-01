@@ -11,7 +11,7 @@ namespace LightsOut.Api.Features.Accounts.Services;
 public sealed class AccountDeletions(
     AppDbContext database,
     CurrentPassword currentPassword,
-    AccountEmails emails,
+    IAccountEmails emails,
     ISecurityRecorder recorder,
     TimeProvider time)
 {

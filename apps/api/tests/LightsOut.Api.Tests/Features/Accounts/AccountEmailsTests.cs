@@ -137,10 +137,10 @@ public sealed class AccountEmailsTests : IClassFixture<TestDatabase>, IAsyncDisp
     private async Task ConfirmAsync(string token)
     {
         await using var data = _database.Open();
-        var link = (await EmailLinks.FindAsync(data, token, EmailLinkPurpose.ConfirmEmail))!;
+        var link = (await TestLinks.In(data, _clock).FindAsync(token, EmailLinkPurpose.ConfirmEmail)).Link!;
         await using var transaction = await data.Database.BeginTransactionAsync(Cancel);
         await data.LockAccountAsync(Normalized, Cancel);
-        Assert.True(await new EmailLinks(_clock).TryUseAsync(data, link));
+        Assert.True(await TestLinks.In(data, _clock).TryUseAsync(link));
         await data.Users.Where(one => one.NormalizedEmail == Normalized)
             .ExecuteUpdateAsync(set => set.SetProperty(one => one.EmailConfirmed, true), Cancel);
         await transaction.CommitAsync(Cancel);
@@ -351,7 +351,7 @@ public sealed class AccountEmailsTests : IClassFixture<TestDatabase>, IAsyncDisp
     // After a deletion. No account has the address in these tests, as after a real one.
 
     private void AddAccountDeleted(string language = "en") =>
-        _app.Services.GetRequiredService<AccountEmails>().AddAccountDeleted(_email, language);
+        _app.Services.GetRequiredService<IAccountEmails>().AddAccountDeleted(_email, language);
 
     [Fact]
     public async Task TheFinalEmailNeedsNoAccount()

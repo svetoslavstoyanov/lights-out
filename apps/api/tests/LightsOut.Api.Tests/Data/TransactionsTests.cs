@@ -26,13 +26,13 @@ public class TransactionsTests(TestDatabase database) : IClassFixture<TestDataba
         {
             // The one that the repositories of the same request use.
             var data = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-            await using var transaction = await scope.ServiceProvider.GetRequiredService<ITransactions>().BeginAsync();
+            await using var transaction = await scope.ServiceProvider.GetRequiredService<ITransactions>().BeginAsync(TestContext.Current.CancellationToken);
             await data.Users.Where(one => one.Id == changed.Id)
                 .ExecuteUpdateAsync(set => set.SetProperty(one => one.Language, "changed"), Cancel);
             data.Users.Add(added);
             if (commits)
             {
-                await transaction.CommitAsync();
+                await transaction.CommitAsync(TestContext.Current.CancellationToken);
             }
         }
 

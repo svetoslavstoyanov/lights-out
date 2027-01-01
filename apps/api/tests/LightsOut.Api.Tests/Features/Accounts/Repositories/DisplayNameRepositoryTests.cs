@@ -8,11 +8,11 @@ namespace LightsOut.Api.Tests.Features.Accounts.Repositories;
 
 /// <summary>The database is shared, so each test has names of its own.</summary>
 [Trait("Needs", "Docker")]
-public sealed class DisplayNamesTests(TestDatabase database) : IClassFixture<TestDatabase>
+public sealed class DisplayNameRepositoryTests(TestDatabase database) : IClassFixture<TestDatabase>
 {
     private static CancellationToken Cancel => TestContext.Current.CancellationToken;
 
-    private static DisplayNames Names(AppDbContext data) => new(data, new UpperInvariantLookupNormalizer());
+    private static DisplayNameRepository Names(AppDbContext data) => new(data, new UpperInvariantLookupNormalizer());
 
     private static string NewName() => $"Player{Guid.NewGuid():N}"[..20];
 

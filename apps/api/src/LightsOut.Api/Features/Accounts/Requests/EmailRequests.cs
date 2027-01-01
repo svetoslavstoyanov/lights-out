@@ -1,7 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using LightsOut.Api.Common.Validation;
 using LightsOut.Api.Features.Accounts.Entities;
-using LightsOut.Api.Features.Accounts.Services;
 
 namespace LightsOut.Api.Features.Accounts.Requests;
 
@@ -47,4 +46,3 @@ public sealed class ResetPasswordRequest
     public string? Password { get; init; }
 }
 
-public sealed record EmailLinkCheck(EmailLinkState State);

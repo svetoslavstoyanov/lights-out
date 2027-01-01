@@ -10,7 +10,7 @@ using Microsoft.EntityFrameworkCore;
 namespace LightsOut.Api.Features.Accounts.Services;
 
 /// <summary>Changes the display name of a logged-in player.</summary>
-public sealed class DisplayNameChanges(AppDbContext database, DisplayNames names, ISecurityRecorder recorder)
+public sealed class DisplayNameChanges(AppDbContext database, IDisplayNameRepository names, ISecurityRecorder recorder)
 {
     /// <summary>
     /// Returns null if the account has the name now, and otherwise the reason. The name it already has

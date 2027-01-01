@@ -13,13 +13,16 @@ public static class AccountServices
     /// </summary>
     public static void AddAccounts(this IServiceCollection services) =>
         services
+            .AddScoped<IAccountRepository, AccountRepository>()
+            .AddScoped<IDisplayNameRepository, DisplayNameRepository>()
+            .AddScoped<IEmailLinkRepository, EmailLinkRepository>()
             .AddScoped<ILoginAccounts, LoginAccounts>()
-            .AddSingleton<EmailLinks>()
-            .AddSingleton<AccountEmails>()
-            .AddScoped<DisplayNames>()
-            .AddScoped<SignUps>()
-            .AddScoped<EmailConfirmations>()
-            .AddScoped<PasswordResets>()
+            .AddScoped<IEmailLinkService, EmailLinkService>()
+            .AddScoped<ISignUpService, SignUpService>()
+            .AddScoped<IEmailConfirmationService, EmailConfirmationService>()
+            .AddScoped<IPasswordResetService, PasswordResetService>()
+            .AddScoped<IAccountEmailTry, AccountEmailTry>()
+            .AddSingleton<IAccountEmails, AccountEmails>()
             .AddScoped<CurrentPassword>()
             .AddScoped<DisplayNameChanges>()
             .AddScoped<PasswordChanges>()

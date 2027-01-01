@@ -7,71 +7,64 @@ using LightsOut.Api.Features.Accounts.Repositories;
 using LightsOut.Api.Features.Accounts.Requests;
 using LightsOut.Api.Features.Sessions.Contracts;
 using Microsoft.AspNetCore.Http.HttpResults;
-using Microsoft.EntityFrameworkCore;
 
 namespace LightsOut.Api.Features.Accounts.Services;
 
-/// <summary>Sets a new password with a link.</summary>
-public sealed class PasswordResets(
-    AppDbContext database,
-    EmailLinks links,
+public sealed class PasswordResetService(
+    ITransactions transactions,
+    IAccountRepository accounts,
+    IEmailLinkService links,
     ILoginLock logins,
     IAccountSessions sessions,
     Argon2idHasher hasher,
-    AccountEmails emails,
-    ISecurityRecorder recorder)
+    IAccountEmails emails,
+    ISecurityRecorder recorder) : IPasswordResetService
 {
-    /// <summary>Returns null if the new password is set, and otherwise the reason.</summary>
     public async Task<ProblemHttpResult?> ResetAsync(ResetPasswordRequest request, IPAddress visitor)
     {
         // Before the password is hashed, so that a request without a valid link costs little.
-        var link = await FindLinkAsync(request);
-        if (links.StateOf(link) is not EmailLinkState.Valid and var state)
+        var (link, state) = await links.FindAsync(request.Token!, EmailLinkPurpose.ResetPassword);
+        if (state is not EmailLinkState.Valid)
         {
-            return EmailLinks.DoesNotWork(state);
+            return EmailLinkService.DoesNotWork(state);
         }
 
-        var email = await database.Users.Where(one => one.Id == link!.AccountId)
-            .Select(one => one.NormalizedEmail).SingleOrDefaultAsync();
+        var email = await accounts.FindAddressAsync(link!.AccountId);
         if (email is null)
         {
             // Deleted since the query before, together with the link.
-            return EmailLinks.DoesNotWork(EmailLinkState.Unknown);
+            return EmailLinkService.DoesNotWork(EmailLinkState.Unknown);
         }
 
         // It takes long, so nothing in the database is locked meanwhile.
         var passwordHash = await hasher.HashAsync(request.Password!);
-        if (!await TryUseAsync(link!, email, passwordHash, visitor))
+        if (!await TryUseAsync(link, email, passwordHash, visitor))
         {
-            return EmailLinks.DoesNotWork(links.StateOf(await FindLinkAsync(request)));
+            (_, state) = await links.FindAsync(request.Token!, EmailLinkPurpose.ResetPassword);
+            return EmailLinkService.DoesNotWork(state);
         }
 
         // Only now, so that a reset that was not saved sends nothing.
-        emails.AddPasswordChanged(link!.AccountId, visitor);
+        emails.AddPasswordChanged(link.AccountId, visitor);
         return null;
     }
 
-    private Task<EmailLink?> FindLinkAsync(ResetPasswordRequest request) =>
-        EmailLinks.FindAsync(database, request.Token!, EmailLinkPurpose.ResetPassword);
-
     /// <summary>Changes nothing if the link stopped working while the password was hashed.</summary>
-    private async Task<bool> TryUseAsync(EmailLink link, string email, string passwordHash, IPAddress visitor)
+    private async Task<bool> TryUseAsync(EmailLinkDetails link, string email, string passwordHash, IPAddress visitor)
     {
-        await using var transaction = await database.Database.BeginTransactionAsync();
+        await using var transaction = await transactions.BeginAsync();
         // A login with the old password waits here too. It starts its session before this reset, which
         // then ends it, or sees the new hash.
-        await database.LockAccountAsync(email);
-        if (!await links.TryUseAsync(database, link))
+        await accounts.LockAsync(email);
+        if (!await links.TryUseAsync(link))
         {
             return false;
         }
 
-        await database.Users.Where(one => one.Id == link.AccountId)
-            .ExecuteUpdateAsync(set => set.SetProperty(one => one.PasswordHash, passwordHash));
+        await accounts.SetPasswordHashAsync(link.AccountId, passwordHash);
         await sessions.EndAllAsync(link.AccountId);
         await logins.ForgetAsync(email);
         recorder.Add(SecurityRecordType.PasswordReset, visitor, link.AccountId);
-        await database.SaveChangesAsync();
         await transaction.CommitAsync();
         return true;
     }

@@ -7,7 +7,6 @@ using LightsOut.Api.Common.Security;
 using LightsOut.Api.Data;
 using LightsOut.Api.Features.Accounts.Entities;
 using LightsOut.Api.Features.Accounts.Repositories;
-using LightsOut.Api.Features.Accounts.Services;
 using LightsOut.Api.Features.Sessions.Entities;
 using LightsOut.Api.Tests.Common.Email;
 using LightsOut.Api.Tests.Common.Security;
@@ -70,7 +69,7 @@ public sealed class PasswordChangeTests : IClassFixture<TestDatabase>, IAsyncDis
         var otherKey = sessions.Add(data, account.Id, stayLoggedIn: true);
         data.LoginAttempts.Add(new LoginAttempts { EmailHash = HashOf(account), Attempts = [_clock.GetUtcNow()] });
         await data.SaveChangesAsync(Cancel);
-        var link = await new EmailLinks(_clock).AddAsync(data, account.Id, EmailLinkPurpose.ResetPassword, Cancel);
+        var link = await TestLinks.In(data, _clock).AddAsync(account.Id, EmailLinkPurpose.ResetPassword, Cancel);
         return new(account, key, otherKey, link.Token);
     }
 
