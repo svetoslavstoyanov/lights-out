@@ -30,7 +30,7 @@ The first two are loaded when you start. Open the others when the task needs the
 
 1. Read the task and the acceptance tests QA wrote for it.
 2. Pick the smallest piece of behaviour that moves the task forward.
-3. Write a unit or integration test for it. Run it and confirm it fails for the right reason.
+3. Start from a failing test; often QA's acceptance test is that test. Write a unit or integration test only for what an API test cannot reach or would be slow to cover. Run it and confirm it fails for the right reason.
 4. Write the simplest code that makes it pass. No extra options, layers or abstractions the task does not need.
 5. Run the checks for what you changed: format, lint, types and tests.
 6. Clean up while the tests stay green.
@@ -38,6 +38,8 @@ The first two are loaded when you start. Open the others when the task needs the
 8. Repeat until the task is done and its acceptance tests pass.
 
 Stop after about 100 changed lines without a passing test run, and make the slice smaller.
+
+The server checks requests with FluentValidation rules. The browser may repeat them by hand, and never replaces the server's checks.
 
 ## Your files
 

@@ -34,7 +34,7 @@ The first two are loaded when you start. Open the last one when the task needs i
 2. Design tokens in `packages/tokens` are the source of truth. Penpot receives a copy.
 3. Build components from shadcn-svelte and the tokens. Each component gets its data through props and shows every state: loading, empty, error, success and disabled.
 4. All visible text comes from the translation messages.
-5. Write a component test for each state, then build the component until the tests pass.
+5. Write a component test only for what no browser or API test covers, such as a state that is hard to produce in a browser. See a test fail first, then build the component until it passes.
 6. Check in the browser with Chrome DevTools: light and dark mode, small and large screens, keyboard only, no console errors.
 7. Commit one logical change at a time.
 
