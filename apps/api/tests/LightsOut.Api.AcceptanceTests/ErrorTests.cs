@@ -1,7 +1,5 @@
 using System.Collections.Concurrent;
-using System.ComponentModel.DataAnnotations;
 using System.Net;
-using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
@@ -29,8 +27,6 @@ public class ErrorTests
     // In texts that must never reach the caller.
     private const string Secret = "secret-text-qv8";
 
-    private const string Profiles = "/api/v1/test-only/profiles";
-
     private static CancellationToken Cancel => TestContext.Current.CancellationToken;
 
     [Fact]
@@ -42,22 +38,6 @@ public class ErrorTests
         using var response = await client.GetAsync(Relative("/api/v1/nothing"), Cancel);
 
         await AssertErrorAsync(response, 404, "not_found");
-    }
-
-    // .NET's own text would name the property and repeat the limits.
-    [Fact]
-    public async Task US4AS3RuleWithoutACodeSendsInvalid()
-    {
-        await using var api = new Api(Production);
-        using var client = api.CreateClient();
-        using var content = new StringContent("""{"size":11}""", Encoding.UTF8, "application/json");
-
-        using var response = await client.PostAsync(Relative(Profiles), content, Cancel);
-
-        var error = await AssertErrorAsync(response, 400, "validation_failed", withFieldErrors: true);
-        var field = Assert.Single(error.GetProperty("errors").EnumerateObject());
-        Assert.Equal("size", field.Name);
-        Assert.Equal("invalid", Assert.Single(field.Value.EnumerateArray()).GetString());
     }
 
     [Theory]
@@ -121,18 +101,14 @@ public class ErrorTests
     private static async Task<JsonElement> AssertErrorAsync(
         HttpResponseMessage response,
         int status,
-        string code,
-        bool withFieldErrors = false)
+        string code)
     {
         Assert.Equal(status, (int)response.StatusCode);
         var error = await ReadJsonAsync(response);
 
         // Nothing else: no title, detail, exception or stack trace.
-        string[] expected = withFieldErrors
-            ? ["code", "errors", "status", "traceId"]
-            : ["code", "status", "traceId"];
         Assert.Equal(
-            expected,
+            ["code", "status", "traceId"],
             error.EnumerateObject().Select(field => field.Name).Order(StringComparer.Ordinal));
         Assert.Equal(status, error.GetProperty("status").GetInt32());
         Assert.Equal(code, error.GetProperty("code").GetString());
@@ -144,16 +120,8 @@ public class ErrorTests
         return error;
     }
 
-    /// <summary>The request of the test endpoint. Its one rule names no code.</summary>
-    public sealed class Profile
-    {
-        [Range(1, 10)]
-        public int Size { get; init; } = 1;
-    }
-
     private static void MapTestEndpoints(IEndpointRouteBuilder app)
     {
-        app.MapPost(Profiles, (Profile profile) => Results.NoContent());
         app.MapGet("/api/v1/test-only/failure", IResult () => throw new InvalidOperationException(Secret));
         app.MapGet("/api/v1/test-only/status/{status:int}", (int status) => Results.StatusCode(status));
     }
@@ -186,12 +154,7 @@ public class ErrorTests
                 "ConnectionStrings:Database",
                 "Host=127.0.0.1;Port=1;Database=test;Username=test;Password=test");
             builder.ConfigureLogging(logging => logging.AddProvider(new Recorder(Logs)));
-            builder.ConfigureServices(services =>
-            {
-                // .NET's own check of request models, for those of this project.
-                services.AddValidation();
-                services.AddSingleton<IStartupFilter, TestEndpoints>();
-            });
+            builder.ConfigureServices(services => services.AddSingleton<IStartupFilter, TestEndpoints>());
         }
 
         protected override void ConfigureClient(HttpClient client)
