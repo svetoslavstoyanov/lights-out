@@ -1,11 +1,10 @@
 using System.Collections.Concurrent;
 using System.Net;
-using LightsOut.Api.Settings;
 using MailKit.Net.Smtp;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Options;
 using MimeKit;
 using Npgsql;
 
@@ -38,12 +37,12 @@ public class SupportTests(TestServices services)
         await using var host = await services.StartHostAsync(
             new Dictionary<string, string> { ["LIMIT_SIGN_UPS"] = "2" });
 
-        var settings = host.Services.GetRequiredService<IOptions<ApiSettings>>().Value;
+        var settings = host.Services.GetRequiredService<IConfiguration>();
 
         Assert.Equal("smtp://127.0.0.1:1", Environment.GetEnvironmentVariable("SMTP_URL"));
-        Assert.NotEqual("smtp://127.0.0.1:1", settings.SmtpUrl);
-        Assert.Equal(TestHost.WebUrl, settings.WebUrl);
-        Assert.Equal(2, settings.LimitSignUps);
+        Assert.NotEqual("smtp://127.0.0.1:1", settings["SMTP_URL"]);
+        Assert.Equal(TestHost.WebUrl, settings["WEB_URL"]);
+        Assert.Equal("2", settings["LIMIT_SIGN_UPS"]);
     }
 
     [Fact]
@@ -157,7 +156,7 @@ public class SupportTests(TestServices services)
     /// <summary>Stands for the API, which cannot send emails yet.</summary>
     private static async Task SendAsync(TestHost host, string to, string text)
     {
-        var url = new Uri(host.Services.GetRequiredService<IOptions<ApiSettings>>().Value.SmtpUrl);
+        var url = new Uri(host.Services.GetRequiredService<IConfiguration>()["SMTP_URL"]!);
         using var message = new MimeMessage();
         message.From.Add(new MailboxAddress(TestHost.ProductName, TestHost.SupportEmail));
         message.To.Add(MailboxAddress.Parse(to));

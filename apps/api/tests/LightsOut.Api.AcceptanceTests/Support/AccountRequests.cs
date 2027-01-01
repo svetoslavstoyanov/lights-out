@@ -12,9 +12,8 @@ public static class Terms
     // The example of data-model.md of 002. The terms of use have not changed since.
     public const string Version = "2026-12-25";
 
-    // Specs/003 gives the privacy policy a new version, a date that is chosen when its text is
-    // written (contracts/web.md). That 002's version is refused is a test of its own, in SignUpTests.
-    public const string PrivacyVersion = LightsOut.Api.Accounts.LegalVersions.Privacy;
+    // The date that specs/003 gave the policy. That 002's version is refused is a test of its own, in SignUpTests.
+    public const string PrivacyVersion = "2026-12-28";
 }
 
 /// <summary>What one visitor types into the sign-up form.</summary>
