@@ -4,7 +4,7 @@ namespace LightsOut.Api.Common.Validation;
 
 /// <summary>
 /// The rules of every <see cref="RequestWithEmail"/>. Its validator includes them at its end, because an
-/// answer lists the email address last.
+/// answer lists the email address last. The web app has its own in apps/web/src/lib/rules.ts.
 /// </summary>
 public sealed class EmailRules : AbstractValidator<RequestWithEmail>
 {

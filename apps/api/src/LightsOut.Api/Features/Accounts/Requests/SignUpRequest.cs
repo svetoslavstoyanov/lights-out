@@ -1,26 +1,18 @@
 using System.ComponentModel;
-using System.ComponentModel.DataAnnotations;
 using FluentValidation;
 using LightsOut.Api.Common.Validation;
 
 namespace LightsOut.Api.Features.Accounts.Requests;
 
-// In all requests here, the lengths and patterns in attributes only describe the field, until the web app
-// states them itself. After the check of the rules, no field is null.
+// In all requests here, no field is null after the check of the rules.
 
 /// <summary>The sign-up form.</summary>
 public sealed class SignUpRequest : RequestWithEmail
 {
     [RequiredField]
-    [MinLength(12)]
-    [MaxLength(128)]
-    [RegularExpression("^[ -~]+$")]
     public string? Password { get; init; }
 
     [RequiredField]
-    [MinLength(3)]
-    [MaxLength(20)]
-    [RegularExpression("^[A-Za-z0-9]+([-_][A-Za-z0-9]+)*$")]
     public string? DisplayName { get; init; }
 
     [RequiredField]

@@ -1,4 +1,3 @@
-using System.ComponentModel.DataAnnotations;
 using System.Text.Json.Serialization;
 
 namespace LightsOut.Api.Common.Validation;
@@ -12,7 +11,6 @@ public abstract class RequestWithEmail
     // In the normal form of Unicode, in which addresses are compared and which can be longer.
     [JsonPropertyOrder(-1)]
     [RequiredField]
-    [MaxLength(254)]
     [EmailField]
     public string? Email { get; init => field = Normalize(value?.Trim(' ')); }
 

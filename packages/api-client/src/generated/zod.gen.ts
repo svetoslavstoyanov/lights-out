@@ -16,29 +16,29 @@ export const zApiError = z.object({
 });
 
 export const zChangeDisplayNameRequest = z.object({
-    displayName: z.string().min(3).max(20).regex(/^[A-Za-z0-9]+([-_][A-Za-z0-9]+)*$/)
+    displayName: z.string()
 });
 
 export const zChangePasswordRequest = z.object({
-    currentPassword: z.string().max(128),
-    newPassword: z.string().min(12).max(128).regex(/^[ -~]+$/)
+    currentPassword: z.string(),
+    newPassword: z.string()
 });
 
 export const zComponentState = z.enum(['ok', 'unavailable']);
 
 export const zConfirmEmailRequest = z.object({
-    token: z.string().max(100),
-    password: z.string().max(128)
+    token: z.string(),
+    password: z.string()
 });
 
 export const zDeleteAccountRequest = z.object({
-    password: z.string().max(128)
+    password: z.string()
 });
 
 export const zEmailLinkPurpose = z.enum(['confirmEmail', 'resetPassword']);
 
 export const zEmailLinkCheckRequest = z.object({
-    token: z.string().max(100),
+    token: z.string(),
     purpose: zEmailLinkPurpose
 });
 
@@ -55,24 +55,24 @@ export const zEmailLinkCheck = z.object({
 });
 
 export const zEmailRequest = z.object({
-    email: z.email().max(254)
+    email: z.email()
 });
 
 export const zLogInRequest = z.object({
-    email: z.email().max(254),
-    password: z.string().max(128),
+    email: z.email(),
+    password: z.string(),
     stayLoggedIn: z.boolean()
 });
 
 export const zResetPasswordRequest = z.object({
-    token: z.string().max(100),
-    password: z.string().min(12).max(128).regex(/^[ -~]+$/)
+    token: z.string(),
+    password: z.string()
 });
 
 export const zSignUpRequest = z.object({
-    email: z.email().max(254),
-    password: z.string().min(12).max(128).regex(/^[ -~]+$/),
-    displayName: z.string().min(3).max(20).regex(/^[A-Za-z0-9]+([-_][A-Za-z0-9]+)*$/),
+    email: z.email(),
+    password: z.string(),
+    displayName: z.string(),
     language: z.string(),
     isAtLeast16: z.boolean(),
     termsVersion: z.string(),

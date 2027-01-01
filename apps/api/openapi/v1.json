@@ -869,9 +869,6 @@
         "type": "object",
         "properties": {
           "displayName": {
-            "maxLength": 20,
-            "minLength": 3,
-            "pattern": "^[A-Za-z0-9]+([-_][A-Za-z0-9]+)*$",
             "type": "string"
           }
         }
@@ -884,13 +881,9 @@
         "type": "object",
         "properties": {
           "currentPassword": {
-            "maxLength": 128,
             "type": "string"
           },
           "newPassword": {
-            "maxLength": 128,
-            "minLength": 12,
-            "pattern": "^[ -~]+$",
             "type": "string"
           }
         }
@@ -910,11 +903,9 @@
         "type": "object",
         "properties": {
           "token": {
-            "maxLength": 100,
             "type": "string"
           },
           "password": {
-            "maxLength": 128,
             "type": "string"
           }
         }
@@ -926,7 +917,6 @@
         "type": "object",
         "properties": {
           "password": {
-            "maxLength": 128,
             "type": "string"
           }
         }
@@ -950,7 +940,6 @@
         "type": "object",
         "properties": {
           "token": {
-            "maxLength": 100,
             "type": "string"
           },
           "purpose": {
@@ -982,7 +971,6 @@
         "type": "object",
         "properties": {
           "email": {
-            "maxLength": 254,
             "type": "string",
             "format": "email"
           }
@@ -997,12 +985,10 @@
         "type": "object",
         "properties": {
           "email": {
-            "maxLength": 254,
             "type": "string",
             "format": "email"
           },
           "password": {
-            "maxLength": 128,
             "type": "string"
           },
           "stayLoggedIn": {
@@ -1018,13 +1004,9 @@
         "type": "object",
         "properties": {
           "token": {
-            "maxLength": 100,
             "type": "string"
           },
           "password": {
-            "maxLength": 128,
-            "minLength": 12,
-            "pattern": "^[ -~]+$",
             "type": "string"
           }
         }
@@ -1042,20 +1024,13 @@
         "type": "object",
         "properties": {
           "email": {
-            "maxLength": 254,
             "type": "string",
             "format": "email"
           },
           "password": {
-            "maxLength": 128,
-            "minLength": 12,
-            "pattern": "^[ -~]+$",
             "type": "string"
           },
           "displayName": {
-            "maxLength": 20,
-            "minLength": 3,
-            "pattern": "^[A-Za-z0-9]+([-_][A-Za-z0-9]+)*$",
             "type": "string"
           },
           "language": {

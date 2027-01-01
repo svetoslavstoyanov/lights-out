@@ -36,9 +36,8 @@ public class OpenApiTests
                 .GetProperty("$ref").GetString());
     }
 
-    // The rules of the browser are generated from these.
     [Fact]
-    public void TheSignUpOperationIsDescribedWithTheRulesOfItsFields()
+    public void TheSignUpOperationIsDescribed()
     {
         var document = ReadDocument();
         var operation = document.GetProperty("paths").GetProperty("/api/v1/accounts").GetProperty("post");
@@ -55,13 +54,7 @@ public class OpenApiTests
         var fields = request.GetProperty("properties");
         Assert.All(fields.EnumerateObject(), field =>
             Assert.Equal(field.Name == "isAtLeast16" ? "boolean" : "string", field.Value.GetProperty("type").ToString()));
-        Assert.Equal(("email", 254), (fields.GetProperty("email").GetProperty("format").GetString(), LimitOf("email", "maxLength")));
-        Assert.Equal((12, 128), (LimitOf("password", "minLength"), LimitOf("password", "maxLength")));
-        Assert.Equal((3, 20), (LimitOf("displayName", "minLength"), LimitOf("displayName", "maxLength")));
-        Assert.Equal("^[ -~]+$", fields.GetProperty("password").GetProperty("pattern").GetString());
-        Assert.Equal("^[A-Za-z0-9]+([-_][A-Za-z0-9]+)*$", fields.GetProperty("displayName").GetProperty("pattern").GetString());
-
-        int LimitOf(string field, string name) => fields.GetProperty(field).GetProperty(name).GetInt32();
+        Assert.Equal("email", fields.GetProperty("email").GetProperty("format").GetString());
     }
 
     [Fact]
@@ -79,12 +72,9 @@ public class OpenApiTests
         Assert.Equal(["200", "400", "500"], CodesOf(check));
         var schemas = document.GetProperty("components").GetProperty("schemas");
         var email = schemas.GetProperty("EmailRequest").GetProperty("properties").GetProperty("email");
-        Assert.Equal(
-            ("string", "email", 254),
-            (email.GetProperty("type").ToString(), email.GetProperty("format").GetString(), email.GetProperty("maxLength").GetInt32()));
+        Assert.Equal(("string", "email"), (email.GetProperty("type").ToString(), email.GetProperty("format").GetString()));
         var request = schemas.GetProperty("EmailLinkCheckRequest");
         Assert.Equal(["token", "purpose"], TextsOf(request.GetProperty("required")));
-        Assert.Equal(100, request.GetProperty("properties").GetProperty("token").GetProperty("maxLength").GetInt32());
         // Not "or null", which the generated client would allow.
         Assert.Equal(
             "#/components/schemas/EmailLinkPurpose",
@@ -126,8 +116,6 @@ public class OpenApiTests
             "validation_failed or one of the link codes", answers.GetProperty("400").GetProperty("description").GetString());
         var request = document.GetProperty("components").GetProperty("schemas").GetProperty("ResetPasswordRequest");
         Assert.Equal(["token", "password"], request.GetProperty("required").EnumerateArray().Select(one => one.GetString()));
-        var fields = request.GetProperty("properties");
-        Assert.Equal(100, fields.GetProperty("token").GetProperty("maxLength").GetInt32());
     }
 
     [Fact]
@@ -146,12 +134,6 @@ public class OpenApiTests
         Assert.True(answers.GetProperty("429").GetProperty("headers").TryGetProperty("Retry-After", out _));
         var request = document.GetProperty("components").GetProperty("schemas").GetProperty("ConfirmEmailRequest");
         Assert.Equal(["token", "password"], request.GetProperty("required").EnumerateArray().Select(one => one.GetString()));
-        var fields = request.GetProperty("properties");
-        Assert.Equal(100, fields.GetProperty("token").GetProperty("maxLength").GetInt32());
-        // The rules for new passwords do not count here.
-        Assert.Equal(
-            ["type", "maxLength"], fields.GetProperty("password").EnumerateObject().Select(rule => rule.Name).Order(StringComparer.Ordinal).Reverse());
-        Assert.Equal(128, fields.GetProperty("password").GetProperty("maxLength").GetInt32());
     }
 
     [Fact]
@@ -174,11 +156,6 @@ public class OpenApiTests
             ["email", "password", "stayLoggedIn"], request.GetProperty("required").EnumerateArray().Select(one => one.GetString()));
         var fields = request.GetProperty("properties");
         Assert.Equal("email", fields.GetProperty("email").GetProperty("format").GetString());
-        Assert.Equal(254, fields.GetProperty("email").GetProperty("maxLength").GetInt32());
-        // The rules for new passwords do not count here.
-        Assert.Equal(
-            ["maxLength", "type"], fields.GetProperty("password").EnumerateObject().Select(rule => rule.Name).Order(StringComparer.Ordinal));
-        Assert.Equal(128, fields.GetProperty("password").GetProperty("maxLength").GetInt32());
         Assert.Equal("boolean", fields.GetProperty("stayLoggedIn").GetProperty("type").ToString());
     }
 
@@ -229,10 +206,6 @@ public class OpenApiTests
         var request = document.GetProperty("components").GetProperty("schemas").GetProperty("ChangePasswordRequest");
         Assert.Equal(
             ["currentPassword", "newPassword"], request.GetProperty("required").EnumerateArray().Select(one => one.GetString()));
-        // The rules for new passwords do not count for the current one.
-        var current = request.GetProperty("properties").GetProperty("currentPassword");
-        Assert.Equal(["maxLength", "type"], current.EnumerateObject().Select(rule => rule.Name).Order(StringComparer.Ordinal));
-        Assert.Equal(128, current.GetProperty("maxLength").GetInt32());
     }
 
     [Fact]
@@ -266,21 +239,19 @@ public class OpenApiTests
         Assert.Equal("displayName", Assert.Single(request.GetProperty("properties").EnumerateObject()).Name);
     }
 
+    // Only the validators and the web app state them, so that the file does not show a part of the rules.
     [Fact]
-    public void ANewPasswordOrDisplayNameHasTheSameRulesEverywhere()
+    public void NoRequestHasLengthsOrPatterns()
     {
-        var schemas = ReadDocument().GetProperty("components").GetProperty("schemas");
+        var requests = ReadDocument().GetProperty("components").GetProperty("schemas").EnumerateObject()
+            .Where(schema => schema.Name.EndsWith("Request", StringComparison.Ordinal))
+            .ToArray();
 
-        var signUp = RulesOf("SignUpRequest", "password");
-        Assert.Contains("\"minLength\"", signUp, StringComparison.Ordinal);
-        Assert.Equal(signUp, RulesOf("ResetPasswordRequest", "password"));
-        Assert.Equal(signUp, RulesOf("ChangePasswordRequest", "newPassword"));
-        var name = RulesOf("SignUpRequest", "displayName");
-        Assert.Contains("\"pattern\"", name, StringComparison.Ordinal);
-        Assert.Equal(name, RulesOf("ChangeDisplayNameRequest", "displayName"));
-
-        string RulesOf(string request, string field) =>
-            schemas.GetProperty(request).GetProperty("properties").GetProperty(field).GetRawText();
+        Assert.NotEmpty(requests);
+        Assert.All(requests, request =>
+            Assert.DoesNotContain(
+                request.Value.GetProperty("properties").EnumerateObject().SelectMany(field => field.Value.EnumerateObject()),
+                rule => rule.Name is "minLength" or "maxLength" or "pattern"));
     }
 
     [Fact]
@@ -313,10 +284,7 @@ public class OpenApiTests
         Assert.True(answers.GetProperty("429").GetProperty("headers").TryGetProperty("Retry-After", out _));
         var request = document.GetProperty("components").GetProperty("schemas").GetProperty("DeleteAccountRequest");
         Assert.Equal("password", Assert.Single(request.GetProperty("required").EnumerateArray()).GetString());
-        var password = Assert.Single(request.GetProperty("properties").EnumerateObject()).Value;
-        // The rules for new passwords do not count here.
-        Assert.Equal(["maxLength", "type"], password.EnumerateObject().Select(rule => rule.Name).Order(StringComparer.Ordinal));
-        Assert.Equal(128, password.GetProperty("maxLength").GetInt32());
+        Assert.Equal("password", Assert.Single(request.GetProperty("properties").EnumerateObject()).Name);
     }
 
     [Fact]

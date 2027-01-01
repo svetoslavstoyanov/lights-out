@@ -5,7 +5,10 @@ using LightsOut.Api.Common.Validation;
 
 namespace LightsOut.Api.Features.Accounts.Requests;
 
-/// <summary>The rules of fields that several requests have.</summary>
+/// <summary>
+/// The rules of fields that several requests have. Whoever changes one also changes it in
+/// apps/web/src/lib/rules.ts.
+/// </summary>
 internal static class AccountRules
 {
     // Without the end of the text as "$", which also fits before a last line break.
