@@ -113,18 +113,3 @@ export async function lastChecked(page: Page): Promise<number> {
   );
   return Date.parse((await time.textContent())!.trim());
 }
-
-/**
- * Holds every request of the page, as a very slow network would, until `release` is called.
- * `held` lists the addresses that were asked for.
- */
-export async function holdRequests(page: Page) {
-  const { promise: gate, resolve: release } = Promise.withResolvers<void>();
-  const held: string[] = [];
-  await page.route("**/*", async (route) => {
-    held.push(route.request().url());
-    await gate;
-    await route.continue();
-  });
-  return { held, release };
-}
