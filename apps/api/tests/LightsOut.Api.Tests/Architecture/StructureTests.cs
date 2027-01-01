@@ -12,7 +12,7 @@ namespace LightsOut.Api.Tests.Architecture;
 /// <summary>
 /// Rules 1 to 4 of specs/004-technical-cleanup/contracts/structure.md. They read the compiled code, so
 /// they do not see a table that is named only in SQL, nor a constant of another class. Program.cs, which
-/// puts everything together, is not checked. A rule without any types to check fails.
+/// puts everything together, is not checked, nor is rule 4 for an endpoint outside a controller. A rule without any types to check fails.
 /// </summary>
 public partial class StructureTests
 {
@@ -42,12 +42,21 @@ public partial class StructureTests
         Assert.True(Features.Length > 1, "Rule 1 found no features to compare.");
         Assert.Multiple([.. Features.Select<string, Action>(feature => () =>
             Types().That().FollowCustomPredicate(
-                    type => FeatureOf(type.Namespace.FullName) is { } other && other != feature, "are in another feature")
+                    type => !IsIn(type, feature) && !IsIn(type, Data) && !IsProgram(type), $"are outside {feature}")
                 .Should().NotDependOnAny(Types().That().FollowCustomPredicate(
                     type => IsIn(type, feature) && !IsIn(type, feature + ".Contracts"), $"are inside {feature}"))
                 .Because("rule 1 says that a feature uses another only through its Contracts folder")
                 .Check(Code))]);
     }
+
+    [Fact]
+    public void Rule2DataUsesOnlyTheEntitiesOfAFeature() =>
+        Types().That().FollowCustomPredicate(type => IsIn(type, Data), "are in Data")
+            .Should().NotDependOnAny(Types().That().FollowCustomPredicate(
+                type => FeatureOf(type.Namespace.FullName) is { } feature && !IsIn(type, feature + ".Entities"),
+                "are in a feature and are no entities"))
+            .Because("rule 2 says that Data may name the entities, and nothing else of a feature")
+            .Check(Code);
 
     [Fact]
     public void Rule2OnlyRepositoriesUseTheDatabaseContext() =>
@@ -101,6 +110,9 @@ public partial class StructureTests
 
     private static bool IsIn(IType type, string folder) =>
         $"{type.Namespace.FullName}.".StartsWith($"{folder}.", StringComparison.Ordinal);
+
+    /// <summary>Also the classes that the compiler makes for it, which are inside.</summary>
+    private static bool IsProgram(IType type) => type.FullName.Split('+')[0] == nameof(Program);
 
     private static bool IsInRepositories(IType type) =>
         FeatureOf(type.Namespace.FullName) is { } feature && IsIn(type, feature + ".Repositories");
