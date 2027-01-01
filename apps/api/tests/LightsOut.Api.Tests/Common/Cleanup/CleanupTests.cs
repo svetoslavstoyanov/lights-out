@@ -129,4 +129,35 @@ public class CleanupTests(TestDatabase database) : IClassFixture<TestDatabase>
 
         Assert.True(await ExistsAsync<Account>(account.Id));
     }
+
+    // A name that is free earlier than the other kind would show whether its address has a confirmed account.
+    [Theory]
+    [InlineData("Accounts")]
+    [InlineData("ReservedNames")]
+    public async Task AFailureNeverDeletesOnlyTheNamesOrOnlyTheAccounts(string table)
+    {
+        var (old, owner) = (TestDatabase.NewAccount(), TestDatabase.NewAccount());
+        (old.Id, owner.Id) = (Guid.NewGuid(), Guid.NewGuid());
+        old.SignedUpAt = Now - TimeSpan.FromDays(8);
+        owner.EmailConfirmed = true;
+        var name = new ReservedName { AccountId = owner.Id, NormalizedName = owner.NormalizedUserName!, ReservedAt = old.SignedUpAt };
+        await SaveAsync(old, owner, name);
+        await using var data = database.Open();
+        var refuse = $"""
+            CREATE FUNCTION refuse() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE 'refused'; END $$;
+            CREATE TRIGGER refuse BEFORE DELETE ON "{table}" FOR EACH ROW EXECUTE FUNCTION refuse();
+            """;
+        await data.Database.ExecuteSqlRawAsync(refuse, Cancel);
+        try
+        {
+            await Assert.ThrowsAsync<Npgsql.PostgresException>(CleanAsync);
+        }
+        finally
+        {
+            await data.Database.ExecuteSqlRawAsync("DROP FUNCTION refuse CASCADE", Cancel);
+        }
+
+        Assert.True(await ExistsAsync<Account>(old.Id));
+        Assert.True(await ExistsAsync<ReservedName>(owner.Id));
+    }
 }

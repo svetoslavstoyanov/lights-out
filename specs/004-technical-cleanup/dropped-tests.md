@@ -737,7 +737,6 @@ Places are as in security-coverage.md. Cases with the name of a test are its who
 | `AChangeOfSeveralLinksAndTheCleanupDoNotWaitForEachOther` | 002 FR-008 FR-020 | nothing |
 | `ADeletionOfSeveralSessionsAndTheCleanupDoNotWaitForEachOther` | 002 FR-008 FR-020 | nothing |
 | `ARecordThatIsLockedWaitsForTheNextRunAndNotTheCleanup` | 002 FR-008 FR-020 | nothing |
-| `AFailureNeverDeletesOnlyTheNamesOrOnlyTheAccounts` | 002 FR-008 FR-020 | nothing |
 | `SeveralRunsAtTheSameMomentDoNotFail` | 002 FR-008 FR-020 | nothing |
 
 ### U/Common/Email/EmailDeliveryTests.cs
@@ -1001,7 +1000,6 @@ Places are as in security-coverage.md. Cases with the name of a test are its who
 | `AResetLocksTheAccountBeforeAnythingElse` | 002 US3-AS2 | nothing |
 | `ALoginThatHasCheckedTheOldPasswordWaitsForTheResetAndStartsNoSession` | 002 FR-013 | `U/Features/Sessions/LogInTests.cs: TheOldPasswordStartsNoSessionAfterAChange` |
 | `ANewResetRequestDuringAResetGetsALinkThatWorks` | 002 US3-AS2 | nothing |
-| `ANoticeThatWaitsNeverReachesANewAccountWithTheSameAddress` | 002 US3-AS3 | nothing |
 | `ANoticeThatFailsIsSentAgainAndTheResetStays` | 002 US3-AS3 | `U/Common/Email/EmailServiceTests.cs: AFailedEmailWaitsForItsNextTryWithoutHoldingUpTheOthers` |
 | `AResetThatCannotBeSavedChangesNothingAndSendsNoNotice` | 004 FR-007 | `A/AllOrNothingTests.cs: AFailedActionChangesNothing` |
 

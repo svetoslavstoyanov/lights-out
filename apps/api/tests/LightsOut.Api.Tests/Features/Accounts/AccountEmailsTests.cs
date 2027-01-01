@@ -187,6 +187,29 @@ public sealed class AccountEmailsTests : IClassFixture<TestDatabase>, IAsyncDisp
         });
     }
 
+    [Fact]
+    public async Task ANoticeThatWaitsNeverReachesANewAccountWithTheSameAddress()
+    {
+        var account = TestDatabase.NewAccount(email: _email);
+        await using var data = _database.Open();
+        data.Users.Add(account);
+        await data.SaveChangesAsync(Cancel);
+        _server.Answer = _ => "451 Later";
+        _app.Services.GetRequiredService<IAccountEmails>().AddPasswordChanged(account.Id, IPAddress.Loopback);
+        await UntilAsync(() => _clock.Waits.Contains(TimeSpan.FromSeconds(10)));
+
+        data.Users.Remove(account);
+        await data.SaveChangesAsync(Cancel);
+        data.Users.Add(TestDatabase.NewAccount(email: _email));
+        await data.SaveChangesAsync(Cancel);
+        _server.Answer = _ => "250 OK";
+        // A stop runs the try that waits.
+        await _app.DisposeAsync();
+
+        Assert.Single(_server.Tries);
+        Assert.Empty(_server.Accepted);
+    }
+
     // No account has the address in these tests, as after a real deletion.
     private void AddAccountDeleted(string language = "en") =>
         _app.Services.GetRequiredService<IAccountEmails>().AddAccountDeleted(_email, language);
