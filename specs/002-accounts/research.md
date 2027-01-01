@@ -98,12 +98,12 @@ Versions were read from npm, NuGet and GitHub on this date. **To prove** marks a
 
 ## 10. Forms
 
-- **Decision**: SvelteKit form actions, which work without JavaScript. TanStack Form 1.33.6 (MIT) adds checks while typing, with the generated Zod rules.
+- **Decision**: SvelteKit form actions, sent by `POST`, so that a secret is never in an address, also when a form is sent before the scripts have loaded. TanStack Form 1.33.6 (MIT) adds checks while typing, with the generated Zod rules.
 - **Rationale**: With form actions, the web server talks to the API and the session key never reaches page scripts (FR-012). SvelteKit recommends remote functions for new work, but they are still experimental. The constitution names TanStack for forms.
 - **Proved with `/sign-up` on 2026-12-27**: They work well together, so the fallback is not needed. TanStack's guide for Svelte says nothing about form actions, server errors or use without JavaScript, so most of this comes from its source, version 1.33.6. An update of the package needs a look at `action-form.test.ts` and the browser tests. `createActionForm` in `apps/web/src/lib/action-form.svelte.ts` hides all of it from the pages:
   - **Sending**: SvelteKit's `enhance` waits for our function, which lets TanStack check all fields and cancels if one is wrong. TanStack sends nothing itself. `canSubmitWhenInvalid` is on, because otherwise the first try checks nothing when one field already has an error.
   - **When a field is checked**: TanStack's own logic drops the errors of the server in all fields as soon as one field changes, or when a field is left without a change. The option `validationLogic` replaces it with the rules of plan.md.
-  - **Errors of the server**: They go into `onServer` of each field with `setFieldMeta`. This also works while the server makes the page, so the page is the same without JavaScript.
+  - **Errors of the server**: They go into `onServer` of each field with `setFieldMeta`. This also works while the server makes the page.
   - **Text typed before the scripts have loaded**: TanStack's fields for Svelte notice changes only after the page has started, and emptied the inputs. Our helper reads TanStack's store itself.
   - **Spreading into a component**: `{...form.controls.email}` is always the same object with getters. With a new object for each change, Svelte resets the component's own values that nobody bound, and the password field forgot its input and stayed readable while sending.
   - **The mouse**: An error that appears when a field is left moves the button while the mouse is pressed, and the click is lost. The check waits until the mouse is released.

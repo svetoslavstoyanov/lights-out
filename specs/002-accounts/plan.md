@@ -24,7 +24,7 @@ The browser talks only to the web app. Its forms are SvelteKit form actions, whi
 
 **Performance Goals**: 95% of 50 simultaneous logins answered within 1 second; 95% of emails handed over within 30 seconds; page limits in [docs/performance.md](../../docs/performance.md)
 
-**Constraints**: No answer reveals whether an address has an account, with the one exception in FR-011; forms work without JavaScript; no text for players in API code; WCAG 2.2 AA
+**Constraints**: No answer reveals whether an address has an account, with the one exception in FR-011; forms send by `POST`, so no secret is ever in an address; no text for players in API code; WCAG 2.2 AA
 
 **Scale/Scope**: Ten pages, nine endpoints, five emails, one API process
 
@@ -204,10 +204,10 @@ The design is on the page **Form parts** in the Penpot file `lights-out`. The sa
 - **Required**: Each required input has `required`, and the form has `novalidate`, so that the texts come from our messages and not from the browser. "Stay logged in" is a choice and has no `required`. The sentence is left out in forms with one field and in the login form.
 - **Typing**: Inputs take `type`, `name`, `autocomplete` and a first value. They have no `maxlength`, because it would cut a pasted password without a word. Pasting is never blocked. All have `spellcheck="false"` and `autocapitalize="none"`, because they hold names, addresses and passwords.
 - **Show password**: The button is `type="button"`, comes after the input with Tab, and has `aria-pressed`. Its name stays the same, so a screen reader says "Show password, pressed". It hides the password again before the form is sent.
-- **Without JavaScript**: The button is not there, and the input fills the whole border. The component adds the button after it has started, without a change of size. Edge's own button (`::-ms-reveal`) is hidden only while ours is there.
-- **Checkbox**: It is a real `input type="checkbox"`, so it works without JavaScript and Space changes it. The label is clickable 10 px above and below its line, which makes 44 px. Links in it keep their own click and open a new tab, so that what was typed is not lost. They use the look `inline` of the link, which wraps with the words around it.
+- **Before the scripts have loaded**: The button is not there, and the input fills the whole border. The component adds the button after it has started, without a change of size. Edge's own button (`::-ms-reveal`) is hidden only while ours is there.
+- **Checkbox**: It is a real `input type="checkbox"`, so Space changes it. The label is clickable 10 px above and below its line, which makes 44 px. Links in it keep their own click and open a new tab, so that what was typed is not lost. They use the look `inline` of the link, which wraps with the words around it.
 - **Sending**: Text inputs are `readonly` and checkboxes have `aria-disabled="true"` and ignore changes. They are not `disabled`, because that takes away the keyboard focus and leaves values out of a form.
-- **After a failed try**: With JavaScript, focus moves to the first wrong field, whose errors are then read. If only the message above the form explains it, focus stays and the layout's status element announces the message. When fields are wrong, the message above the form shows `error_validation_failed` too.
+- **After a failed try**: Focus moves to the first wrong field, whose errors are then read. If only the message above the form explains it, focus stays and the layout's status element announces the message. When fields are wrong, the message above the form shows `error_validation_failed` too.
 - **Colours that the visitor forces**: Borders, the check and the focus ring stay visible, because none of them is only a background or a shadow. Icons inherit their colour, because the browser does not replace one that is set on the icon itself.
 
 #### Pages of user story 1
@@ -396,7 +396,7 @@ If this was not you, you do not need to do anything. The other person has no acc
 
 **Behaviour of the pages**
 
-- **Browser title after a failed try**: `layout_page_title_error`, with and without JavaScript, as long as the message of the failed try is shown. That is also so when a check in the browser stops the sending: the message `error_validation_failed` appears then too. Without JavaScript, the title is the first thing that a screen reader says about the new page. A link that does not work is not a failed try: its `h1` already says it.
+- **Browser title after a failed try**: `layout_page_title_error`, as long as the message of the failed try is shown. That is also so when a check in the browser stops the sending: the message `error_validation_failed` appears then too. A link that does not work is not a failed try: its `h1` already says it.
 - **Password after a failed try**: The server never sends a password back, so the field is empty. In `/sign-up` it then shows `form_password_again`, unless it has an error of its own. Without this, the next try would fail for a reason that nobody sees. When a check in the browser finds the problem, nothing is sent and the password stays.
 - **Focus after a failed try in `/sign-up`**: It moves to the first field with an error, and `form_password_again` counts as one. A message other than `error_validation_failed` is announced as well. In `/confirm-email`, a wrong password and the lock are explained by the message alone, so focus stays and the message is announced.
 - **Terms and versions**: The form has the two versions in hidden fields, so that the server gets the ones that the visitor saw. Without the check mark, the server action sends no versions, which gives `required` for both. Both have the same text, which is shown once. After `outdated`, the form comes back with the current versions and without the check mark, because the visitor has not accepted the new ones. Everything else stays, except the password.
@@ -436,7 +436,7 @@ One column as in "Form parts": the `h1`, at most one message, the email address,
 - **Arriving from `/account`**: `log_in_needed` says why the login page opened, for example after the header link or after a session ended. It also makes a visible change when "Account" is chosen on `/log-in`. It does not say that a session ended, because the page does not know that.
 - **Messages of arrival**: `log_in_confirmed` and `log_in_needed` are announced after a navigation without a new page, as `log_in_confirmed` is now. Only one is shown; `log_in_confirmed` wins. The first try takes them away, so that the page never shows two messages.
 - **Checks**: Email address as in the other forms (`error_field_required`, `error_field_invalid_email`, `error_field_too_long`). The password is only required and at most 128 characters (`error_field_password_too_long`). Its length and characters are otherwise never checked here, as [contracts/errors.md](./contracts/errors.md) says.
-- **After a failed try**: The email address and "Stay logged in" stay. The password is empty after an answer of a server and is never sent back. It gets no `form_password_again`, because an empty password is then named at its field by the next try. The rules of story 1 apply to the rest: with a wrong field, focus moves to the first one and the message is `error_validation_failed`. When only the message explains the try, focus stays and the message is announced. The browser title is `layout_page_title_error`, with and without JavaScript.
+- **After a failed try**: The email address and "Stay logged in" stay. The password is empty after an answer of a server and is never sent back. It gets no `form_password_again`, because an empty password is then named at its field by the next try. The rules of story 1 apply to the rest: with a wrong field, focus moves to the first one and the message is `error_validation_failed`. When only the message explains the try, focus stays and the message is announced. The browser title is `layout_page_title_error`.
 - **Sending**: As in "Form parts": the inputs are `readonly`, the checkbox has `aria-disabled` and the button is busy.
 - **The API cannot be reached**: The page itself opens. After sending, `error_service_unavailable` is the message above the form, and `error_internal_error` for an unexpected failure. The email address and the check mark stay.
 - **`autocomplete`**: `username` for the email address, which has `type="email"`, and `current-password` for the password. `username` is what password managers look for in a login form ([web.dev](https://web.dev/articles/sign-in-form-best-practices)).
@@ -458,7 +458,7 @@ One column of at most 448 px: the `h1`, a card with the two details as a `dl`, a
 
 - **Look**: A term is in `text-sm`, `muted-foreground`, its value in `text-base` below it, with 16 px between the two pairs. Values wrap anywhere, so a long email address fits at 320 px. The button is as wide as its text, and below `sm` as the column. It has the second look, because leaving is not what the page is for.
 - **States**: The page is rendered by the server, so it has no loading state, and an account always has both values. When it opens and the API cannot be reached, the error page of 001 appears.
-- **Log out**: A form with a `POST`, so it works without JavaScript. It leads to `/`, also when the session has already ended, without a message ([contracts/web.md](./contracts/web.md)).
+- **Log out**: A form with a `POST`. It leads to `/`, also when the session has already ended, without a message ([contracts/web.md](./contracts/web.md)).
 - **Log out fails**: The details and the button stay, focus stays on the button, the message is announced and the browser title is `layout_page_title_error`. The same text appears for every failure, also when the browser cannot reach the web server. It says "may", because an answer can be lost after the session has ended. A player on a shared computer must not believe that they are logged out.
 
 **Both pages**
@@ -532,9 +532,9 @@ One column as in "Form parts": the `h1` with the text below it, the message, the
 
 **Both new pages**
 
-- The browser title is `layout_page_title`, and `layout_page_title_error` after a failed try, with and without JavaScript.
+- The browser title is `layout_page_title`, and `layout_page_title_error` after a failed try.
 - Sending is as in "Form parts". Both forms have one field, so there is no sentence about required fields.
-- Both work without JavaScript. A player who is logged in sees the same pages.
+- A player who is logged in sees the same pages.
 
 **Emails**
 
@@ -606,7 +606,7 @@ T048 makes these three changes in `apps/web/messages/en.json`. The documents are
 | Same status and body for known and unknown addresses (SC-004) | API acceptance tests that compare whole answers |
 | 50 logins at the same moment from 50 connections (SC-002) | API acceptance test |
 | Emails within 30 seconds (SC-003) | API acceptance test |
-| Pages, keyboard and axe (SC-005) | Browser tests, also without JavaScript |
+| Pages, keyboard and axe (SC-005) | Browser tests |
 | Headers on a page, a redirect, an unknown page, an unexpected error and the plain error page; no blocked content on any page (SC-007) | Browser tests, with a unit test for the last error page and for HTTPS |
 | The first-time test with five people (SC-001) and the security review (SC-006) | People and the code reviewer, before merge |
 
