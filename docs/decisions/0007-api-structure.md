@@ -18,7 +18,7 @@ The API stays one application with one database. Each feature has a folder in `a
 4. Controllers use services, never repositories or the database.
 5. Services and repositories have interfaces. Validators, requests and small helpers do not.
 
-`StructureTests.cs` checks rules 1 to 4. Rule 5 is checked in the review.
+`StructureTests.cs` checks rules 1 to 4, also for code in a new folder beside these three. Rule 5 is checked in the review.
 
 - **Transactions**: a service starts one through `ITransactions`. The repositories of all features share the database context of the request, so their changes are saved together or not at all.
 - **Request rules**: FluentValidation validators, called by our own `ValidationFilter`. They give each broken rule its error code.
@@ -28,7 +28,7 @@ The API stays one application with one database. Each feature has a folder in `a
 
 - **Folders, not projects or services.** One application is simple to run, and an action across features can use one transaction. The tests keep the borders that separate projects would give.
 - **Interfaces between features** show exactly what one needs from another. That list is the start of a later split.
-- **Our own filter**, because FluentValidation no longer supports its automatic validation in ASP.NET Core and recommends calling the validators. The filter also keeps the order: read the body, check it, then count the limit of the connection.
+- **Our own filter**, because FluentValidation no longer supports its automatic validation in ASP.NET Core and recommends calling the validators. The filter also keeps the order: read the body, check it, then count the limit of the connection. It checks only bodies, so a test refuses an action that takes another request model, such as one from the query. A single value from the address has no validator: its action checks it.
 - **Rules by hand in the browser**, because copying validators into the description would need more code of our own. A later spec may fetch or generate them.
 
 ## Consequences
@@ -37,6 +37,7 @@ The API stays one application with one database. Each feature has a folder in `a
 - The tests read compiled code, so a review must look for what they cannot see:
   - a table that is named only in SQL
   - a constant of another feature, because the compiler copies its value
+  - an endpoint in a class that is no controller, because rule 4 looks only at controllers
   - `Program.cs`, which puts all features together and is left out
 - The rules of the browser and the server can drift apart, and no test compares them. The server still checks everything. If the browser is less strict, the player sees the server's error after sending. If it is stricter, it refuses what the server would accept. Whoever changes a rule changes both.
 - An interface in `Contracts` can depend on the caller's transaction and on a lock that it already holds. Its comment says so.

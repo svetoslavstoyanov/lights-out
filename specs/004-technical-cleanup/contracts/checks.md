@@ -10,6 +10,8 @@ Covered files: `scripts/**`, `.github/**`, `tests/e2e/tooling/**`, `tests/e2e/su
 
 Not covered on purpose: `specs/**` and `docs/**`. A few tooling tests read them, but every feature changes them, so the slow tests would run on every pull request.
 
+A file counts as changed if it differs between the base and the merge commit of the pull request.
+
 The steps are skipped, not the job: a skipped matrix job reports no `tooling (1)`, and a pull request would wait for it forever.
 
 Locally, `vp run verify` still runs everything.

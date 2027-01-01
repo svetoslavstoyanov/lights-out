@@ -59,7 +59,7 @@ public sealed partial class ApiErrorWriter(IOptions<JsonOptions> json) : IProble
             .GroupBy(field => ToRequestName(field.Key, body), field => field.Value)
             .ToDictionary(
                 field => field.Key,
-                // A rule without a code has a text of .NET, which may also repeat the value.
+                // A rule without a code has the name of its validator, such as InclusiveBetweenValidator.
                 field => field.SelectMany(codes => codes)
                     .Select(code => Code().IsMatch(code) ? code : "invalid").ToArray());
     }

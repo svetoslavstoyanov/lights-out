@@ -95,18 +95,18 @@ jobs:
       - uses: *checkout-action
         with:
           persist-credentials: false
-          # Every commit of the pull request.
-          fetch-depth: 0
-      # The checkout is the merge commit: its first parent is the base, its second the branch.
-      # `--no-renames` also names the old place of a moved file, and `combined` shows what a merge
-      # itself changed. The tests are left out only when git succeeds and finds nothing, so no pipe
-      # may hide its error.
+          # The merge commit and its two parents.
+          fetch-depth: 2
+      # The checkout is the merge commit, and its first parent is the base. Comparing these two finds
+      # everything that the pull request would change, also when a merge in the branch undid a change
+      # of the base. `--no-renames` also names the old place of a moved file. The tests are left out
+      # only when git succeeds and finds nothing, so no pipe may hide its error.
       - id: changes
         env:
           BASE: ${{ github.base_ref }}
         run: |
           if [ "$BASE" != main ] &&
-            changed=$(git log --no-renames --diff-merges=combined --name-only --format= HEAD^1..HEAD^2 -- \
+            changed=$(git diff --no-renames --name-only HEAD^1 HEAD -- \
               scripts .github tests/e2e/tooling tests/e2e/support package.json ':(glob)pnpm-*.yaml' \
               ':(glob)vite.config.*' apps/api/global.json compose.yaml .env.example .gitleaks.toml \
               tests/e2e/playwright.config.ts tests/e2e/package.json tsconfig.json eslint.config.js \

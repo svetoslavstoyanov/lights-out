@@ -81,6 +81,7 @@ Places: `A` = `apps/api/tests/LightsOut.Api.AcceptanceTests`, `U` = `apps/api/te
 | Limits show nothing (002 FR-010) | email requests | `A/LimitTests.cs: LinkRequestsDoNotShowWhetherAnAddressHasAnAccount` | |
 | Same time (002 FR-011) | sign up | `A/SignUpTimeTests.cs: ASignUpSendsAsManyQueriesForEveryAddress`<br>`A/SignUpTimeTests.cs: ASignUpHashesThePasswordForEveryAddress` | |
 | Same time (002 FR-011) | new confirmation link | `A/ConfirmEmailTests.cs: FR011TheAnswerForANewLinkDoesNotWaitForTheAccount` | |
+| A name becomes free at the same time for both kinds of account (002 FR-011) | cleanup | `U/Common/Cleanup/CleanupTests.cs: AFailureNeverDeletesOnlyTheNamesOrOnlyTheAccounts` | |
 
 ## No secrets in logs, web addresses, pages or the repository
 
@@ -173,6 +174,7 @@ All ten actions of the web app have a browser test of that check. The web server
 | Only the hash of a token is stored | confirm, reset | `U/Features/Accounts/Services/EmailLinkServiceTests.cs: TheDatabaseHasOnlyTheHashOfAToken` | |
 | A password change stops reset links (003 FR-005) | change password | `A/PasswordChangeTests.cs: US2AS1FR005AnUnusedResetLinkStopsWorking` | |
 | The owner is told (002 US3-AS3, 003 FR-005) | reset, change password | `A/PasswordResetTests.cs: US3AS3TheNoticeFollowsAReset`<br>`A/PasswordChangeTests.cs: US2AS1FR005TheNotice` | |
+| The notice never reaches a new account with the same address (002 US3-AS3, 003 FR-005) | reset, change password | `U/Features/Accounts/AccountEmailsTests.cs: ANoticeThatWaitsNeverReachesANewAccountWithTheSameAddress` | |
 
 ## Security records
 

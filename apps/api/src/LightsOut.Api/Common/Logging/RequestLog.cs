@@ -28,8 +28,6 @@ public static partial class RequestLog
         // So do its lines about changes that could not be saved and queries that failed.
         builder.Logging.AddFilter("Microsoft.EntityFrameworkCore.Update", LogLevel.None);
         builder.Logging.AddFilter("Microsoft.EntityFrameworkCore.Query", LogLevel.None);
-        // In development, a value that cannot be read would become an exception that is logged.
-        builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = false);
     }
 
     /// <summary>
