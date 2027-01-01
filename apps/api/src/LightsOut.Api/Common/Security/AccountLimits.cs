@@ -1,6 +1,5 @@
 using LightsOut.Api.Common.Errors;
 using LightsOut.Api.Common.Settings;
-using LightsOut.Api.Sessions;
 using Microsoft.Extensions.Options;
 
 namespace LightsOut.Api.Common.Security;
@@ -38,7 +37,7 @@ public static class AccountLimitExtensions
             }
 
             var limit = metadata.Choose(context.RequestServices.GetRequiredService<AccountLimits>());
-            var account = SessionHandler.AccountOf(context.User);
+            var account = SignedInPlayer.AccountOf(context.User);
             var key = account.ToString();
             if (limit.TryEnter(key, out var wait))
             {

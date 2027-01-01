@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
+using LightsOut.Api.Common.Validation;
 
 namespace LightsOut.Api.Accounts;
 

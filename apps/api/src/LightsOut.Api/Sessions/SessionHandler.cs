@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using System.Text.Encodings.Web;
 using LightsOut.Api.Common.Errors;
+using LightsOut.Api.Common.Security;
 using LightsOut.Api.Data;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.EntityFrameworkCore;
@@ -26,7 +27,7 @@ public sealed class SessionHandler(
     /// </summary>
     protected override async Task<AuthenticateResult> HandleAuthenticateAsync()
     {
-        if (Context.GetEndpoint() is not { } endpoint || !SessionServices.NeedsSession(endpoint.Metadata))
+        if (Context.GetEndpoint() is not { } endpoint || !PrivateEndpoints.NeedsSession(endpoint.Metadata))
         {
             return AuthenticateResult.NoResult();
         }
@@ -41,9 +42,6 @@ public sealed class SessionHandler(
         var player = new ClaimsIdentity([new(ClaimTypes.NameIdentifier, accountId.ToString())], Name);
         return AuthenticateResult.Success(new(new ClaimsPrincipal(player), Name));
     }
-
-    /// <summary>The account of the player who sent a private request.</summary>
-    public static Guid AccountOf(ClaimsPrincipal player) => Guid.Parse(player.FindFirstValue(ClaimTypes.NameIdentifier)!);
 
     /// <summary>Without <c>WWW-Authenticate</c>, because a session begins at the login page of the web app.</summary>
     protected override Task HandleChallengeAsync(AuthenticationProperties properties) =>

@@ -1,7 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using LightsOut.Api.Common.Passwords;
 
-namespace LightsOut.Api.Accounts;
+namespace LightsOut.Api.Common.Validation;
 
 /// <summary>
 /// The field is missing or empty. Unlike .NET's own rule, it lets text of only spaces through to the

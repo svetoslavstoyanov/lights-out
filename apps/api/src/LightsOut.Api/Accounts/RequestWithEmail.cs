@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using System.Text.Json.Serialization;
+using LightsOut.Api.Common.Validation;
 
 namespace LightsOut.Api.Accounts;
 

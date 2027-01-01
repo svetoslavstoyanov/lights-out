@@ -1,13 +1,15 @@
 using System.ComponentModel.DataAnnotations;
 using System.Text.Json.Serialization;
-using LightsOut.Api.Accounts;
-using LightsOut.Api.Sessions;
+using LightsOut.Api.Common.Security;
+using LightsOut.Api.Common.Validation;
 using Microsoft.OpenApi;
 
 namespace LightsOut.Api.Common.OpenApi;
 
 public static class ApiDocument
 {
+    private const string Session = "session";
+
     /// <summary>
     /// Describes the API in the file that the build writes. It must be the same on every computer,
     /// so its title is neutral: the product name is a setting.
@@ -18,21 +20,21 @@ public static class ApiDocument
             options.AddDocumentTransformer((document, _, _) =>
             {
                 document.Info = new OpenApiInfo { Title = "Game API", Version = "v1" };
-                document.AddComponent(SessionHandler.Name, new OpenApiSecurityScheme
+                document.AddComponent(Session, new OpenApiSecurityScheme
                 {
                     Type = SecuritySchemeType.ApiKey,
                     In = ParameterLocation.Cookie,
-                    Name = "session",
+                    Name = Session,
                 });
                 return Task.CompletedTask;
             });
             options.AddOperationTransformer((operation, context, _) =>
             {
-                if (SessionServices.NeedsSession(context.Description.ActionDescriptor.EndpointMetadata))
+                if (PrivateEndpoints.NeedsSession(context.Description.ActionDescriptor.EndpointMetadata))
                 {
                     operation.Security =
                     [
-                        new() { [new OpenApiSecuritySchemeReference(SessionHandler.Name, context.Document)] = [] },
+                        new() { [new OpenApiSecuritySchemeReference(Session, context.Document)] = [] },
                     ];
                     operation.Responses!["401"].Description = "not_logged_in";
                 }

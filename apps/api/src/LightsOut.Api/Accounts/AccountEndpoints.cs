@@ -160,7 +160,7 @@ public static class AccountEndpoints
     private static async Task<Results<Ok<AccountDetails>, ProblemHttpResult>> GetAccountAsync(
         ClaimsPrincipal player, AppDbContext database)
     {
-        var id = SessionHandler.AccountOf(player);
+        var id = SignedInPlayer.AccountOf(player);
         var account = await database.Users.Where(one => one.Id == id)
             .Select(one => new AccountDetails(one.UserName!, one.Email!))
             .SingleOrDefaultAsync();
@@ -225,7 +225,7 @@ public static class AccountEndpoints
     {
         // The session has set Cache-Control already.
         return await changes.ChangeAsync(
-            SessionHandler.AccountOf(http.User), request.DisplayName!, http.Connection.RemoteIpAddress!) is { } refusal
+            SignedInPlayer.AccountOf(http.User), request.DisplayName!, http.Connection.RemoteIpAddress!) is { } refusal
             ? refusal
             : TypedResults.NoContent();
     }
@@ -234,7 +234,7 @@ public static class AccountEndpoints
         ChangePasswordRequest request, PasswordChanges changes, SessionCookie cookie, HttpContext http)
     {
         var (session, refusal) = await changes.ChangeAsync(
-            SessionHandler.AccountOf(http.User), request, cookie.Read(http.Request), http.Connection.RemoteIpAddress!);
+            SignedInPlayer.AccountOf(http.User), request, cookie.Read(http.Request), http.Connection.RemoteIpAddress!);
         if (refusal is not null)
         {
             return refusal;
@@ -249,7 +249,7 @@ public static class AccountEndpoints
         DeleteAccountRequest request, AccountDeletions deletions, SessionCookie cookie, HttpContext http)
     {
         if (await deletions.DeleteAsync(
-            SessionHandler.AccountOf(http.User), request.Password!, http.Connection.RemoteIpAddress!) is { } refusal)
+            SignedInPlayer.AccountOf(http.User), request.Password!, http.Connection.RemoteIpAddress!) is { } refusal)
         {
             return refusal;
         }

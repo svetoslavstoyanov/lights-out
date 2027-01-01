@@ -2,6 +2,7 @@ using System.Net;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using LightsOut.Api.Common.Security;
 using LightsOut.Api.Data;
 using LightsOut.Api.Sessions;
 using LightsOut.Api.Tests.Common.Security;
@@ -44,7 +45,7 @@ public sealed class SessionLookupTests : IClassFixture<TestDatabase>, IAsyncDisp
     private static void MapEndpoints(IEndpointRouteBuilder endpoints)
     {
         var group = endpoints.MapApiGroup();
-        group.MapGet("/private", (HttpContext http) => SessionHandler.AccountOf(http.User).ToString());
+        group.MapGet("/private", (HttpContext http) => SignedInPlayer.AccountOf(http.User).ToString());
         group.MapGet("/public", () => "public").AllowAnonymous();
     }
 
