@@ -10,12 +10,12 @@ import { discard } from "../support/prepared.ts";
 // Details that the spec and plan leave open. T009, T010 and T026 must follow them.
 const agreed = {
   tokensFile: "packages/tokens/tokens.json",
-  // The main colour is `color.light.primary` and `color.dark.primary`, each a "#rrggbb" string.
-  setMainColour(tokens: any, mode: Mode, colour: string): void {
-    expect(tokens.color?.[mode]?.primary, `color.${mode}.primary in ${agreed.tokensFile}`).toMatch(
+  // The main colour is `color.primary`, a "#rrggbb" string.
+  setMainColour(tokens: any, colour: string): void {
+    expect(tokens.color?.primary, `color.primary in ${agreed.tokensFile}`).toMatch(
       /^#[0-9a-f]{6}$/i,
     );
-    tokens.color[mode].primary = colour;
+    tokens.color.primary = colour;
   },
   // shadcn-svelte's theme variable for the main colour.
   mainColourVariable: "--primary",
@@ -24,9 +24,7 @@ const agreed = {
   pages: ["/", "/status", "/this-page-does-not-exist"],
 };
 
-type Mode = "light" | "dark";
-const modes: Mode[] = ["light", "dark"];
-const newMain: Record<Mode, string> = { light: "#a3007f", dark: "#ff7ad9" };
+const newMain = "#ff7ad9";
 
 // ---------------------------------------------------------------------------------------------
 // What a visitor sees
@@ -59,7 +57,7 @@ async function stopMotion(page: Page): Promise<void> {
 }
 
 interface Painted {
-  /** Page, mode, state, element and property. */
+  /** Page, state, element and property. */
   key: string;
   label: string;
   rgb: number[];
@@ -163,34 +161,32 @@ const sameColour = (a: number[], b: number[]) => a.every((part, i) => Math.abs(p
 
 const rgbOf = (hex: string) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));
 
-/** The colours of every page, in both modes: at rest, hovered and focused with the keyboard. */
+/** The colours of every page: at rest, hovered and focused with the keyboard. */
 async function lookAtEveryPage(page: Page, url: string) {
   const painted: Painted[] = [];
-  const main = {} as Record<Mode, number[]>;
+  let main: number[] = [];
   const interactive = "a[href], button, input, select, textarea, [tabindex]";
 
-  for (const mode of modes) {
-    await page.emulateMedia({ colorScheme: mode, reducedMotion: "reduce" });
-    for (const path of agreed.pages) {
-      await open(page, `${url}${path}`);
-      await stopMotion(page);
-      const session = await devtools(page);
-      const nodes = await matchingNodes(session, interactive);
-      const states = { rest: [], hover: ["hover"], focus: ["focus", "focus-visible"] };
+  await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
+  for (const path of agreed.pages) {
+    await open(page, `${url}${path}`);
+    await stopMotion(page);
+    const session = await devtools(page);
+    const nodes = await matchingNodes(session, interactive);
+    const states = { rest: [], hover: ["hover"], focus: ["focus", "focus-visible"] };
 
-      for (const [state, forcedPseudoClasses] of Object.entries(states)) {
-        for (const nodeId of nodes) {
-          await session.send("CSS.forcePseudoState", { nodeId, forcedPseudoClasses });
-        }
-        const colours = await readColours(page, agreed.mainColourVariable);
-        expect(colours.main, `${agreed.mainColourVariable} on ${path}, ${mode}`).toBeDefined();
-        main[mode] = colours.main!;
-        for (const { key, label, rgb } of colours.found) {
-          painted.push({ key: `${mode} ${path} ${state} ${key}`, label, rgb });
-        }
+    for (const [state, forcedPseudoClasses] of Object.entries(states)) {
+      for (const nodeId of nodes) {
+        await session.send("CSS.forcePseudoState", { nodeId, forcedPseudoClasses });
       }
-      await session.detach();
+      const colours = await readColours(page, agreed.mainColourVariable);
+      expect(colours.main, `${agreed.mainColourVariable} on ${path}`).toBeDefined();
+      main = colours.main!;
+      for (const { key, label, rgb } of colours.found) {
+        painted.push({ key: `${path} ${state} ${key}`, label, rgb });
+      }
     }
+    await session.detach();
   }
   return { painted, main };
 }
@@ -207,7 +203,7 @@ test("US6-AS1 a changed main colour changes every element that uses it", async (
   try {
     const tokensPath = join(clone.path, agreed.tokensFile);
     const tokens = JSON.parse(readFileSync(tokensPath, "utf8"));
-    for (const mode of modes) agreed.setMainColour(tokens, mode, newMain[mode]);
+    agreed.setMainColour(tokens, newMain);
 
     await run(clone.path, "node", ["scripts/setup.ts"], { ...options, minutes: 10 });
     stacks = await reserveStacks();
@@ -222,20 +218,13 @@ test("US6-AS1 a changed main colour changes every element that uses it", async (
       await app.stop();
     }
 
-    const users = new Map<Mode, Painted[]>();
-    for (const mode of modes) {
-      expect(sameColour(before.main[mode], rgbOf(newMain[mode])), "the colour must be new").toBe(
-        false,
-      );
-      const using = before.painted.filter(
-        (item) => item.key.startsWith(`${mode} `) && sameColour(item.rgb, before.main[mode]),
-      );
-      expect(
-        using.filter((item) => /<(a|button)>/.test(item.label)).length,
-        `links or buttons that show the main colour in ${mode} mode`,
-      ).toBeGreaterThan(0);
-      users.set(mode, using);
-    }
+    const expected = rgbOf(newMain);
+    expect(sameColour(before.main, expected), "the colour must be new").toBe(false);
+    const users = before.painted.filter((item) => sameColour(item.rgb, before.main));
+    expect(
+      users.filter((item) => /<(a|button)>/.test(item.label)).length,
+      "links or buttons that show the main colour",
+    ).toBeGreaterThan(0);
 
     writeFileSync(tokensPath, `${JSON.stringify(tokens, null, 2)}\n`);
     await run(clone.path, "vp", ["run", "generate"], options);
@@ -248,27 +237,22 @@ test("US6-AS1 a changed main colour changes every element that uses it", async (
     }
 
     const now = new Map(after.painted.map((item) => [item.key, item.rgb]));
-    for (const mode of modes) {
-      const expected = rgbOf(newMain[mode]);
-      expect(sameColour(after.main[mode], expected), `the new main colour, ${mode}`).toBe(true);
+    expect(sameColour(after.main, expected), "the new main colour").toBe(true);
 
-      const unchanged = users.get(mode)!.filter((item) => {
-        const rgb = now.get(item.key);
-        return !rgb || !sameColour(rgb, expected);
-      });
-      expect(
-        unchanged.map((item) => `${item.label}: ${item.key}`),
-        `elements that used the main colour and do not show the new one, ${mode}`,
-      ).toEqual([]);
+    const unchanged = users.filter((item) => {
+      const rgb = now.get(item.key);
+      return !rgb || !sameColour(rgb, expected);
+    });
+    expect(
+      unchanged.map((item) => `${item.label}: ${item.key}`),
+      "elements that used the main colour and do not show the new one",
+    ).toEqual([]);
 
-      const old = after.painted.filter(
-        (item) => item.key.startsWith(`${mode} `) && sameColour(item.rgb, before.main[mode]),
-      );
-      expect(
-        old.map((item) => `${item.label}: ${item.key}`),
-        `elements that still show the old main colour, ${mode}`,
-      ).toEqual([]);
-    }
+    const old = after.painted.filter((item) => sameColour(item.rgb, before.main));
+    expect(
+      old.map((item) => `${item.label}: ${item.key}`),
+      "elements that still show the old main colour",
+    ).toEqual([]);
   } finally {
     stacks?.release();
     // Only the containers and data of the clone itself.

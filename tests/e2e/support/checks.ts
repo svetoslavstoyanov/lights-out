@@ -4,8 +4,7 @@ import { main, productDomain } from "./accounts.ts";
 import { expect } from "./connection.ts";
 import { productName, supportEmail } from "./status.ts";
 
-// The one check that every page gets: axe in both colour modes, a small screen, only the keyboard
-// and the test language.
+// The one check that every page gets: axe, a small screen, only the keyboard and the test language.
 
 export const chooseTestLanguage = (context: BrowserContext, url: string) =>
   context.addCookies([{ name: "PARAGLIDE_LOCALE", value: "en-XA", url }]);
@@ -42,13 +41,11 @@ export async function expectTranslated(
 }
 
 export async function expectAccessible(page: Page): Promise<void> {
-  for (const colorScheme of ["light", "dark"] as const) {
-    await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
-    // A colour halfway through a change would be measured wrongly.
-    await page.evaluate(() => Promise.all(document.getAnimations().map((one) => one.finished)));
-    await expectNoAccessibilityViolations(page);
-  }
-  await page.emulateMedia({ colorScheme: "light", reducedMotion: null });
+  await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
+  // A colour halfway through a change would be measured wrongly.
+  await page.evaluate(() => Promise.all(document.getAnimations().map((one) => one.finished)));
+  await expectNoAccessibilityViolations(page);
+  await page.emulateMedia({ colorScheme: null, reducedMotion: null });
 }
 
 /** WCAG 2.2 AA "Reflow" and "Resize text": 320 pixels wide, with normal and with 200% text. */
@@ -92,38 +89,85 @@ export const skipLink = (page: Page) => page.getByRole("link", { name: "Skip to 
 export const bannerLink = (page: Page, name: string) =>
   page.getByRole("banner").getByRole("link", { name, exact: true });
 
+/** With room around the control for the focus ring. */
+async function clipAround(control: Locator) {
+  const edges = (await control.boundingBox())!;
+  return {
+    x: Math.max(edges.x - 6, 0),
+    y: Math.max(edges.y - 6, 0),
+    width: edges.width + 12,
+    height: edges.height + 12,
+  };
+}
+
+const pictureOf = (page: Page, clip: Awaited<ReturnType<typeof clipAround>>) =>
+  page.screenshot({ clip, animations: "disabled" });
+
+async function expectOtherLook(
+  page: Page,
+  name: string,
+  { clip, picture }: { clip: Awaited<ReturnType<typeof clipAround>>; picture: Buffer },
+): Promise<void> {
+  await expect
+    .poll(async () => (await pictureOf(page, clip)).equals(picture), {
+      message: `the ${name} looks the same with and without focus`,
+    })
+    .toBe(false);
+}
+
 /**
  * Tab reaches the skip link and then each control in turn, which then looks different, so that the
  * focus is seen. The pictures without focus are taken first, while the skip link covers nothing.
+ * A control that is "shown on focus" has no place before, so it is pictured with the focus and
+ * compared at the end, when nothing has the focus. A neighbour's focus ring cannot count for it.
  */
-export async function expectTabOrder(page: Page, controls: [string, Locator][]): Promise<void> {
+export async function expectTabOrder(
+  page: Page,
+  controls: [string, Locator, "shown on focus"?][],
+): Promise<void> {
   const looks = [];
-  for (const [name, control] of controls) {
+  for (const [name, control, shownOnFocus] of controls) {
     await expect(control, name).toHaveCount(1);
+    if (shownOnFocus) {
+      looks.push(undefined);
+      continue;
+    }
     await control.scrollIntoViewIfNeeded();
-    const edges = (await control.boundingBox())!;
-    // With room around the control for the focus ring.
-    const clip = {
-      x: Math.max(edges.x - 6, 0),
-      y: Math.max(edges.y - 6, 0),
-      width: edges.width + 12,
-      height: edges.height + 12,
-    };
-    looks.push({ clip, before: await page.screenshot({ clip, animations: "disabled" }) });
+    const clip = await clipAround(control);
+    looks.push({ clip, picture: await pictureOf(page, clip) });
   }
   await page.keyboard.press("Tab");
   await expect(skipLink(page), "Tab number 1 reaches the skip link").toBeFocused();
+  const focused = [];
   for (const [index, [name, control]] of controls.entries()) {
     await page.keyboard.press("Tab");
     await expect(control, `Tab number ${index + 2} reaches the ${name}`).toBeFocused();
-    const { clip, before } = looks[index];
-    await expect
-      .poll(async () => (await page.screenshot({ clip, animations: "disabled" })).equals(before), {
-        message: `the ${name} looks the same with and without focus`,
-      })
-      .toBe(false);
+    const look = looks[index];
+    if (look) {
+      await expectOtherLook(page, name, look);
+    } else {
+      const clip = await clipAround(control);
+      focused.push({ name, clip, picture: await pictureOf(page, clip) });
+    }
   }
+  if (!focused.length) return;
+  await page.evaluate(() => (document.activeElement as HTMLElement).blur());
+  for (const { name, ...look } of focused) await expectOtherLook(page, name, look);
 }
+
+/**
+ * The pages with two parts on a wide screen, where the header's product name shows only while it has
+ * the focus (specs/005-redesign/plan.md, "Design").
+ */
+const twoPartPaths = [
+  "/log-in",
+  "/sign-up",
+  "/sign-up/sent",
+  "/confirm-email",
+  "/confirm-email/new",
+  "/forgot-password",
+  "/reset-password",
+];
 
 export interface PageCheck {
   /** The controls after the header, in the order of Tab. Leave out for a page of plain text. */
@@ -154,7 +198,11 @@ export async function checkPage(page: Page, path: string, check: PageCheck = {})
   await look(name);
   if (controls) {
     await expectTabOrder(page, [
-      ["product name", bannerLink(page, productName())],
+      [
+        "product name",
+        bannerLink(page, productName()),
+        twoPartPaths.includes(name) ? "shown on focus" : undefined,
+      ],
       ["account link", bannerLink(page, "Account")],
       ...controls,
     ]);
