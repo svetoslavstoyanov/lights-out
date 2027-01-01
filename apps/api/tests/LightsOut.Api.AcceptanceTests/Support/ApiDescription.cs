@@ -3,8 +3,8 @@ using System.Text.Json;
 namespace LightsOut.Api.AcceptanceTests.Support;
 
 /// <summary>One endpoint as the published description names it.</summary>
-/// <param name="Fields">The names of the fields of its body. Empty without a body.</param>
-public sealed record Operation(string Method, string Path, IReadOnlyList<string> Fields)
+/// <param name="Fields">The fields of its body with their types, such as "string". Empty without a body.</param>
+public sealed record Operation(string Method, string Path, IReadOnlyDictionary<string, string> Fields)
 {
     public bool HasBody => Fields.Count > 0;
 
@@ -37,10 +37,11 @@ public static class ApiDescription
                 new Operation(method.Name.ToUpperInvariant(), path.Name, FieldsOf(method.Value, schemas))))];
     }
 
-    private static List<string> FieldsOf(JsonElement operation, JsonElement schemas) =>
+    private static Dictionary<string, string> FieldsOf(JsonElement operation, JsonElement schemas) =>
         operation.TryGetProperty("requestBody", out var body)
-            ? [.. Resolve(body.GetProperty("content").GetProperty("application/json").GetProperty("schema"), schemas)
-                .GetProperty("properties").EnumerateObject().Select(field => field.Name)]
+            ? Resolve(body.GetProperty("content").GetProperty("application/json").GetProperty("schema"), schemas)
+                .GetProperty("properties").EnumerateObject()
+                .ToDictionary(field => field.Name, field => Resolve(field.Value, schemas).GetProperty("type").GetString()!)
             : [];
 
     private static JsonElement Resolve(JsonElement schema, JsonElement schemas) =>

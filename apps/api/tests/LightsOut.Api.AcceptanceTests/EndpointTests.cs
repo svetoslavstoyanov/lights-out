@@ -200,6 +200,38 @@ public class EndpointTests(EndpointHost shared) : IClassFixture<EndpointHost>
         Assert.DoesNotContain(logs.Lines, line => line.Contains(Hidden, StringComparison.Ordinal));
     }
 
+    [Fact(DisplayName = "004 FR-007 a value of another JSON type is a bad request, for every field of every endpoint")]
+    public async Task AValueOfAnotherTypeIsABadRequest()
+    {
+        var session = await Host.LogInPlayerAsync(await Host.ConfirmedPlayerAsync());
+        using var client = Host.Connect();
+        var wrong = new List<string>();
+
+        foreach (var operation in WithBody)
+        {
+            foreach (var (field, type) in operation.Fields)
+            {
+                string[] values = type switch
+                {
+                    "string" => ["1", "true", "[]", "{}"],
+                    "boolean" => ["1", "\"true\"", "[]", "{}"],
+                    _ => throw new InvalidOperationException($"add wrong values for the type {type} of {field}"),
+                };
+                foreach (var value in values)
+                {
+                    var answer = await client.SendRawAsync(
+                        operation.Method, operation.Path, $$"""{"{{field}}":{{value}}}""", cookie: session.Pair);
+                    if (answer.Text != RawRequests.Error(400, "bad_request"))
+                    {
+                        wrong.Add($"{operation} {field} {value}: {answer.Text}");
+                    }
+                }
+            }
+        }
+
+        Assert.Empty(wrong);
+    }
+
     [Fact(DisplayName = "004 FR-007 another content type than JSON is refused first, also without a session")]
     public async Task AnotherContentTypeIsRefusedBeforeTheSession()
     {
@@ -327,7 +359,7 @@ public class EndpointTests(EndpointHost shared) : IClassFixture<EndpointHost>
             var name = operation.Path["/api/v1/".Length..];
             var errors = AllMissing[name];
             var answer = errors.Length == 0 ? RawRequests.Error(400, "bad_request") : RawRequests.Invalid(errors);
-            var nulls = $"{{{string.Join(',', operation.Fields.Select(field => $"\"{field}\":null"))}}}";
+            var nulls = $"{{{string.Join(',', operation.Fields.Keys.Select(field => $"\"{field}\":null"))}}}";
             foreach (var body in new[] { "{}", nulls, """{"another":1}""" })
             {
                 expected.Add($"{name} {body}: {answer}");
