@@ -125,8 +125,8 @@ description: "Tasks for the redesign"
 
 ## Phase 4: Polish & Cross-Cutting Concerns
 
-- [ ] T030 [DEV] Remove light mode from the instructions and comments (FR-002): .claude/agents/designer.md, .specify/templates/overrides/tasks-template.md, scripts/colours.ts, and any other place that `git grep -niE "light mode|light and dark|prefers-color"` finds outside specs/ and .claude/addy/; the constitution is not changed
-- [ ] T031 [DEV] Check the download limits of every page (SC-004: 150 KB of scripts, 500 KB in total) with scripts/page-size.ts, and update docs/performance.md if it states measured sizes
+- [X] T030 [DEV] Remove light mode from the instructions and comments (FR-002): .claude/agents/designer.md, .specify/templates/overrides/tasks-template.md, scripts/colours.ts, and any other place that `git grep -niE "light mode|light and dark|prefers-color"` finds outside specs/ and .claude/addy/; the constitution is not changed
+- [X] T031 [DEV] Check the download limits of every page (SC-004: 150 KB of scripts, 500 KB in total) with scripts/page-size.ts, and update docs/performance.md if it states measured sizes
 - [ ] T032 [QA] Full test run with `vp run verify`, and the whole feature in the browser: every page and state with a board at 1280 and 390 px, with each remaining difference listed for the human (SC-001); by hand the keyboard only, 320 px, 200% text, fonts blocked, forced colours and a print preview of the terms (SC-002, quickstart.md); no old colour, font or light mode anywhere (SC-006)
 
 ---
