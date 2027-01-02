@@ -1,0 +1,32 @@
+<script lang="ts" module>
+  // A filled circle with the sign cut out of it. The sign is a hole and not a second colour, so it
+  // stays visible when the visitor's own colours replace ours.
+  const circle = "M10 0a10 10 0 1 0 0 20a10 10 0 1 0 0-20z";
+  const dot = (y: number) => `M10 ${y}a1.5 1.5 0 1 0 0 3a1.5 1.5 0 1 0 0-3z`;
+
+  const signs = {
+    information: `${dot(4)}M8.75 8.5h2.5v7h-2.5z`,
+    success: "M4.5 10.5l1.75-1.75 2.5 2.5 5-5 1.75 1.75-6.75 6.75z",
+    warning: "M6 4.5h9l-2 3.25 2 3.25h-7v5h-2z",
+    error: `M8.75 4.5h2.5v7h-2.5z${dot(12.75)}`,
+  };
+</script>
+
+<script lang="ts">
+  interface Props {
+    kind: keyof typeof signs;
+    /** The colour of the circle, and where it stands. */
+    class?: string;
+  }
+
+  let { kind, class: extra }: Props = $props();
+</script>
+
+<svg
+  viewBox="0 0 20 20"
+  aria-hidden="true"
+  data-kind={kind}
+  class={["size-5 shrink-0 fill-current", extra]}
+>
+  <path fill-rule="evenodd" d="{circle}{signs[kind]}" />
+</svg>

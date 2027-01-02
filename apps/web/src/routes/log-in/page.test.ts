@@ -65,22 +65,22 @@ const input = (body: string, name: string) =>
   new RegExp(`<input[^>]*name="${name}"[^>]*>`).exec(body)![0];
 
 it.each([
-  ["after confirming", { confirmed: true }, m.log_in_confirmed(), "lucide-circle-check "],
-  ["after a reset", { reset: true }, m.log_in_reset(), "lucide-circle-check "],
-  ["for the account page", { needed: true }, m.log_in_needed(), "lucide-info "],
+  ["after confirming", { confirmed: true }, m.log_in_confirmed(), "success"],
+  ["after a reset", { reset: true }, m.log_in_reset(), "success"],
+  ["for the account page", { needed: true }, m.log_in_needed(), "information"],
   [
     "after a reset, for the account page",
     { reset: true, needed: true },
     m.log_in_reset(),
-    "lucide-circle-check ",
+    "success",
   ],
-  ["for both", { confirmed: true, needed: true }, m.log_in_confirmed(), "lucide-circle-check "],
-])("says why the visitor is here: %s", (_, opening, text, icon) => {
+  ["for both", { confirmed: true, needed: true }, m.log_in_confirmed(), "success"],
+])("says why the visitor is here: %s", (_, opening, text, kind) => {
   const { title, body } = show(opening);
 
   expect(title).toBe("Log in - Test Product");
   expect(body).toContain(text);
-  expect(body).toContain(icon);
+  expect(body).toContain(`data-kind="${kind}"`);
   const all = [m.log_in_confirmed(), m.log_in_reset(), m.log_in_needed()];
   expect(all.filter((one) => body.includes(one))).toEqual([text]);
 });

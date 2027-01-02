@@ -1,5 +1,5 @@
 <script lang="ts">
-  import TriangleAlert from "@lucide/svelte/icons/triangle-alert";
+  import KindIcon from "./kind-icon.svelte";
 
   interface Props {
     /** The control names it in `aria-describedby`. */
@@ -11,11 +11,11 @@
 </script>
 
 {#if errors.length > 0}
-  <div {id} class="flex flex-col gap-1 text-sm font-medium text-destructive">
+  <div {id} class="flex flex-col gap-1 font-bold text-destructive">
     {#each errors as error (error)}
       <p class="flex gap-2">
-        <TriangleAlert class="size-5 shrink-0" />
-        <span class="min-w-0 wrap-anywhere">{error}</span>
+        <KindIcon kind="error" class="mt-0.5" />
+        <span class="min-w-0 wrap-anywhere underline underline-offset-2">{error}</span>
       </p>
     {/each}
   </div>
