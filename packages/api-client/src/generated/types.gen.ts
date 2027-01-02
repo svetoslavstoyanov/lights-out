@@ -76,6 +76,10 @@ export type ResetPasswordRequest = {
     password: string;
 };
 
+export type SessionCheck = {
+    loggedIn: boolean;
+};
+
 export type SignUpRequest = {
     email: string;
     password: string;
@@ -195,6 +199,31 @@ export type LogOutResponses = {
 };
 
 export type LogOutResponse = LogOutResponses[keyof LogOutResponses];
+
+export type GetSessionData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/sessions/current';
+};
+
+export type GetSessionErrors = {
+    /**
+     * Unexpected failure
+     */
+    500: ApiError;
+};
+
+export type GetSessionError = GetSessionErrors[keyof GetSessionErrors];
+
+export type GetSessionResponses = {
+    /**
+     * Whether the session cookie belongs to a session that is still valid
+     */
+    200: SessionCheck;
+};
+
+export type GetSessionResponse = GetSessionResponses[keyof GetSessionResponses];
 
 export type SignUpData = {
     body: SignUpRequest;

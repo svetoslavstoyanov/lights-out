@@ -125,6 +125,44 @@
       }
     },
     "/api/v1/sessions/current": {
+      "get": {
+        "tags": [
+          "Sessions"
+        ],
+        "summary": "Report whether the visitor is logged in",
+        "description": "It does not count as activity, so it never keeps a session alive.",
+        "operationId": "getSession",
+        "responses": {
+          "200": {
+            "description": "Whether the session cookie belongs to a session that is still valid",
+            "headers": {
+              "Cache-Control": {
+                "description": "Always no-store",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionCheck"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected failure",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
       "delete": {
         "tags": [
           "Sessions"
@@ -1008,6 +1046,17 @@
           },
           "password": {
             "type": "string"
+          }
+        }
+      },
+      "SessionCheck": {
+        "required": [
+          "loggedIn"
+        ],
+        "type": "object",
+        "properties": {
+          "loggedIn": {
+            "type": "boolean"
           }
         }
       },

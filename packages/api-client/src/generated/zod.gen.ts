@@ -69,6 +69,10 @@ export const zResetPasswordRequest = z.object({
     password: z.string()
 });
 
+export const zSessionCheck = z.object({
+    loggedIn: z.boolean()
+});
+
 export const zSignUpRequest = z.object({
     email: z.email(),
     password: z.string(),
@@ -102,6 +106,11 @@ export const zLogInResponse = z.void();
  * Logged out
  */
 export const zLogOutResponse = z.void();
+
+/**
+ * Whether the session cookie belongs to a session that is still valid
+ */
+export const zGetSessionResponse = zSessionCheck;
 
 export const zSignUpBody = zSignUpRequest;
 
