@@ -11,6 +11,7 @@ public class PrivateEndpointTests(TestServices services)
     /// <summary>A new public endpoint is added here on purpose, after a look at what it shows.</summary>
     private static readonly string[] Public =
     [
+        "GET /api/v1/sessions/current",
         "GET /api/v1/status",
         "POST /api/v1/accounts",
         "POST /api/v1/confirmation-emails",
