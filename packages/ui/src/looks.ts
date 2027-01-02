@@ -11,10 +11,13 @@ export const focusRing =
  * with wrapped text, trims its corners instead of widening the page.
  */
 export const buttonShape = [
-  "relative isolate inline-grid overflow-x-clip min-h-14 w-full min-w-0 items-center rounded-sm px-6 py-2 text-center font-heading text-2xl font-extrabold uppercase italic wrap-anywhere sm:w-auto",
+  "relative isolate inline-grid overflow-x-clip w-full min-w-0 items-center rounded-sm px-6 py-2 text-center font-heading font-extrabold uppercase italic wrap-anywhere sm:w-auto",
   "before:absolute before:inset-x-2 before:inset-y-0 before:-z-10 before:-skew-x-16 before:rounded-sm before:border before:border-transparent",
   focusRing,
 ];
+
+/** `small` is for the skip link, which lies over the header. */
+export const buttonSizes = { normal: "min-h-14 text-2xl", small: "min-h-11 text-lg" };
 
 /** An icon and a text beside each other. All contents of one button share the same place. */
 export const buttonContent =
