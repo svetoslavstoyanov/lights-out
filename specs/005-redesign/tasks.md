@@ -52,6 +52,8 @@ description: "Tasks for the redesign"
 ### Check User Story 1
 
 - [ ] T034 [DESIGN] [US1] The human chose other fonts after story 1: replace Barlow Condensed with Roboto Condensed (600 and 800 italic) and Barlow with Inter (400 and 700), as T004 did for Barlow, and update research.md section 1, contracts/look.md "Text" and plan.md
+- [ ] T035 [DESIGN] [US1] Agreed after T012: the stripe of a wrapped title sits under its last word, as on the boards; less padding in error banners on very narrow screens, so that words do not break (long titles may); in forced colours the title stripe does not look like stray brackets and the message icons can be seen
+- [ ] T036 [DESIGN] [US1] The human asked for it on 2027-01-02, after T034 and T035: update the boards of the redesign in Penpot to match the app (Roboto Condensed and Inter, bold standalone links, the 420 px column of the log-in page, the "Account" link on wide two-part pages, the tagline in the wide header, and what else was agreed); leave the old boards
 - [X] T012 [QA] [US1] Run all tests except the slow `verify:tooling`, list requirements of spec.md that are not met, not tested or unclear, and check the story in the browser against the Penpot boards at 1280 and 390 px; turn each bug into a failing test
 
 **Checkpoint**: User Story 1 works on its own. The other pages have the new colours and parts, but not yet their own layout. Ask the human once for permission to push and open the draft pull request (CLAUDE.md).
@@ -117,7 +119,7 @@ description: "Tasks for the redesign"
 
 - [ ] T030 [DEV] Remove light mode from the instructions and comments (FR-002): .claude/agents/designer.md, .specify/templates/overrides/tasks-template.md, scripts/colours.ts, and any other place that `git grep -niE "light mode|light and dark|prefers-color"` finds outside specs/ and .claude/addy/; the constitution is not changed
 - [ ] T031 [DEV] Check the download limits of every page (SC-004: 150 KB of scripts, 500 KB in total) with scripts/page-size.ts, and update docs/performance.md if it states measured sizes
-- [ ] T032 [QA] Full test run with `vp run verify`, and the whole feature in the browser: every page and state with a board at 1280 and 390 px, with each remaining difference listed for the human (SC-001); by hand the keyboard only, 320 px, 200% text, fonts blocked, forced colours and a print preview of the terms (SC-002, quickstart.md); no old colour, font or light mode anywhere (SC-006)
+- [ ] T032 [QA] Full test run with `vp run verify`, and the whole feature in the browser: every page and state with a board at 1280 and 390 px, with each remaining difference listed for the human (SC-001); by hand the keyboard only, 320 px, 200% text (also an accessibility check there, which is not automated, as the human decided), fonts blocked, forced colours and a print preview of the terms (SC-002, quickstart.md); no old colour, font or light mode anywhere (SC-006)
 
 ---
 
