@@ -1,6 +1,6 @@
 <script lang="ts">
   import Button from "@lights-out/ui/button";
-  import { RefreshCw } from "@lights-out/ui/icons";
+  import { MapPinOff, RefreshCw, WifiOff, Wrench } from "@lights-out/ui/icons";
   import Link from "@lights-out/ui/link";
   import PageTitle from "@lights-out/ui/page-title";
   import { onMount, tick } from "svelte";
@@ -24,6 +24,8 @@
     return error.code === "service_unavailable" ? "lostConnection" : "unexpected";
   });
   const { title, text } = $derived(texts[kind]);
+  const icons = { unknownPage: MapPinOff, lostConnection: WifiOff, unexpected: Wrench };
+  const Icon = $derived(icons[kind]);
 
   let retryButton = $state<HTMLButtonElement>();
 
@@ -56,6 +58,8 @@
 </svelte:head>
 
 <div class="mx-auto flex max-w-160 flex-col gap-6 sm:gap-8">
+  <!-- Only a picture: the title says the same, so screen readers skip it. -->
+  <Icon aria-hidden="true" class="size-12 text-primary sm:size-16" />
   <PageTitle {title} {text} />
   <div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
     {#if kind !== "unknownPage"}
