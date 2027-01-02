@@ -1,5 +1,6 @@
 import { type Page } from "@playwright/test";
 import { expect, test } from "../support/connection.ts";
+import { loseConnection, openUnexpectedError, traceId } from "../support/errors.ts";
 import {
   announcement,
   appVersion,
@@ -58,7 +59,6 @@ const retryButton = (page: Page) =>
   page.getByRole("main").getByRole("button", { name: english.error_page_retry });
 /** The only button of an error page, whatever its name is at the moment. */
 const mainButton = (page: Page) => page.getByRole("main").getByRole("button");
-const traceId = (page: Page) => page.getByRole("main").getByText(/^[0-9a-f]{32}$/);
 
 async function open(page: Page, path: string): Promise<void> {
   const response = await page.goto(path, { waitUntil: "networkidle" });
@@ -78,32 +78,6 @@ async function textWithoutReference(page: Page): Promise<string> {
     return copy.textContent!;
   });
   return text.replaceAll(reference, "").replace(/\s+/g, " ");
-}
-
-/**
- * A real error of the web server that is not an unknown page, without any code made for tests: the
- * browser sends a form to a page that takes none.
- */
-async function openUnexpectedError(page: Page): Promise<void> {
-  await openStatus(page);
-  const [response] = await Promise.all([
-    page.waitForNavigation({ waitUntil: "networkidle" }),
-    page.evaluate(() => {
-      const form = document.body.appendChild(document.createElement("form"));
-      form.method = "post";
-      form.action = "/status";
-      form.submit();
-    }),
-  ]);
-  expect(response?.status()).toBe(405);
-  await page.evaluate(() => document.fonts.ready);
-}
-
-/** Opens the status page, loses the connection and asks for a refresh with the keyboard. */
-async function loseConnection(page: Page): Promise<void> {
-  await refreshButton(page).focus();
-  await page.context().setOffline(true);
-  await page.keyboard.press("Enter");
 }
 
 /**

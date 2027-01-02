@@ -113,3 +113,42 @@ export async function lastChecked(page: Page): Promise<number> {
   );
   return Date.parse((await time.textContent())!.trim());
 }
+
+/** The picture before the words of a state or a message, which screen readers leave out. */
+const icons = "svg, img, [aria-hidden=true]";
+
+/**
+ * Each state of a part has its words and an icon. Returns the pictures of the icons with all colours
+ * replaced, as a player sees them who cannot tell the colours apart.
+ */
+export async function stateIcons(page: Page): Promise<string[]> {
+  await page.emulateMedia({ forcedColors: "active" });
+  const pictures = [];
+  for (const part of ["API", "Database"]) {
+    const icon = value(currentState(page), part).locator(icons).first();
+    await expect(icon, `icon of the state of the ${part}`).toBeVisible();
+    pictures.push((await icon.screenshot()).toString("base64"));
+  }
+  await page.emulateMedia({ forcedColors: null });
+  return pictures;
+}
+
+/** A message of a state starts with an icon, left of its title. */
+export async function expectMessageIcon(page: Page, title: string): Promise<void> {
+  const words = shown(page, title);
+  await expect(words).toBeVisible();
+  const found = await words.evaluate((element, selector) => {
+    const line = element.getBoundingClientRect();
+    return [...document.querySelectorAll(`main :is(${selector})`)].filter((icon) => {
+      const box = icon.getBoundingClientRect();
+      return (
+        box.width >= 12 &&
+        box.right <= line.left + 1 &&
+        box.right > line.left - 40 &&
+        box.top < line.bottom &&
+        box.bottom > line.top
+      );
+    }).length;
+  }, icons);
+  expect(found, `icon before "${title}"`).toBeGreaterThan(0);
+}

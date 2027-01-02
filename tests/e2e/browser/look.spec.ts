@@ -10,10 +10,24 @@ import {
   passwordField,
   text,
 } from "../support/accounts.ts";
-import { bannerLink, skipLink } from "../support/checks.ts";
+import {
+  bannerLink,
+  expectAccessible,
+  expectFitsSmallScreen,
+  skipLink,
+} from "../support/checks.ts";
 import { expect, test } from "../support/connection.ts";
+import { loseConnection, openUnexpectedError, traceId } from "../support/errors.ts";
 import { newEmail } from "../support/mail.ts";
-import { productName, shown } from "../support/status.ts";
+import {
+  expectMessageIcon,
+  messages,
+  offlineUrl,
+  openStatus,
+  productName,
+  shown,
+  stateIcons,
+} from "../support/status.ts";
 
 // The racing look of specs/005-redesign, as a visitor sees it. The shared check of every page is in
 // pages.spec.ts, and the behaviour of the forms in the tests of their own features.
@@ -385,3 +399,155 @@ for (const [path, width] of [
     expect(moving, "animations").toBe(0);
   });
 }
+
+// ---------------------------------------------------------------------------------------------
+// US2-AS3: the states of the status page. "Database does not answer" is in the outage tests.
+
+test("US2-AS3 a service that does not answer is told by icons and words, not only by colour", async ({
+  page,
+}) => {
+  await openStatus(page);
+  const [working] = await stateIcons(page);
+
+  await openStatus(page, offlineUrl());
+  await expectMessageIcon(page, messages.unavailable.title);
+  const [unavailable, unknown] = await stateIcons(page);
+  expect(new Set([working, unavailable, unknown]).size, "each state has its own icon").toBe(3);
+});
+
+// ---------------------------------------------------------------------------------------------
+// US2-AS4 and SC-002: error pages. Their texts and buttons are in us6-base-page.spec.ts.
+
+test("US2-AS4 the reference of an unexpected error can be selected and copied", async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await openUnexpectedError(page);
+  const reference = (await traceId(page).innerText()).trim();
+
+  await traceId(page).click({ clickCount: 3 });
+  await page.keyboard.press("ControlOrMeta+c");
+  const copied = await page.evaluate(() => navigator.clipboard.readText());
+  expect(copied.trim()).toBe(reference);
+});
+
+test("SC-002 US2-AS4 the unexpected error page is accessible and fits a small screen", async ({
+  page,
+}) => {
+  await openUnexpectedError(page);
+  await expect(traceId(page)).toBeVisible();
+
+  await expectAccessible(page);
+  await expectFitsSmallScreen(page, "unexpected error");
+});
+
+test("SC-002 US2-AS4 the page for no connection is accessible and fits a small screen", async ({
+  page,
+}) => {
+  await openStatus(page);
+  await loseConnection(page);
+  await expect(heading(page)).toHaveText("No connection");
+
+  await expectAccessible(page);
+  await expectFitsSmallScreen(page, "no connection");
+});
+
+/**
+ * The plain page that is shown when not even the layout can be. No visitor can ask for it: the
+ * header is the one with which the web server asks itself, so that it does not try again without end.
+ */
+async function openPlainError(page: Page): Promise<void> {
+  await page.route(`**${plainErrorPath}`, (route) =>
+    route.continue({ headers: { ...route.request().headers(), "x-sveltekit-error": "true" } }),
+  );
+  const response = await page.goto(plainErrorPath, { waitUntil: "networkidle" });
+  expect(response?.status()).toBe(404);
+  // It is the plain page: the normal error page has the header and the footer.
+  await expect(page.getByRole("contentinfo")).toHaveCount(0);
+}
+const plainErrorPath = "/this-page-does-not-exist";
+
+test("SC-002 the plain error page is accessible, fits a small screen and loads nothing", async ({
+  page,
+}) => {
+  const requests: string[] = [];
+  page.on("request", (request) => requests.push(new URL(request.url()).pathname));
+  await openPlainError(page);
+
+  await expect(page.getByText("Something went wrong")).toBeVisible();
+  await expect(page.getByText("404", { exact: true })).toBeVisible();
+  await expectAccessible(page);
+  await expectFitsSmallScreen(page, "plain error page");
+  expect(requests, "only the page itself is loaded").toEqual([plainErrorPath]);
+});
+
+test("FR-002 US2-AS4 a device in light mode gets the dark look of the plain error page", async ({
+  page,
+}) => {
+  await page.emulateMedia({ colorScheme: "light" });
+  await openPlainError(page);
+
+  const inLightMode = await picture(page);
+  expect(await brightness(page, inLightMode), "brightness of the page").toBeLessThan(dark);
+  await expect(page.locator("html")).toHaveCSS("color-scheme", "dark");
+  await page.emulateMedia({ colorScheme: "dark" });
+  expect((await picture(page)).equals(inLightMode), "the same in dark mode").toBe(true);
+});
+
+// ---------------------------------------------------------------------------------------------
+// FR-006: the tab icon, "logo mark A" on the board of the components: today's mark in orange
+
+test("FR-006 the tab icon is the mark with four lights in the new orange", async ({
+  page,
+  request,
+}) => {
+  await page.goto("/");
+  const href = (await page.locator('head link[rel~="icon"]').getAttribute("href"))!;
+  const served = await request.get(new URL(href, page.url()).href);
+  expect(served.status()).toBe(200);
+
+  const icon = await page.context().newPage();
+  const look = await icon.evaluate(
+    async (svg) => {
+      const image = new Image();
+      image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+      await image.decode();
+      const size = 64;
+      const context = new OffscreenCanvas(size, size).getContext("2d")!;
+      context.drawImage(image, 0, 0, size, size);
+      /** `x` and `y` from 0 to 1. The orange is `primary` in contracts/look.md. */
+      const colourAt = (x: number, y: number) => {
+        const [r, g, b, a] = context.getImageData(x * size, y * size, 1, 1).data;
+        if (a < 250) return "none";
+        if (Math.abs(r - 255) <= 8 && Math.abs(g - 90) <= 8 && Math.abs(b - 54) <= 8)
+          return "orange";
+        return Math.max(r, g, b) < 70 ? "dark" : `rgb(${r}, ${g}, ${b})`;
+      };
+      // The top right light is out: a ring, so some of its quarter is dark.
+      let darkAroundTopRight = false;
+      for (let x = 0.55; x < 0.9; x += 1 / size) {
+        darkAroundTopRight ||= colourAt(x, 0.28) === "dark";
+      }
+      return {
+        background: [colourAt(0.5, 0.1), colourAt(0.5, 0.5), colourAt(0.1, 0.5)],
+        topLeft: colourAt(0.28, 0.28),
+        bottomLeft: colourAt(0.28, 0.72),
+        bottomRight: colourAt(0.72, 0.72),
+        topRight: colourAt(0.72, 0.28),
+        darkAroundTopRight,
+      };
+    },
+    await served.text(),
+  );
+  await icon.close();
+
+  expect(look).toEqual({
+    background: ["orange", "orange", "orange"],
+    topLeft: "dark",
+    bottomLeft: "dark",
+    bottomRight: "dark",
+    topRight: "orange",
+    darkAroundTopRight: true,
+  });
+});
