@@ -50,5 +50,5 @@
     </div>
   </form>
   <!-- Pointing at a link to a private page must not keep a session alive. -->
-  <p data-sveltekit-preload-data="off"><Link href="/account">{m.delete_account_back()}</Link></p>
+  <p data-sveltekit-preload-data="false"><Link href="/account">{m.delete_account_back()}</Link></p>
 </div>

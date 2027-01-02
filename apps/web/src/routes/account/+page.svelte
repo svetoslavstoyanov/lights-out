@@ -80,7 +80,7 @@
     </Card>
     <!-- The links to change something. Pointing at a link to a private page must not keep a
          session alive. -->
-    <div data-sveltekit-preload-data="off">
+    <div data-sveltekit-preload-data="false">
       <LinkList links={changes} />
     </div>
     <!-- As wide as its text, and on small screens as the column. -->
@@ -91,7 +91,7 @@
     </form>
     <!-- Last and behind a line, apart from everyday actions. Pointing at a link to a private page
          must not keep a session alive. -->
-    <p class="border-t pt-6" data-sveltekit-preload-data="off">
+    <p class="border-t pt-6" data-sveltekit-preload-data="false">
       <Link href="/account/delete">{m.account_delete_link()}</Link>
     </p>
   </div>
