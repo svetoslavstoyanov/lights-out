@@ -21,7 +21,7 @@ The generated client and `openapi/v1.json` are remade with `vp run generate`.
 ## Browser: `lib/session-link.svelte.ts`
 
 - State `null`, `true` or `false`. It changes only in the browser, never while the server renders.
-- `check()` runs after every navigation, including the first, and on `pageshow` with `persisted`. Nothing waits for it.
+- `check()` runs after every navigation, including the first, on `pageshow` with `persisted`, and after `refreshPage` has loaded the data again, which is no navigation. Nothing waits for it.
 - Any failure, also an answer that is not `{ loggedIn: boolean }`, gives `null`. It never throws and never opens an error page.
 - `set(value)` is for a form whose redirect proves the state: login `true`, logout and deletion `false`. It is set before the next page appears. `createActionForm` gets an option for it.
 - Only the answer to the latest check counts, and `set` makes all earlier checks old.
