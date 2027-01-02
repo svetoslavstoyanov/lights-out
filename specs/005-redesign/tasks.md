@@ -81,7 +81,7 @@ description: "Tasks for the redesign"
 
 ### Check User Story 2
 
-- [ ] T020 [QA] [US2] Run all tests except the slow `verify:tooling`, list requirements of spec.md that are not met, not tested or unclear, and check the story in the browser against the Penpot boards at 1280 and 390 px; turn each bug into a failing test
+- [X] T020 [QA] [US2] Run all tests except the slow `verify:tooling`, list requirements of spec.md that are not met, not tested or unclear, and check the story in the browser against the Penpot boards at 1280 and 390 px; turn each bug into a failing test
 
 **Checkpoint**: every page has the new look. Push and fix failed checks.
 
