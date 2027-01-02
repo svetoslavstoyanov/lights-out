@@ -68,7 +68,7 @@ description: "Tasks for the redesign"
 
 ### Acceptance tests for User Story 2 (REQUIRED)
 
-- [ ] T013 [QA] [US2] Browser acceptance tests in tests/e2e/browser/look.spec.ts: US2-AS3 the status page tells "database or service does not answer" with an icon and words; AS4 unknown address, unexpected error and no connection show the error layout with a reference that can be selected and copied; SC-002 `expectAccessible` and `expectFitsSmallScreen` (320 px, 200% text) on the unexpected error, no connection and plain error.html (the unknown address is in pages.spec.ts); FR-006 the tab icon is the mark with four lights in the new orange. AS1 and AS2 are covered by the existing behaviour tests and tests/e2e/browser/pages.spec.ts
+- [ ] T013 [QA] [US2] First, as the human agreed on 2027-01-02 if it stays small and fast: also run axe inside `expectFitsSmallScreen` (320 px, 100% and 200% text), time the browser tests before and after, and report the difference (SC-002). Then: Browser acceptance tests in tests/e2e/browser/look.spec.ts: US2-AS3 the status page tells "database or service does not answer" with an icon and words; AS4 unknown address, unexpected error and no connection show the error layout with a reference that can be selected and copied; SC-002 `expectAccessible` and `expectFitsSmallScreen` (320 px, 200% text) on the unexpected error, no connection and plain error.html (the unknown address is in pages.spec.ts); FR-006 the tab icon is the mark with four lights in the new orange. AS1 and AS2 are covered by the existing behaviour tests and tests/e2e/browser/pages.spec.ts
 
 ### Build for User Story 2
 
@@ -119,7 +119,7 @@ description: "Tasks for the redesign"
 
 - [ ] T030 [DEV] Remove light mode from the instructions and comments (FR-002): .claude/agents/designer.md, .specify/templates/overrides/tasks-template.md, scripts/colours.ts, and any other place that `git grep -niE "light mode|light and dark|prefers-color"` finds outside specs/ and .claude/addy/; the constitution is not changed
 - [ ] T031 [DEV] Check the download limits of every page (SC-004: 150 KB of scripts, 500 KB in total) with scripts/page-size.ts, and update docs/performance.md if it states measured sizes
-- [ ] T032 [QA] Full test run with `vp run verify`, and the whole feature in the browser: every page and state with a board at 1280 and 390 px, with each remaining difference listed for the human (SC-001); by hand the keyboard only, 320 px, 200% text (also an accessibility check there, which is not automated, as the human decided), fonts blocked, forced colours and a print preview of the terms (SC-002, quickstart.md); no old colour, font or light mode anywhere (SC-006)
+- [ ] T032 [QA] Full test run with `vp run verify`, and the whole feature in the browser: every page and state with a board at 1280 and 390 px, with each remaining difference listed for the human (SC-001); by hand the keyboard only, 320 px, 200% text, fonts blocked, forced colours and a print preview of the terms (SC-002, quickstart.md); no old colour, font or light mode anywhere (SC-006)
 
 ---
 
