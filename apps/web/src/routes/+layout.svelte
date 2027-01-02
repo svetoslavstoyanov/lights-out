@@ -1,7 +1,7 @@
 <script lang="ts">
   import "@lights-out/ui/styles.css";
   import Link from "@lights-out/ui/link";
-  import Mark from "@lights-out/ui/mark";
+  import StartLights from "@lights-out/ui/start-lights";
   import { afterNavigate, onNavigate } from "$app/navigation";
   import { correctAddress } from "#lib/history.ts";
   import { m } from "#lib/paraglide/messages.js";
@@ -31,7 +31,7 @@
     class="flex min-h-16 flex-wrap items-center justify-between gap-x-4 border-b px-4 py-2 font-heading text-xl font-bold wrap-anywhere sm:px-8"
   >
     <Link href="/" look="quiet">
-      <Mark />
+      <StartLights />
       <span class="min-w-0">{data.productName}</span>
     </Link>
     <!-- The same for everyone, because the layout must work without the server.
