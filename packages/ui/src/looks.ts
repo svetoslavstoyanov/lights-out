@@ -11,7 +11,7 @@ export const focusRing =
  * with wrapped text, trims its corners instead of widening the page.
  */
 export const buttonShape = [
-  "relative isolate inline-grid overflow-x-clip w-full min-w-0 items-center rounded-sm px-3 py-2 text-center font-heading font-extrabold uppercase italic wrap-anywhere sm:w-auto sm:px-6",
+  "relative isolate inline-grid overflow-x-clip w-full min-w-0 items-center rounded-sm px-5 py-2 text-center font-heading font-extrabold uppercase italic wrap-anywhere sm:w-auto sm:px-6",
   "before:absolute before:inset-x-2 before:inset-y-0 before:-z-10 before:-skew-x-16 before:rounded-sm before:border",
   focusRing,
 ];

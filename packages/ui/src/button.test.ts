@@ -97,7 +97,7 @@ describe("that deletes", () => {
   // The border belongs to the shape behind the text, so it adds nothing to the size.
   it("has the size and shape of the other buttons", () => {
     expect(classes(markup)).toEqual(
-      expect.arrayContaining(["min-h-14", "px-3", "sm:px-6", "before:-skew-x-16"]),
+      expect.arrayContaining(["min-h-14", "px-5", "sm:px-6", "before:-skew-x-16"]),
     );
     expectFocusRing(classes(markup));
   });
