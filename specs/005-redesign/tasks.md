@@ -44,14 +44,14 @@ description: "Tasks for the redesign"
 - [X] T006 [DESIGN] [P] [US1] New look of the controls, with their props unchanged: packages/ui/src/button.svelte (slant drawn by a pseudo-element, focus ring a rectangle, busy and disabled), field.svelte, text-field.svelte, password-field.svelte, show-password.svelte, checkbox.svelte, link.svelte and looks.ts (research.md, sections 3 and 4)
 - [X] T007 [DESIGN] [P] [US1] Errors and messages in packages/ui/src/field-error.svelte, message.svelte, hint-list.svelte and icons.ts: FR-003, own icon for each kind, centred, bar and own surface; a link inside an error has the normal text colour
 - [X] T008 [DESIGN] [P] [US1] Titles and cards in packages/ui/src/page-title.svelte and card.svelte: stripe behind the title, capitals from CSS only (FR-005), long titles wrap without overlap
-- [ ] T033 [QA] [US1] Found in T006: tests/e2e/browser/us2-log-in.spec.ts compares `innerText`, which returns the capitals of the CSS (FR-005); compare without relying on the display case, also for the labels that T015 may draw in capitals
+- [X] T033 [QA] [US1] Found in T006: tests/e2e/browser/us2-log-in.spec.ts compares `innerText`, which returns the capitals of the CSS (FR-005); compare without relying on the display case, also for the labels that T015 may draw in capitals
 - [X] T009 [DESIGN] [US1] Header, footer and two-part layout: new packages/ui/src/header-link.svelte (prop `loggedIn: boolean | null`, as wide and high as the longer link even when empty, contracts/session-check.md "Header"; the app passes `true` until US3) and packages/ui/src/two-part.svelte, both exported in packages/ui/package.json; in apps/web/src/routes/+layout.svelte the new header and footer, the two parts chosen by route identifier and never for an error page, and the transparent header on wide two-part pages (plan.md, "Design"); add `layout_tagline` to apps/web/messages/en.json and run `vp run generate`; update apps/web/src/routes/base-page.test.ts where needed
 - [X] T010 [DESIGN] [P] [US1] Lay out apps/web/src/routes/log-in/+page.svelte, sign-up/+page.svelte and sign-up/sent/+page.svelte as on their boards, including waiting and error states; texts and form wiring unchanged
 - [X] T011 [DESIGN] [P] [US1] Lay out apps/web/src/routes/confirm-email/+page.svelte, confirm-email/new/+page.svelte, forgot-password/+page.svelte and reset-password/+page.svelte as on their boards, including waiting, success and error states; texts and form wiring unchanged
 
 ### Check User Story 1
 
-- [ ] T012 [QA] [US1] Run all tests except the slow `verify:tooling`, list requirements of spec.md that are not met, not tested or unclear, and check the story in the browser against the Penpot boards at 1280 and 390 px; turn each bug into a failing test
+- [X] T012 [QA] [US1] Run all tests except the slow `verify:tooling`, list requirements of spec.md that are not met, not tested or unclear, and check the story in the browser against the Penpot boards at 1280 and 390 px; turn each bug into a failing test
 
 **Checkpoint**: User Story 1 works on its own. The other pages have the new colours and parts, but not yet their own layout. Ask the human once for permission to push and open the draft pull request (CLAUDE.md).
 
