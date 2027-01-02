@@ -311,6 +311,27 @@ for (const failure of ["an answer of 503", "no answer"]) {
   });
 }
 
+test("US3-AS2 FR-011 after Try again on the no-connection page, the wanted page has its link", async ({
+  page,
+  context,
+}) => {
+  await page.goto("/sign-up", { waitUntil: "networkidle" });
+  await expectHeader(page, "Log in");
+
+  await context.setOffline(true);
+  await page.getByRole("main").getByRole("link", { name: "Log in", exact: true }).click();
+  await expect(heading(page)).toHaveText("No connection");
+  // The check failed too, so a link seen later comes from a new check.
+  await expectHeader(page, "neither", "of the no-connection page");
+
+  await context.setOffline(false);
+  await button(page, "Try again").click();
+
+  await expect(page).toHaveURL("/log-in");
+  await expect(heading(page)).toHaveText("Log in");
+  await expectHeader(page, "Log in", "of the page that Try again led to");
+});
+
 /** The answer of the web server to one check: it is never stored and sets no cookie. */
 const expectAnswer = async (asked: Promise<APIResponse>, loggedIn: boolean, who: string) => {
   const response = await asked;
