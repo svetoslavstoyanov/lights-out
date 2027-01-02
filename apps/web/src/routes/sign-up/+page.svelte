@@ -40,7 +40,7 @@
   <title>{form.failure ? m.layout_page_title_error(title) : m.layout_page_title(title)}</title>
 </svelte:head>
 
-<div class="mx-auto flex max-w-md flex-col gap-6 sm:gap-8">
+<div class="mx-auto flex max-w-105 flex-col gap-6 sm:gap-8">
   <PageTitle title={m.sign_up_title()} />
   <div class="flex flex-col gap-6">
     <form method="POST" novalidate {@attach form.send} class="flex flex-col gap-6">
@@ -104,14 +104,11 @@
               {text}
             </Link>{:else}{text}{/if}{/each}
       </Checkbox>
-      <!-- As wide as its text, and on small screens as the form. -->
-      <div class="flex flex-col sm:flex-row">
-        <Button type="submit" busy={form.busy} busyLabel={m.sign_up_busy()}>
-          {m.sign_up_submit()}
-        </Button>
-      </div>
+      <Button type="submit" busy={form.busy} busyLabel={m.sign_up_busy()}>
+        {m.sign_up_submit()}
+      </Button>
     </form>
-    <p class="flex flex-wrap items-center gap-x-2 wrap-anywhere">
+    <p class="flex flex-col items-start gap-1 wrap-anywhere text-muted-foreground">
       {m.sign_up_have_account()}
       <Link href="/log-in">{m.log_in_link()}</Link>
     </p>
