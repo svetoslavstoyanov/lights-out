@@ -33,6 +33,7 @@ The page "Redesign - emails (proposal, HTML)" is not part of this feature.
 - Q: May the header show an old link while the new answer is on its way? → A: Yes, briefly. Not after logging in, logging out or deleting the account: then the new link appears with the next page.
 - Q: May a late link move the page? → A: No. The header keeps room for it from the start.
 - Q: Which fonts are used? → A: Roboto Condensed for titles, buttons and labels, and Inter for body text, chosen after seeing story 1. They replace the Barlow fonts that the boards show.
+- Q: Do the error pages have an icon, although their boards show none? → A: Yes. The unknown address, the unexpected error and no connection each have one with their words, and the boards get them too.
 - Q: Which error pages show a reference for support? → A: Those that show one today, the unexpected error. The unknown address and no connection show none, although a board does (FR-009, and the spec wins over a board).
 
 ## User Scenarios & Testing *(mandatory)*
