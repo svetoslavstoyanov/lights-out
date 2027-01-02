@@ -18,7 +18,7 @@ const english = {
   layout_skip: "Skip to content",
   layout_support: "Questions or problems?",
   layout_version: "Version {version}",
-  layout_account: "Account",
+  log_in_title: "Log in",
   layout_terms: "Terms of use",
   layout_privacy: "Privacy policy",
   layout_licences: "Licences",
@@ -47,8 +47,8 @@ const headerLinks = (page: Page) => page.getByRole("banner").getByRole("link");
 /** The product name, which leads to the start page. */
 const headerLink = (page: Page) =>
   page.getByRole("banner").getByRole("link", { name: productName(), exact: true });
-const accountLink = (page: Page) =>
-  page.getByRole("banner").getByRole("link", { name: english.layout_account, exact: true });
+const logInLink = (page: Page) =>
+  page.getByRole("banner").getByRole("link", { name: english.log_in_title, exact: true });
 const footerLink = (page: Page, name: string) =>
   page.getByRole("contentinfo").getByRole("link", { name, exact: true });
 const supportLink = (page: Page) =>
@@ -89,6 +89,8 @@ async function failDataRequests(page: Page) {
   const asked: string[] = [];
   await page.route("**/*", async (route) => {
     if (!["fetch", "xhr"].includes(route.request().resourceType())) return route.fallback();
+    // The header asks who is logged in, which is not the data of the page.
+    if (new URL(route.request().url()).pathname === "/session") return route.fallback();
     asked.push(route.request().url());
     await gate;
     return route.abort("internetdisconnected");
@@ -126,9 +128,9 @@ for (const path of paths) {
     await expect(announcement(page)).toHaveCount(1);
     await expect(announcement(page)).toHaveText("");
 
-    await expect(headerLinks(page)).toHaveText([productName(), english.layout_account]);
+    await expect(headerLinks(page)).toHaveText([productName(), english.log_in_title]);
     await expect(headerLink(page)).toHaveAttribute("href", "/");
-    await expect(accountLink(page)).toHaveAttribute("href", /^(\.\/|\/)?account$/);
+    await expect(logInLink(page)).toHaveAttribute("href", /^(\.\/|\/)?log-in$/);
     await expect(page.getByRole("banner").getByRole("img")).toHaveCount(0);
     await expect(page.getByRole("banner").getByRole("heading")).toHaveCount(0);
 

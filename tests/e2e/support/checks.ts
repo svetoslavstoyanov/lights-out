@@ -180,13 +180,15 @@ export interface PageCheck {
   submit?: Locator;
   /** The page has account data or a link's token, so the browser must not store it. */
   notStored?: boolean;
+  /** Whether the player is logged in, which decides the link of the header. */
+  loggedIn?: boolean;
   /** What the player typed or chose, which no language changes. */
   values?: string[];
   status?: number;
 }
 
 export async function checkPage(page: Page, path: string, check: PageCheck = {}): Promise<void> {
-  const { controls, submit, notStored, values = [], status = 200 } = check;
+  const { controls, submit, notStored, loggedIn, values = [], status = 200 } = check;
   const name = new URL(path, "http://app").pathname;
   // High enough that nothing scrolls between the two pictures of a control.
   await page.setViewportSize({ width: 1280, height: 1600 });
@@ -207,7 +209,9 @@ export async function checkPage(page: Page, path: string, check: PageCheck = {})
         bannerLink(page, productName()),
         twoPartPaths.includes(name) ? "shown on focus" : undefined,
       ],
-      ["account link", bannerLink(page, "Account")],
+      loggedIn
+        ? ["account link", bannerLink(page, "Account")]
+        : ["log-in link", bannerLink(page, "Log in")],
       ...controls,
     ]);
   }

@@ -226,6 +226,7 @@ for (const [name, path, check] of accountPages) {
     await logInToAccount(page, account);
     await checkPage(page, path, {
       notStored: true,
+      loggedIn: true,
       values: [account.email, account.displayName],
       ...check(page),
     });
