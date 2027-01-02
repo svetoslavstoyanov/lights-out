@@ -37,6 +37,9 @@ const logOutButton = (page: Page) => button(page, "Log out");
 const sessionCookie = async (context: BrowserContext) =>
   (await context.cookies()).find((cookie) => cookie.name === "session");
 
+const inOneCase = (lines: string[]) =>
+  lines.map((line) => line.trim().toLowerCase()).filter(Boolean);
+
 /** An account that the tests of one worker share. No test fails a login with it. */
 let shared: Promise<Details> | undefined;
 
@@ -54,18 +57,21 @@ test("US2-AS1 US2-AS4 US2-AS6 a visitor of the account page logs in, stays logge
   await logIn(page, account, { stay: true });
 
   await expectAccountPage(page, account);
-  const lines = (await main(page).innerText()).split("\n").map((line) => line.trim());
-  expect(lines.filter(Boolean)).toEqual([
-    "Your account",
-    "Display name",
-    account.displayName,
-    "Email address",
-    account.email,
-    "Change display name",
-    "Change password",
-    "Log out",
-    "Delete account",
-  ]);
+  // Everything that can be read. The look may show a text in capitals (specs/005-redesign, FR-005),
+  // so the case does not count here. The name and the address are compared exactly above.
+  expect(inOneCase((await main(page).innerText()).split("\n"))).toEqual(
+    inOneCase([
+      "Your account",
+      "Display name",
+      account.displayName,
+      "Email address",
+      account.email,
+      "Change display name",
+      "Change password",
+      "Log out",
+      "Delete account",
+    ]),
+  );
   const cookie = (await sessionCookie(context))!;
   expect(cookie).toMatchObject({ httpOnly: true, sameSite: "Lax", path: "/" });
   const days = (cookie.expires - Date.now() / 1000) / 86_400;
