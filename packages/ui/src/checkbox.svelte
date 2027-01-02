@@ -1,8 +1,8 @@
 <script lang="ts" module>
   const looks = {
-    normal: "border-input bg-card checked:border-primary checked:bg-primary",
-    error: "border-2 border-destructive bg-card checked:bg-primary",
-    busy: "border-dashed border-input bg-muted",
+    normal: "border-2 border-input-strong bg-field checked:bg-primary",
+    error: "border-2 border-destructive bg-field checked:bg-primary",
+    busy: "border-2 border-dashed border-input-strong bg-field-disabled",
   };
 </script>
 
@@ -70,7 +70,7 @@
         {onchange}
         {onblur}
         class={[
-          "peer col-start-1 row-start-1 size-6 appearance-none rounded-md border",
+          "peer col-start-1 row-start-1 size-6 appearance-none rounded-sm",
           looks[busy ? "busy" : wrong ? "error" : "normal"],
           focusRing,
         ]}

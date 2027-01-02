@@ -19,21 +19,23 @@ describe.each([undefined, "text", "inline", "quiet", "main", "second"] as const)
   },
 );
 
-it("in a text is always underlined, and more so on hover and while pressed", () => {
+it("that stands alone is bold, and underlined only on hover and while pressed", () => {
+  expect(classes()).not.toContain("underline");
   expect(classes()).toEqual(
     expect.arrayContaining([
-      "text-primary",
-      "underline",
-      "decoration-1",
-      "hover:decoration-2",
-      "active:decoration-2",
+      "text-link",
+      "font-bold",
+      "hover:underline",
+      "active:underline",
       "active:text-foreground",
     ]),
   );
 });
 
-it("inside a sentence looks the same, but wraps with the words around it", () => {
-  expect(classes("inline")).toEqual(expect.arrayContaining(["text-primary", "underline"]));
+it("inside a sentence is always underlined, and wraps with the words around it", () => {
+  expect(classes("inline")).toEqual(
+    expect.arrayContaining(["text-link", "underline", "decoration-1", "hover:decoration-2"]),
+  );
   expect(show("inline")).not.toMatch(/inline-block|inline-flex/);
 });
 
@@ -47,15 +49,15 @@ it("that is quiet is underlined only on hover and while pressed", () => {
 it.each([
   ["text", "leading-6"],
   ["quiet", "min-h-6"],
-  ["main", "min-h-11"],
-  ["second", "min-h-11"],
+  ["main", "min-h-14"],
+  ["second", "min-h-14"],
 ] as const)("with the look %s is high enough to hit", (look, height) => {
   expect(classes(look)).toContain(height);
 });
 
 it.each([
-  ["main", "bg-primary"],
-  ["second", "bg-card"],
+  ["main", "before:bg-primary"],
+  ["second", "before:border-input-strong"],
 ] as const)("with the look %s has the colour of that button", (look, colour) => {
   expect(classes(look)).toContain(colour);
 });

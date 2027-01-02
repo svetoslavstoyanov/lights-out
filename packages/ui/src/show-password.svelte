@@ -16,7 +16,7 @@
   type="button"
   aria-pressed={shown}
   onclick={() => (shown = !shown)}
-  class="-m-0.5 grid min-h-11 w-11 shrink-0 place-items-center rounded-lg text-foreground -outline-offset-4 focus-visible:outline-2 focus-visible:outline-ring"
+  class="-m-0.5 grid min-h-12 w-12 shrink-0 place-items-center rounded-sm text-foreground -outline-offset-4 focus-visible:outline-2 focus-visible:outline-ring"
 >
   <span class="sr-only">{label}</span>
   {#if shown}<EyeOff class="size-5" />{:else}<Eye class="size-5" />{/if}

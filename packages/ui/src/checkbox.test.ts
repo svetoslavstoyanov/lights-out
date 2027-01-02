@@ -48,7 +48,7 @@ it("stays in the form and keeps its focus while the form is sent", () => {
   const markup = show({ busy: true, checked: true });
   expect(attribute(markup, "input", "aria-disabled")).toBe("true");
   expect(markup).not.toMatch(/\sdisabled/);
-  expect(box(markup)).toEqual(expect.arrayContaining(["border-dashed", "bg-muted"]));
+  expect(box(markup)).toEqual(expect.arrayContaining(["border-dashed", "bg-field-disabled"]));
   expect(box(markup)).not.toContain("checked:bg-primary");
   expect(show()).not.toContain("aria-disabled");
 });

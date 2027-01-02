@@ -33,17 +33,28 @@ describe("at rest", () => {
   });
 
   it.each([
-    [undefined, ["bg-primary", "hover:bg-primary/90", "active:bg-primary/85"]],
-    ["main", ["bg-primary", "hover:bg-primary/90", "active:bg-primary/85"]],
-    ["second", ["bg-card", "border-input", "hover:bg-muted", "active:bg-secondary"]],
-    ["destructive", ["bg-card", "hover:bg-destructive/10", "active:bg-destructive/20"]],
+    [undefined, ["before:bg-primary", "hover:before:bg-primary/90", "active:before:bg-primary/85"]],
+    ["main", ["before:bg-primary", "hover:before:bg-primary/90", "active:before:bg-primary/85"]],
+    [
+      "second",
+      ["before:border-input-strong", "hover:before:bg-muted", "active:before:bg-secondary"],
+    ],
+    ["destructive", ["hover:before:bg-destructive/10", "active:before:bg-destructive/20"]],
   ] as const)("with the look %s reacts to the pointer", (look, expected) => {
     expect(classes(show({ look }))).toEqual(expect.arrayContaining([...expected]));
   });
 
   it("is at least 44 px high and shows the keyboard focus", () => {
-    expect(classes(show())).toContain("min-h-11");
+    expect(classes(show())).toContain("min-h-14");
     expectFocusRing(classes(show()));
+  });
+
+  // The button itself stays a rectangle, so that the focus ring is one and nothing is clipped.
+  it("is slanted by a shape behind its text, whose border shows in forced colours", () => {
+    expect(classes(show())).toEqual(
+      expect.arrayContaining(["before:-skew-x-16", "before:border", "before:border-transparent"]),
+    );
+    expect(classes(show())).not.toContain("-skew-x-16");
   });
 });
 
@@ -52,14 +63,16 @@ describe("that deletes", () => {
 
   it("is told apart by a thick border and text of the warning colour, not by a fill", () => {
     expect(classes(markup)).toEqual(
-      expect.arrayContaining(["border-2", "border-destructive", "text-destructive", "bg-card"]),
+      expect.arrayContaining(["before:border-2", "before:border-destructive", "text-destructive"]),
     );
-    expect(classes(markup)).not.toContain("bg-primary");
+    expect(classes(markup)).not.toContain("before:bg-primary");
   });
 
-  // Each side of the content takes back the pixel that the thicker border adds.
+  // The border belongs to the shape behind the text, so it adds nothing to the size.
   it("has the size and shape of the other buttons", () => {
-    expect(classes(markup)).toEqual(expect.arrayContaining(["*:-m-px", "min-h-11", "px-4"]));
+    expect(classes(markup)).toEqual(
+      expect.arrayContaining(["min-h-14", "px-6", "before:-skew-x-16"]),
+    );
     expectFocusRing(classes(markup));
   });
 
@@ -86,9 +99,16 @@ describe("disabled", () => {
   it.each(["main", "second", "destructive"] as const)("the look %s has a dashed border", (look) => {
     const markup = show({ look, disabled: true });
     expect(markup).toMatch(/<button[^>]* disabled/);
-    expect(classes(markup)).toEqual(expect.arrayContaining(["border-dashed", "bg-muted"]));
+    expect(classes(markup)).toEqual(
+      expect.arrayContaining([
+        "before:border-dashed",
+        "before:border-input-strong",
+        "before:bg-muted",
+        "text-muted-foreground",
+      ]),
+    );
     expect(markup).not.toMatch(/hover:|active:/);
-    expect(classes(markup)).not.toEqual(expect.arrayContaining(["border-2"]));
+    expect(classes(markup)).not.toContain("before:border-2");
   });
 
   it("is never busy at the same time", () => {
@@ -105,7 +125,7 @@ describe("busy", () => {
   it("says so without losing the keyboard focus, and does not react to the pointer", () => {
     expect(busy).toMatch(/<button[^>]* aria-disabled="true"/);
     expect(busy).not.toMatch(/\sdisabled|hover:|active:/);
-    expect(classes(busy)).toContain("bg-secondary");
+    expect(classes(busy)).toContain("before:bg-secondary");
     expectFocusRing(classes(busy));
   });
 

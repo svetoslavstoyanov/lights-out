@@ -44,9 +44,9 @@
   class={[
     buttonShape,
     disabled
-      ? "border-dashed border-input bg-muted text-muted-foreground"
+      ? "text-muted-foreground before:border-dashed before:border-input-strong before:bg-muted"
       : busy
-        ? "border-transparent bg-secondary text-secondary-foreground"
+        ? "text-secondary-foreground before:bg-secondary"
         : buttonLooks[look],
   ]}
 >

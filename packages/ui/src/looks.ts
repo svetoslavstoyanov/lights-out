@@ -2,9 +2,16 @@
 export const focusRing =
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
-/** The shape of a button, also for a link that looks like one. Below `sm` it fills the width. */
+/**
+ * The shape of a button, also for a link that looks like one. Below `sm` it fills the width.
+ *
+ * The slant is drawn behind the text, so that the button stays a rectangle: its focus ring is one,
+ * and nothing is clipped. The border of the shape, transparent where it is not seen, shows the shape
+ * when the visitor's own colours replace the fill.
+ */
 export const buttonShape = [
-  "inline-grid min-h-11 w-full min-w-0 items-center rounded-lg border px-4 py-2 text-center font-semibold wrap-anywhere sm:w-auto",
+  "relative isolate inline-grid min-h-14 w-full min-w-0 items-center rounded-sm px-6 py-2 text-center font-heading text-2xl font-extrabold uppercase italic wrap-anywhere sm:w-auto",
+  "before:absolute before:inset-x-2 before:inset-y-0 before:-z-10 before:-skew-x-16 before:rounded-sm before:border before:border-transparent",
   focusRing,
 ];
 
@@ -12,13 +19,11 @@ export const buttonShape = [
 export const buttonContent =
   "col-start-1 row-start-1 inline-flex items-center justify-center gap-2 [&_svg]:size-5 [&_svg]:shrink-0";
 
-/**
- * The main action, one beside it with less weight, and one that deletes. The last has a thicker
- * border, and its content takes back that pixel on each side, so that all have the same size.
- */
+/** The main action, one beside it with less weight, and one that deletes, with a thicker border. */
 export const buttonLooks = {
-  main: "border-transparent bg-primary text-primary-foreground hover:bg-primary/90 active:bg-primary/85",
-  second: "border-input bg-card text-card-foreground hover:bg-muted active:bg-secondary",
+  main: "text-primary-foreground before:bg-primary hover:before:bg-primary/90 active:before:bg-primary/85",
+  second:
+    "text-foreground before:border-input-strong hover:before:bg-muted active:before:bg-secondary",
   destructive:
-    "border-2 border-destructive bg-card text-destructive hover:bg-destructive/10 active:bg-destructive/20 *:-m-px",
+    "text-destructive before:border-2 before:border-destructive hover:before:bg-destructive/10 active:before:bg-destructive/20",
 };
