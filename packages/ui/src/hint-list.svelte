@@ -11,8 +11,8 @@
 </script>
 
 <div class="flex flex-col gap-3 wrap-anywhere">
-  <h2 class="text-xl font-semibold">{title}</h2>
-  <ul class="flex list-disc flex-col gap-3 pl-4.5 marker:text-muted-foreground">
+  <h2 class="text-2xl font-semibold uppercase">{title}</h2>
+  <ul class="flex list-disc flex-col gap-3 pl-4.5 marker:text-primary">
     {#each items as { text, link } (text)}
       <li>
         <p>{text}</p>

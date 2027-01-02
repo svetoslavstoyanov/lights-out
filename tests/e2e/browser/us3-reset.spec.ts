@@ -78,7 +78,7 @@ test("US3-AS2 a used link says so and cannot set another password", async ({ pag
   await expect(main(page).locator("input, button")).toHaveCount(0);
 });
 
-test("US3-AS2 after a reset, neither the Account link nor the back button shows the account", async ({
+test("US3-AS2 after a reset, neither the back button nor the account's address shows the account", async ({
   page,
   browser,
 }) => {
@@ -96,7 +96,9 @@ test("US3-AS2 after a reset, neither the Account link nor the back button shows 
     await expect(page).toHaveURL(askedToLogIn, { timeout: 500 });
   }).toPass({ timeout: 15_000 });
 
-  await bannerLink(page, "Account").click();
+  await expect(bannerLink(page, "Log in")).toBeVisible();
+  await expect(bannerLink(page, "Account")).toHaveCount(0);
+  await page.goto("/account", { waitUntil: "networkidle" });
   await expect(page).toHaveURL(askedToLogIn);
   await expect(page.locator("body")).not.toContainText(account.email);
 });

@@ -3,6 +3,7 @@ using System.Net;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 using LightsOut.Api.AcceptanceTests.Support;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -75,6 +76,7 @@ public class EndpointTests(EndpointHost shared) : IClassFixture<EndpointHost>
         await CallAsync("POST", "email-confirmations", new { token, password = player.Password });
         await CallAsync("POST", "sessions", new { email = player.Email, password = player.Password, stayLoggedIn = true });
         await CallAsync("GET", "account");
+        await CallAsync("GET", "sessions/current");
         await CallAsync("POST", "display-name-changes", new { displayName = newName });
         await CallAsync("POST", "password-changes", new { currentPassword = player.Password, newPassword });
         await CallAsync("POST", "password-reset-emails", new { email = player.Email });
@@ -103,6 +105,7 @@ public class EndpointTests(EndpointHost shared) : IClassFixture<EndpointHost>
                 "POST sessions: 204" + Stays,
                 "GET account: 200" + Found
                     + $$"""{"displayName":"{{player.DisplayName}}","email":"{{player.Email}}"}""",
+                "GET sessions/current: 200" + Found + """{"loggedIn":true}""",
                 "POST display-name-changes: 204" + Done,
                 "POST password-changes: 204" + Stays,
                 "POST password-reset-emails: 202" + Done,
@@ -415,11 +418,12 @@ public class EndpointTests(EndpointHost shared) : IClassFixture<EndpointHost>
 
         foreach (var address in ApiDescription.Operations.GroupBy(one => one.Path))
         {
-            var allowed = address.Select(one => one.Method).ToArray();
+            // HTTP gives the methods in Allow no order, so both sides are sorted.
+            var allowed = address.Select(one => one.Method).Order(StringComparer.Ordinal).ToArray();
             foreach (var method in Methods.Except(allowed))
             {
                 var answer = await client.SendRawAsync(method, address.Key);
-                if (answer.Text != $"405 | Allow: {string.Join(", ", allowed)}{RawRequests.Error(405, "method_not_allowed")[3..]}")
+                if (WithSortedAllow(answer.Text) != $"405 | Allow: {string.Join(", ", allowed)}{RawRequests.Error(405, "method_not_allowed")[3..]}")
                 {
                     wrong.Add($"{method} {address.Key}: {answer.Text}");
                 }
@@ -430,6 +434,12 @@ public class EndpointTests(EndpointHost shared) : IClassFixture<EndpointHost>
 
         Assert.Empty(wrong);
     }
+
+    private static string WithSortedAllow(string answer) =>
+        Regex.Replace(
+            answer,
+            @"(?<=^405 \| Allow: )[^|]+?(?= \|)",
+            allow => string.Join(", ", allow.Value.Split(", ").Order(StringComparer.Ordinal)));
 
     private void AssertNotLogged(IEnumerable<string> secrets) =>
         Assert.All(secrets, secret =>

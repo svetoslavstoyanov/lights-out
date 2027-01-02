@@ -8,6 +8,7 @@ import {
   expectAccountPage,
   fillLogIn,
   heading,
+  link,
   logIn,
   logInButton,
   logInToAccount,
@@ -37,6 +38,9 @@ const logOutButton = (page: Page) => button(page, "Log out");
 const sessionCookie = async (context: BrowserContext) =>
   (await context.cookies()).find((cookie) => cookie.name === "session");
 
+const inOneCase = (lines: string[]) =>
+  lines.map((line) => line.trim().toLowerCase()).filter(Boolean);
+
 /** An account that the tests of one worker share. No test fails a login with it. */
 let shared: Promise<Details> | undefined;
 
@@ -54,18 +58,21 @@ test("US2-AS1 US2-AS4 US2-AS6 a visitor of the account page logs in, stays logge
   await logIn(page, account, { stay: true });
 
   await expectAccountPage(page, account);
-  const lines = (await main(page).innerText()).split("\n").map((line) => line.trim());
-  expect(lines.filter(Boolean)).toEqual([
-    "Your account",
-    "Display name",
-    account.displayName,
-    "Email address",
-    account.email,
-    "Change display name",
-    "Change password",
-    "Log out",
-    "Delete account",
-  ]);
+  // Everything that can be read. The look may show a text in capitals (specs/005-redesign, FR-005),
+  // so the case does not count here. The name and the address are compared exactly above.
+  expect(inOneCase((await main(page).innerText()).split("\n"))).toEqual(
+    inOneCase([
+      "Your account",
+      "Display name",
+      account.displayName,
+      "Email address",
+      account.email,
+      "Change display name",
+      "Change password",
+      "Log out",
+      "Delete account",
+    ]),
+  );
   const cookie = (await sessionCookie(context))!;
   expect(cookie).toMatchObject({ httpOnly: true, sameSite: "Lax", path: "/" });
   const days = (cookie.expires - Date.now() / 1000) / 86_400;
@@ -183,6 +190,41 @@ test("US2-AS8 FR-008 pointing at the header link 'Account' asks nothing of the p
   await headerAccount(page).click();
   await expectAccountPage(page, account);
   expect(asked.length, "requests seen when the link is chosen").toBeGreaterThan(0);
+});
+
+test("US2-AS8 FR-008 pointing at a link of an account page to a private page asks nothing of it", async ({
+  page,
+  browser,
+}) => {
+  const account = await (shared ??= createAccount(browser));
+  await logInToAccount(page, account);
+  const asked: string[] = [];
+  page.on("request", (request) => {
+    const { pathname } = new URL(request.url());
+    if (pathname.startsWith("/account")) asked.push(pathname);
+  });
+
+  for (const [path, names] of [
+    ["/account", ["Change display name", "Change password", "Delete account"]],
+    ["/account/display-name", ["Back to your account"]],
+    ["/account/password", ["Back to your account"]],
+    ["/account/delete", ["Back to your account"]],
+  ] as const) {
+    await page.goto(path, { waitUntil: "networkidle" });
+    asked.length = 0;
+    for (const name of names) {
+      await link(page, name).hover();
+      // Longer than the app waits before it reacts to a pointer that stays.
+      await page.waitForTimeout(500);
+      expect(asked, `requests after only pointing at "${name}" on ${path}`).toEqual([]);
+
+      // SvelteKit knows "false". What it does with another word, such as "off", it does not promise.
+      const setting = await link(page, name).evaluate((node) =>
+        node.closest("[data-sveltekit-preload-data]")!.getAttribute("data-sveltekit-preload-data"),
+      );
+      expect.soft(setting, `preload setting of "${name}" on ${path}`).toBe("false");
+    }
+  }
 });
 
 // Forms of other websites (research.md 11)

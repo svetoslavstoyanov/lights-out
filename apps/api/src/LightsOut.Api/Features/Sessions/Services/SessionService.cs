@@ -20,15 +20,8 @@ public sealed class SessionService(ISessionRepository sessions, TimeProvider tim
 
     public async Task<Guid?> FindAccountAsync(string? key)
     {
-        if (key?.Length != KeyLength)
-        {
-            return null;
-        }
-
-        var hash = HashOf(key);
         var now = time.GetUtcNow();
-        var session = await sessions.FindAsync(hash);
-        if (session is null || session.LastActivityAt <= now - IdleTime(session.StayLoggedIn))
+        if (await FindValidAsync(key, now) is not { } session)
         {
             return null;
         }
@@ -36,11 +29,13 @@ public sealed class SessionService(ISessionRepository sessions, TimeProvider tim
         var minuteAgo = now - TimeSpan.FromMinutes(1);
         if (session.LastActivityAt < minuteAgo)
         {
-            await sessions.SetLastActivityAsync(hash, now, before: minuteAgo);
+            await sessions.SetLastActivityAsync(HashOf(key!), now, before: minuteAgo);
         }
 
         return session.AccountId;
     }
+
+    public async Task<bool> IsValidAsync(string? key) => await FindValidAsync(key, time.GetUtcNow()) is not null;
 
     public async Task<Guid?> EndAsync(string? key) =>
         key?.Length == KeyLength ? await sessions.DeleteAsync(HashOf(key)) : null;
@@ -59,6 +54,14 @@ public sealed class SessionService(ISessionRepository sessions, TimeProvider tim
         await sessions.DeleteAllAsync(accountId);
         return (Add(accountId, current.StayLoggedIn), current.StayLoggedIn);
     }
+
+    /// <summary>Only reads. Without a key of the right length, it does not ask the database.</summary>
+    private async Task<SessionState?> FindValidAsync(string? key, DateTimeOffset now) =>
+        key?.Length == KeyLength
+            && await sessions.FindAsync(HashOf(key)) is { } session
+            && session.LastActivityAt > now - IdleTime(session.StayLoggedIn)
+            ? session
+            : null;
 
     /// <summary>A session ends when its last activity is this long ago.</summary>
     internal static TimeSpan IdleTime(bool stayLoggedIn) => stayLoggedIn ? TimeSpan.FromDays(14) : TimeSpan.FromHours(24);

@@ -29,7 +29,7 @@
   <title>{form.failure ? m.layout_page_title_error(title) : m.layout_page_title(title)}</title>
 </svelte:head>
 
-<div class="mx-auto flex max-w-md flex-col gap-6">
+<div class="mx-auto flex max-w-140 flex-col gap-6">
   <PageTitle title={m.change_password_title()} text={m.change_password_text()} />
   <form method="POST" novalidate {@attach form.send} class="flex flex-col gap-6">
     {#if form.failure}
@@ -71,5 +71,5 @@
     </div>
   </form>
   <!-- Pointing at a link to a private page must not keep a session alive. -->
-  <p data-sveltekit-preload-data="off"><Link href="/account">{m.delete_account_back()}</Link></p>
+  <p data-sveltekit-preload-data="false"><Link href="/account">{m.delete_account_back()}</Link></p>
 </div>

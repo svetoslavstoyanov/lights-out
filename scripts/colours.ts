@@ -1,5 +1,5 @@
 // Finds colours written directly in components: node scripts/colours.ts
-// Every colour comes from packages/tokens, so that light and dark mode and the contrast stay right.
+// Every colour comes from packages/tokens, so that the one dark look and its contrast stay right.
 //
 // It reads the `.svelte` files of packages/ui and apps/web, and the class lists in the `.ts` files
 // of packages/ui. It does not know what a string is for, so outside styles, `fill` and the like, the

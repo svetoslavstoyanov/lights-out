@@ -20,6 +20,7 @@
     values: { email: "", password: "", stayLoggedIn: false },
     answer: untrack(() => answer),
     busyText: m.log_in_busy(),
+    loggedInAfter: true,
   });
   /*
    * The visitor has sent the form since they arrived. `form.failure` alone cannot say it: it is
@@ -57,7 +58,7 @@
   <title>{failure ? m.layout_page_title_error(title) : m.layout_page_title(title)}</title>
 </svelte:head>
 
-<div class="mx-auto flex max-w-md flex-col gap-6 sm:gap-8">
+<div class="mx-auto flex max-w-105 flex-col gap-6 sm:gap-8">
   <PageTitle title={m.log_in_title()} />
   <div class="flex flex-col gap-6">
     <form
@@ -97,16 +98,13 @@
       >
         {m.log_in_stay()}
       </Checkbox>
-      <!-- As wide as its text, and on small screens as the form. -->
-      <div class="flex flex-col sm:flex-row">
-        <Button type="submit" busy={form.busy} busyLabel={m.log_in_busy()}>
-          {m.log_in_submit()}
-        </Button>
-      </div>
+      <Button type="submit" busy={form.busy} busyLabel={m.log_in_busy()}>
+        {m.log_in_submit()}
+      </Button>
     </form>
     <div class="flex flex-col gap-3">
       <p><Link href="/forgot-password">{m.log_in_forgot()}</Link></p>
-      <p class="flex flex-wrap items-center gap-x-2 wrap-anywhere">
+      <p class="flex flex-wrap items-center gap-x-3 wrap-anywhere text-muted-foreground">
         {m.log_in_no_account()}
         <Link href="/sign-up">{m.sign_up_link()}</Link>
       </p>

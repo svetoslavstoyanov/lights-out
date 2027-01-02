@@ -327,12 +327,12 @@ importers:
 
   packages/ui:
     dependencies:
-      '@fontsource-variable/exo-2':
-        specifier: 5.3.1
-        version: 5.3.1
-      '@fontsource-variable/sofia-sans':
-        specifier: 5.3.1
-        version: 5.3.1
+      '@fontsource/inter':
+        specifier: 6.0.2
+        version: 6.0.2
+      '@fontsource/roboto-condensed':
+        specifier: 6.0.1
+        version: 6.0.1
       '@lights-out/tokens':
         specifier: workspace:*
         version: link:../tokens
@@ -513,11 +513,11 @@ packages:
     resolution: {integrity: sha512-IkO+/KEUvwbVpiURZg+P7zF74z5Jxe0UgJxVni+RtoHQ6IZieXaO02kmadomap/q+l6bc/jdPGGqTjhuZnuz1Q==}
     engines: {node: ^20.19.0 || ^22.13.0 || >=24}
 
-  '@fontsource-variable/exo-2@5.3.1':
-    resolution: {integrity: sha512-7mcDHA9Kijt3JkAVEmyQJ+o8K5T0YSubvx4PS7r9PnboBBvIueLb7pg6FPknPzQEWcjHNqN9dhUZT/3Hz/GePw==}
+  '@fontsource/inter@6.0.2':
+    resolution: {integrity: sha512-lQb2D94cYgDZBCXDv8N9LUyogl7BaUOoCsn1moNssfGnNXQ0tb237OOjIor8CbF4j6i0QGPwn1pLi501eKofog==}
 
-  '@fontsource-variable/sofia-sans@5.3.1':
-    resolution: {integrity: sha512-qjgEQNQ1HWPF43WRbzQ76zElXdy1wOmQTOE/yVR1Ako+O+NFp0cVZcEW6yUqsrSkrmkYHgniJI/ijTKZw9uQsQ==}
+  '@fontsource/roboto-condensed@6.0.1':
+    resolution: {integrity: sha512-NeKozkOvzqgAb/qSa7Mgi+n/mIjidXUNJ13gm3ddVZCV4c7UwZrHAFOl726AJp7hMiORgo/Az4NnoFp0wbh6Rw==}
 
   '@hey-api/codegen-core@0.9.1':
     resolution: {integrity: sha512-s97jL1dgTMuiMHv2BZ1X4Tgd99Mf9GOvGdNqNcGwIMmnR+PgYNoraj4Zvp134MKsNCap/m7k0r0vKKnl56pj4w==}
@@ -2670,9 +2670,9 @@ snapshots:
       '@eslint/core': 1.2.1
       levn: 0.4.1
 
-  '@fontsource-variable/exo-2@5.3.1': {}
+  '@fontsource/inter@6.0.2': {}
 
-  '@fontsource-variable/sofia-sans@5.3.1': {}
+  '@fontsource/roboto-condensed@6.0.1': {}
 
   '@hey-api/codegen-core@0.9.1':
     dependencies:

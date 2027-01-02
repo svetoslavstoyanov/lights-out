@@ -11,24 +11,27 @@
     "./button": "./src/button.svelte",
     "./card": "./src/card.svelte",
     "./checkbox": "./src/checkbox.svelte",
+    "./header-link": "./src/header-link.svelte",
     "./hint-list": "./src/hint-list.svelte",
     "./icons": "./src/icons.ts",
     "./legal-page": "./src/legal-page.svelte",
     "./link": "./src/link.svelte",
-    "./mark": "./src/mark.svelte",
+    "./link-list": "./src/link-list.svelte",
     "./message": "./src/message.svelte",
     "./page-title": "./src/page-title.svelte",
     "./password-field": "./src/password-field.svelte",
+    "./start-lights": "./src/start-lights.svelte",
     "./status": "./src/status/index.ts",
     "./styles.css": "./src/styles.css",
-    "./text-field": "./src/text-field.svelte"
+    "./text-field": "./src/text-field.svelte",
+    "./two-part": "./src/two-part.svelte"
   },
   "scripts": {
     "check": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings"
   },
   "dependencies": {
-    "@fontsource-variable/exo-2": "5.3.1",
-    "@fontsource-variable/sofia-sans": "5.3.1",
+    "@fontsource/inter": "6.0.2",
+    "@fontsource/roboto-condensed": "6.0.1",
     "@lights-out/tokens": "workspace:*",
     "@lucide/svelte": "1.96.0",
     "shadcn-svelte": "1.8.2",

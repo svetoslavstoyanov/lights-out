@@ -15,7 +15,7 @@
   <title>{title}</title>
 </svelte:head>
 
-<div class="mx-auto flex max-w-md flex-col gap-6 sm:gap-8">
+<div class="mx-auto flex max-w-140 flex-col gap-6 sm:gap-8">
   <PageTitle title={m.account_deleted_title()} text={m.account_deleted_text()} />
   <!-- As wide as its text, and on small screens as the column. -->
   <div class="flex flex-col sm:flex-row">

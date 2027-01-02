@@ -60,7 +60,7 @@ it.each([
   const { title, body } = show(failed(code, message));
 
   expect(title).toBe("Error: Delete your account - Test Product");
-  expect(body).toContain("lucide-triangle-alert ");
+  expect(body).toContain('data-kind="error"');
   expect(body.indexOf(message)).toBeGreaterThan(-1);
   expect(body.indexOf(message)).toBeLessThan(body.indexOf("<input"));
   expect(links(body)).toEqual(["/privacy", "/account"]);

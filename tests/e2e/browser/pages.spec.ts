@@ -19,10 +19,9 @@ import {
 import { checkPage, type PageCheck } from "../support/checks.ts";
 import { test } from "../support/connection.ts";
 
-// One check of each page: axe finds nothing in light and dark mode, it fits 320 pixels also with
-// 200% text, a form with errors passes the same, the keyboard reaches its controls in order with a
-// visible focus, and every text is in the test language. The status page is in
-// us2-accessibility.spec.ts.
+// One check of each page: axe finds nothing, it fits 320 pixels also with 200% text, a form with
+// errors passes the same, the keyboard reaches its controls in order with a visible focus, and every
+// text is in the test language. The status page is in us2-accessibility.spec.ts.
 
 const unknownPath = "/this-page-does-not-exist";
 
@@ -227,6 +226,7 @@ for (const [name, path, check] of accountPages) {
     await logInToAccount(page, account);
     await checkPage(page, path, {
       notStored: true,
+      loggedIn: true,
       values: [account.email, account.displayName],
       ...check(page),
     });

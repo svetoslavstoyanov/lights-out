@@ -7,9 +7,11 @@ const app = vi.hoisted(() => ({
   page: {} as { url: URL; error: object | null },
   navigating: {} as { to: object | null },
   refreshAll: vi.fn<() => Promise<void>>(),
+  check: vi.fn<() => Promise<void>>(async () => {}),
 }));
 vi.mock("$app/navigation", () => ({ refreshAll: () => app.refreshAll() }));
 vi.mock("$app/state", () => ({ page: app.page, navigating: app.navigating }));
+vi.mock("#lib/session-link.svelte.ts", () => ({ sessionLink: { check: app.check } }));
 
 beforeEach(() => {
   Object.assign(app.page, { url: status, error: null });
@@ -41,4 +43,15 @@ it("says when the visitor has gone to another page, or is on the way there", asy
     app.navigating.to = { url: status };
   });
   expect(await refreshPage("Checking…")).toBe("left");
+});
+
+it("asks who is logged in once the data is there, because no navigation does", async () => {
+  app.check.mockClear();
+  app.refreshAll.mockImplementationOnce(async () => {
+    expect(app.check).not.toHaveBeenCalled();
+  });
+
+  await refreshPage("Checking…");
+
+  expect(app.check).toHaveBeenCalledOnce();
 });

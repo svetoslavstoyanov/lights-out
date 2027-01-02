@@ -25,7 +25,7 @@
   <title>{title}</title>
 </svelte:head>
 
-<div class="mx-auto flex max-w-md flex-col gap-6 sm:gap-8">
+<div class="mx-auto flex max-w-105 flex-col gap-6 sm:gap-8">
   <PageTitle title={m.check_email_title()} />
   <div class="flex flex-col gap-6 wrap-anywhere">
     <p>{m.sign_up_sent_text()}</p>

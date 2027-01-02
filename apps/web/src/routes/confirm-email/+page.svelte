@@ -51,10 +51,10 @@
   <title>{isFailedTry ? m.layout_page_title_error(title) : m.layout_page_title(title)}</title>
 </svelte:head>
 
-<div class="mx-auto flex max-w-md flex-col gap-6 sm:gap-8">
+<div class="mx-auto flex max-w-105 flex-col gap-6 sm:gap-8">
   {#if reason}
     <PageTitle title={m.confirm_email_failed_title()} text={reason.text} />
-    <div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+    <div class="flex flex-col gap-6">
       {#each reason.links as { href, text }, index (href)}
         <Link {href} look={index === 0 ? "main" : "second"}>{text}</Link>
       {/each}
@@ -78,12 +78,9 @@
         bind:value={form.values.password}
         {...form.controls.password}
       />
-      <!-- As wide as its text, and on small screens as the form. -->
-      <div class="flex flex-col sm:flex-row">
-        <Button type="submit" busy={form.busy} busyLabel={m.confirm_email_busy()}>
-          {m.confirm_email_submit()}
-        </Button>
-      </div>
+      <Button type="submit" busy={form.busy} busyLabel={m.confirm_email_busy()}>
+        {m.confirm_email_submit()}
+      </Button>
     </form>
   {/if}
 </div>

@@ -71,7 +71,7 @@ it("says above the account that the logout failed", () => {
   const { head, body } = show({ code: "internal_error", message, errors: {}, values: {} });
 
   expect(head).toContain("<title>Error: Your account - Test Product</title>");
-  expect(body).toContain("lucide-triangle-alert ");
+  expect(body).toContain('data-kind="error"');
   expect(body.indexOf(message)).toBeGreaterThan(-1);
   expect(body.indexOf(message)).toBeLessThan(body.indexOf("<dl"));
   expect(body).toContain("Max-1");
@@ -82,28 +82,30 @@ it("leads to the changes of the name and the password, between the account and t
 
   // Pointing at a link to a private page must not keep a session alive.
   const block =
-    /<div[^>]*data-sveltekit-preload-data="off"[^>]*><p><a href="\/account\/display-name"[\s\S]*?<\/div>/.exec(
+    /<div[^>]*data-sveltekit-preload-data="false"[^>]*>(?:(?!<\/div>)[\s\S])*?href="\/account\/display-name"[\s\S]*?<\/ul>/.exec(
       body,
     )!;
   expect(block.index).toBeGreaterThan(body.indexOf("</dl>"));
   expect(block.index).toBeLessThan(body.indexOf("<form"));
-  expect([...block[0].matchAll(/<a href="([^"]*)"[^>]*>([^<]*)</g)].map(([, ...a]) => a)).toEqual([
+  expect(
+    [...block[0].matchAll(/<a href="([^"]*)"[^>]*>\s*<span[^>]*>([^<]*)</g)].map(([, ...a]) => a),
+  ).toEqual([
     ["/account/display-name", m.account_display_name_link()],
     ["/account/password", m.account_password_link()],
   ]);
   for (const [, , message] of successes) expect(body).not.toContain(message);
-  expect(body).not.toContain("lucide-circle-check ");
+  expect(body).not.toContain('data-kind="success"');
 });
 
 it.each(successes)("says above the account after %s that the %s", (done, _, message) => {
   const { head, body } = show(null, done);
 
   expect(head).toContain("<title>Your account - Test Product</title>");
-  expect(body).toContain("lucide-circle-check ");
+  expect(body).toContain('data-kind="success"');
   expect(body.indexOf(message)).toBeGreaterThan(-1);
   expect(body.indexOf(message)).toBeLessThan(body.indexOf("<dl"));
   // The page shows one message only.
-  expect(body.match(/lucide-circle-check /g)).toHaveLength(1);
+  expect(body.match(/data-kind="success"/g)).toHaveLength(1);
 });
 
 it.each(successes)("says only that the logout failed, also with %s", (done, _, message) => {

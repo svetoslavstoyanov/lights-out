@@ -38,7 +38,7 @@ it("starts a paragraph at every blank line", () => {
 
 it("shows the notice as information, with an icon that is not read", () => {
   expectHiddenIcons(markup, 1);
-  expect(markup).toContain("text-primary");
+  expect(markup).toContain('data-kind="information"');
 });
 
 it("breaks a long word, such as an address, instead of pushing past the screen", () => {

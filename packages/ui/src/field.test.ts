@@ -45,7 +45,7 @@ describe.each([
     expect(attribute(markup, "label", "for")).toBe(attribute(markup, "input", "id"));
     expect(description(markup)).toBeUndefined();
     expect(attribute(markup, "input", "aria-invalid")).toBe("false");
-    expect(border(markup)).toEqual(expect.arrayContaining(["border-input", "bg-card"]));
+    expect(border(markup)).toEqual(expect.arrayContaining(["border-input", "bg-field"]));
   });
 
   it("is described by its hint, which stands before the input", () => {
@@ -72,7 +72,7 @@ describe.each([
     const markup = show({ busy: true, value: "typed" });
     expect(markup).toMatch(/<input[^>]* readonly/);
     expect(markup).not.toMatch(/\sdisabled/);
-    expect(border(markup)).toEqual(expect.arrayContaining(["border-dashed", "bg-muted"]));
+    expect(border(markup)).toEqual(expect.arrayContaining(["border-dashed", "bg-field-disabled"]));
     expect(show()).not.toContain("readonly");
   });
 
@@ -82,7 +82,7 @@ describe.each([
         "has-[input:focus-visible]:outline-2",
         "outline-offset-2",
         "outline-ring",
-        "min-h-11",
+        "min-h-12",
       ]),
     );
   });
@@ -130,7 +130,7 @@ describe("the button that shows the password", () => {
   it("does not send the form, can be hit and shows the keyboard focus", () => {
     expect(attribute(showButton(false), "button", "type")).toBe("button");
     expect(classesOf(showButton(false), "button")).toEqual(
-      expect.arrayContaining(["min-h-11", "w-11", "focus-visible:outline-2"]),
+      expect.arrayContaining(["min-h-12", "w-12", "focus-visible:outline-2"]),
     );
   });
 });

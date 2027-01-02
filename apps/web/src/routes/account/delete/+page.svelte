@@ -21,6 +21,7 @@
     answer: untrack(() => answer),
     busyText: m.delete_account_busy(),
     failedText: m.delete_account_failed(),
+    loggedInAfter: false,
   });
 
   const sections = [
@@ -51,15 +52,15 @@
   <title>{form.failure ? m.layout_page_title_error(title) : m.layout_page_title(title)}</title>
 </svelte:head>
 
-<div class="mx-auto flex max-w-md flex-col gap-6">
+<div class="mx-auto flex max-w-140 flex-col gap-6">
   <PageTitle title={m.delete_account_title()} />
   <Message kind="warning" text={m.delete_account_warning()} />
   <Card>
     <div class="flex flex-col gap-4 wrap-anywhere">
       {#each sections as { title, items } (title)}
         <div class="flex flex-col gap-2">
-          <h2 class="text-lg font-bold">{title}</h2>
-          <ul class="flex list-disc flex-col gap-2 pl-4">
+          <h2 class="text-lg font-semibold uppercase">{title}</h2>
+          <ul class="flex list-disc flex-col gap-2 pl-4.5 marker:text-primary">
             {#each items as item (item)}
               <li>{item}</li>
             {/each}
@@ -96,7 +97,7 @@
     </div>
   </form>
   <!-- Pointing at a link to a private page must not keep a session alive. -->
-  <p data-sveltekit-preload-data="off">
+  <p data-sveltekit-preload-data="false">
     <Link href="/account">{m.delete_account_back()}</Link>
   </p>
 </div>

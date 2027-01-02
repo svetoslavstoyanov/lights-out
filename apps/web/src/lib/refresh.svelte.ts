@@ -1,5 +1,6 @@
 import { refreshAll } from "$app/navigation";
 import { navigating, page } from "$app/state";
+import { sessionLink } from "#lib/session-link.svelte.ts";
 
 /**
  * What the pages share with the layout. Change it only in the browser, never while a page is
@@ -27,6 +28,8 @@ export async function refreshPage(busyText: string): Promise<"shown" | "failed" 
   } finally {
     live.refreshing = false;
   }
+  // This is no navigation, so the layout does not ask by itself.
+  void sessionLink.check();
   if (navigating.to || page.url.href !== href) return "left";
   return page.error ? "failed" : "shown";
 }

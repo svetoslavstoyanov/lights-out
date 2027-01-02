@@ -20,7 +20,7 @@ it("puts the link of a hint on a line of its own, inside its item", () => {
 });
 
 it("keeps its bullets, so that screen readers say that it is a list", () => {
-  expect(markup).toMatch(/<ul class="[^"]*list-disc/);
+  expect(markup).toMatch(/<ul class="[^"]*list-disc[^"]*marker:text-primary/);
 });
 
 it("breaks a word that is too long for a small screen with large text", () => {

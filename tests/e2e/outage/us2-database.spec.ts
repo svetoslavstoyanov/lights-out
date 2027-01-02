@@ -5,12 +5,14 @@ import { repositoryRoot } from "../support/commands.ts";
 import { containers, docker, instanceSetting, readSetting } from "../support/instance.ts";
 import {
   announcement,
+  expectMessageIcon,
   expectState,
   lastChecked,
   messages,
   openStatus,
   refreshButton,
   shown,
+  stateIcons,
 } from "../support/status.ts";
 
 // These tests stop a database: only the one of this checkout's browser tests, never the one that
@@ -72,6 +74,10 @@ test("US2-AS2 a stopped database is shown after a refresh, and the rest of the p
     await expectState(page, "databaseDown");
     await expect(shown(page, messages.databaseDown.title)).toBeVisible();
     await expect(shown(page, messages.databaseDown.text)).toBeVisible();
+    // US2-AS3: told by icons and words, not only by colour.
+    await expectMessageIcon(page, messages.databaseDown.title);
+    const [api, database] = await stateIcons(page);
+    expect(database, "Unavailable and Working have their own icons").not.toBe(api);
     expect(await lastChecked(page), "the API still reports").toBeGreaterThan(before);
     await expect(refreshButton(page)).toBeFocused();
     await expect(refreshButton(page)).toBeEnabled();

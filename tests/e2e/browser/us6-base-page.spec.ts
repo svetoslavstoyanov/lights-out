@@ -1,5 +1,6 @@
 import { type Page } from "@playwright/test";
 import { expect, test } from "../support/connection.ts";
+import { loseConnection, openUnexpectedError, traceId } from "../support/errors.ts";
 import {
   announcement,
   appVersion,
@@ -17,7 +18,7 @@ const english = {
   layout_skip: "Skip to content",
   layout_support: "Questions or problems?",
   layout_version: "Version {version}",
-  layout_account: "Account",
+  log_in_title: "Log in",
   layout_terms: "Terms of use",
   layout_privacy: "Privacy policy",
   layout_licences: "Licences",
@@ -46,8 +47,8 @@ const headerLinks = (page: Page) => page.getByRole("banner").getByRole("link");
 /** The product name, which leads to the start page. */
 const headerLink = (page: Page) =>
   page.getByRole("banner").getByRole("link", { name: productName(), exact: true });
-const accountLink = (page: Page) =>
-  page.getByRole("banner").getByRole("link", { name: english.layout_account, exact: true });
+const logInLink = (page: Page) =>
+  page.getByRole("banner").getByRole("link", { name: english.log_in_title, exact: true });
 const footerLink = (page: Page, name: string) =>
   page.getByRole("contentinfo").getByRole("link", { name, exact: true });
 const supportLink = (page: Page) =>
@@ -58,7 +59,6 @@ const retryButton = (page: Page) =>
   page.getByRole("main").getByRole("button", { name: english.error_page_retry });
 /** The only button of an error page, whatever its name is at the moment. */
 const mainButton = (page: Page) => page.getByRole("main").getByRole("button");
-const traceId = (page: Page) => page.getByRole("main").getByText(/^[0-9a-f]{32}$/);
 
 async function open(page: Page, path: string): Promise<void> {
   const response = await page.goto(path, { waitUntil: "networkidle" });
@@ -81,32 +81,6 @@ async function textWithoutReference(page: Page): Promise<string> {
 }
 
 /**
- * A real error of the web server that is not an unknown page, without any code made for tests: the
- * browser sends a form to a page that takes none.
- */
-async function openUnexpectedError(page: Page): Promise<void> {
-  await openStatus(page);
-  const [response] = await Promise.all([
-    page.waitForNavigation({ waitUntil: "networkidle" }),
-    page.evaluate(() => {
-      const form = document.body.appendChild(document.createElement("form"));
-      form.method = "post";
-      form.action = "/status";
-      form.submit();
-    }),
-  ]);
-  expect(response?.status()).toBe(405);
-  await page.evaluate(() => document.fonts.ready);
-}
-
-/** Opens the status page, loses the connection and asks for a refresh with the keyboard. */
-async function loseConnection(page: Page): Promise<void> {
-  await refreshButton(page).focus();
-  await page.context().setOffline(true);
-  await page.keyboard.press("Enter");
-}
-
-/**
  * Takes over the requests for data, and leaves those for scripts, styles and fonts alone. Each one
  * waits for `release` and then ends as `answer` says.
  */
@@ -115,6 +89,8 @@ async function failDataRequests(page: Page) {
   const asked: string[] = [];
   await page.route("**/*", async (route) => {
     if (!["fetch", "xhr"].includes(route.request().resourceType())) return route.fallback();
+    // The header asks who is logged in, which is not the data of the page.
+    if (new URL(route.request().url()).pathname === "/session") return route.fallback();
     asked.push(route.request().url());
     await gate;
     return route.abort("internetdisconnected");
@@ -152,9 +128,9 @@ for (const path of paths) {
     await expect(announcement(page)).toHaveCount(1);
     await expect(announcement(page)).toHaveText("");
 
-    await expect(headerLinks(page)).toHaveText([productName(), english.layout_account]);
+    await expect(headerLinks(page)).toHaveText([productName(), english.log_in_title]);
     await expect(headerLink(page)).toHaveAttribute("href", "/");
-    await expect(accountLink(page)).toHaveAttribute("href", /^(\.\/|\/)?account$/);
+    await expect(logInLink(page)).toHaveAttribute("href", /^(\.\/|\/)?log-in$/);
     await expect(page.getByRole("banner").getByRole("img")).toHaveCount(0);
     await expect(page.getByRole("banner").getByRole("heading")).toHaveCount(0);
 

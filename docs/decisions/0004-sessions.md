@@ -12,8 +12,9 @@ ASP.NET Core has its own login cookie, which holds the whole login. The comparis
 
 - **Key**: 256 random bits as 43 letters, new for every login and after every change of the password. The cookie holds the key, and the table `Sessions` only its SHA-256. A key in any other form is no session.
 - **Cookie**: `__Host-session` when `WEB_URL` starts with `https:`, otherwise `session`. The API accepts only the name that belongs to its `WEB_URL`. The parts are in [web.md](../../specs/002-accounts/contracts/web.md), and `SessionCookie.cs` is the only place that knows them.
-- **Lookup**: an authentication handler of ASP.NET Core reads the session for every endpoint that needs one. Public endpoints do not look for it, so they are no activity and also work without the database.
+- **Lookup**: an authentication handler of ASP.NET Core reads the session for every endpoint that needs one. Public endpoints do not look for it, so they are no activity and also work without the database. The one exception is `getSession`, below.
 - **Activity** is written only when the last one is more than one minute old.
+- **Reading without activity**: one public endpoint, `getSession`, reads the session to tell the header whether the visitor is logged in. It writes nothing, so it does not keep a session alive. The parts are in [session-check.md](../../specs/005-redesign/contracts/session-check.md).
 - **End**: a session ends when its row is deleted or its time without activity has passed. The hourly cleanup deletes ended rows with the same times as the lookup.
 
 ## Reasons

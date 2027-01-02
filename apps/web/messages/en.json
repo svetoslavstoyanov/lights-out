@@ -1,6 +1,7 @@
 {
   "$schema": "https://inlang.com/schema/inlang-message-format",
   "layout_skip": "Skip to content",
+  "layout_tagline": "Practice. Qualify. Race.",
   "layout_support": "Questions or problems?",
   "layout_licences": "Licences",
   "layout_version": "Version {version}",

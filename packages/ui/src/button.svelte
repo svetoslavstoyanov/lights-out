@@ -2,7 +2,7 @@
   import LoaderCircle from "@lucide/svelte/icons/loader-circle";
   import type { Snippet } from "svelte";
   import { unlessBusy } from "./form.ts";
-  import { buttonContent, buttonLooks, buttonShape } from "./looks.ts";
+  import { buttonContent, buttonLooks, buttonShape, buttonSizes } from "./looks.ts";
 
   type Props = {
     /** The text, with an icon before it if needed. */
@@ -43,10 +43,11 @@
   onclick={(event) => unlessBusy(busy, event, onclick)}
   class={[
     buttonShape,
+    buttonSizes.normal,
     disabled
-      ? "border-dashed border-input bg-muted text-muted-foreground"
+      ? "text-muted-foreground before:border-dashed before:border-input-strong before:bg-muted"
       : busy
-        ? "border-transparent bg-secondary text-secondary-foreground"
+        ? "text-secondary-foreground before:border-transparent before:bg-secondary"
         : buttonLooks[look],
   ]}
 >

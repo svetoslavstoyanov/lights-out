@@ -23,7 +23,7 @@
   </div>
   {#each sections as section (section.title)}
     <section class="mt-8 flex flex-col gap-3">
-      <h2 class="text-xl font-semibold">{section.title}</h2>
+      <h2 class="text-xl font-semibold uppercase">{section.title}</h2>
       {#each section.text.split("\n\n") as paragraph, index (index)}
         <p>{paragraph}</p>
       {/each}
