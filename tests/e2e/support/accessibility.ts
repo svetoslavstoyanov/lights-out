@@ -10,7 +10,7 @@ export interface AccessibilityViolation {
   elements: string[];
 }
 
-/** Checks the page as it looks now, so set the colour mode and state first. */
+/** Checks the page as it looks now, so set its state first. */
 export async function findAccessibilityViolations(page: Page): Promise<AccessibilityViolation[]> {
   const { violations } = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
   return violations.map(({ id, help, nodes }) => ({
