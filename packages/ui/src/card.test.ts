@@ -6,13 +6,13 @@ it("puts its content in a box with space inside", () => {
   const markup = html(Card, { children: content("Inside") });
   expect(text(markup)).toEqual(["Inside"]);
   expect(classesOf(markup, "div")).toEqual(
-    expect.arrayContaining(["rounded-lg", "border", "bg-card", "p-4"]),
+    expect.arrayContaining(["rounded-sm", "border", "bg-card", "p-5"]),
   );
 });
 
 it("leaves the space to its content when that has rows from edge to edge", () => {
   expect(classesOf(html(Card, { children: content("Rows"), flush: true }), "div")).not.toContain(
-    "p-4",
+    "p-5",
   );
 });
 

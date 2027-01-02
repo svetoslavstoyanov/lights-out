@@ -84,6 +84,13 @@ it.each(pages)("primary-foreground is readable on a hovered or pressed button on
   }
 });
 
+// The lower part of a page title crosses its stripe, which has 90% of the main colour
+// (packages/ui/src/page-title.svelte). A title is large text, which needs 3:1.
+it("foreground is readable on the stripe of a page title", () => {
+  const stripe = mix(rgb("primary"), 0.9, rgb("background"));
+  expect(contrast(rgb("foreground"), stripe)).toBeGreaterThanOrEqual(3);
+});
+
 // A button that deletes is painted in a tint of its text's colour. This is the strongest.
 it.each(pages)("destructive is readable on its own tint on %s", (page) => {
   const tint = mix(rgb("destructive"), 0.2, rgb(page));

@@ -10,6 +10,6 @@
   let { children, flush = false }: Props = $props();
 </script>
 
-<div class={["rounded-lg border bg-card text-card-foreground", !flush && "p-4"]}>
+<div class={["rounded-sm border bg-card text-card-foreground", !flush && "p-5"]}>
   {@render children()}
 </div>
