@@ -453,6 +453,47 @@ test("SC-002 US2-AS4 the page for no connection is accessible and fits a small s
   await expectFitsSmallScreen(page, "no connection");
 });
 
+/** The pictures in the content that are no part of a button or a link, which have their own. */
+const pageIcons = (page: Page) =>
+  main(page).locator("svg:not(:is(a, button) *), img:not(:is(a, button) *)");
+
+const errorPages: [string, string, (page: Page) => Promise<void>][] = [
+  ["the unknown address", "Page not found", (page) => visit(page, "/this-page-does-not-exist")],
+  ["the unexpected error", "This page cannot be shown", openUnexpectedError],
+  [
+    "no connection",
+    "No connection",
+    async (page) => {
+      await openStatus(page);
+      await loseConnection(page);
+    },
+  ],
+];
+
+for (const [name, title, openError] of errorPages) {
+  test(`FR-003 US2-AS4 ${name} shows an icon, hidden from screen readers, with its words`, async ({
+    page,
+  }) => {
+    await openError(page);
+    await expect(heading(page)).toHaveText(title);
+
+    const icon = pageIcons(page).first();
+    await expect(icon, "an icon on the error page").toBeVisible();
+    const box = (await icon.boundingBox())!;
+    expect(Math.min(box.width, box.height), "size of the icon").toBeGreaterThanOrEqual(12);
+    // With the words: beside them or above them, not somewhere below.
+    const words = (await heading(page).boundingBox())!;
+    expect(box.y, "the icon is not below the title").toBeLessThan(words.y + words.height);
+    const readAloud = await pageIcons(page).evaluateAll(
+      (icons) =>
+        icons.filter(
+          (element) => !element.closest("[aria-hidden=true]") && element.getAttribute("alt") !== "",
+        ).length,
+    );
+    expect(readAloud, "icons that screen readers may read").toBe(0);
+  });
+}
+
 /**
  * The plain page that is shown when not even the layout can be. No visitor can ask for it: the
  * header is the one with which the web server asks itself, so that it does not try again without end.
