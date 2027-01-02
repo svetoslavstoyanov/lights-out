@@ -7,10 +7,11 @@ export const focusRing =
  *
  * The slant is drawn behind the text, so that the button stays a rectangle: its focus ring is one,
  * and nothing is clipped. The border of the shape, transparent where it is not seen, shows the shape
- * when the visitor's own colours replace the fill.
+ * when the visitor's own colours replace the fill. The slant grows with the height, so a tall button,
+ * with wrapped text, trims its corners instead of widening the page.
  */
 export const buttonShape = [
-  "relative isolate inline-grid min-h-14 w-full min-w-0 items-center rounded-sm px-6 py-2 text-center font-heading text-2xl font-extrabold uppercase italic wrap-anywhere sm:w-auto",
+  "relative isolate inline-grid overflow-x-clip min-h-14 w-full min-w-0 items-center rounded-sm px-6 py-2 text-center font-heading text-2xl font-extrabold uppercase italic wrap-anywhere sm:w-auto",
   "before:absolute before:inset-x-2 before:inset-y-0 before:-z-10 before:-skew-x-16 before:rounded-sm before:border before:border-transparent",
   focusRing,
 ];
