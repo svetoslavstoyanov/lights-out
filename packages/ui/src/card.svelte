@@ -10,6 +10,12 @@
   let { children, flush = false }: Props = $props();
 </script>
 
-<div class={["rounded-sm border bg-card text-card-foreground", !flush && "p-5"]}>
+<!-- On a very narrow screen there is less space inside, so that large text does not break words. -->
+<div
+  class={[
+    "rounded-sm border bg-card text-card-foreground",
+    !flush && "p-[min(--spacing(5),6.25vw)]",
+  ]}
+>
   {@render children()}
 </div>

@@ -91,10 +91,12 @@ it("foreground is readable on the stripe of a page title", () => {
   expect(contrast(rgb("foreground"), stripe)).toBeGreaterThanOrEqual(3);
 });
 
-// A button that deletes is painted in a tint of its text's colour. This is the strongest.
-it.each(pages)("destructive is readable on its own tint on %s", (page) => {
-  const tint = mix(rgb("destructive"), 0.2, rgb(page));
-  expect(contrast(rgb("destructive"), tint)).toBeGreaterThanOrEqual(4.5);
+// A button that deletes is filled, and has 90% of its colour when hovered and 85% while pressed.
+it.each(pages)("primary-foreground is readable on a button that deletes, on %s", (page) => {
+  for (const share of [1, 0.9, 0.85]) {
+    const button = mix(rgb("destructive"), share, rgb(page));
+    expect(contrast(rgb("primary-foreground"), button), `${share}`).toBeGreaterThanOrEqual(4.5);
+  }
 });
 
 it("no other colour repeats the main colour, except by reference", () => {

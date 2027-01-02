@@ -39,7 +39,10 @@ describe("at rest", () => {
       "second",
       ["before:border-input-strong", "hover:before:bg-muted", "active:before:bg-secondary"],
     ],
-    ["destructive", ["hover:before:bg-destructive/10", "active:before:bg-destructive/20"]],
+    [
+      "destructive",
+      ["before:bg-destructive", "hover:before:bg-destructive/90", "active:before:bg-destructive/85"],
+    ],
   ] as const)("with the look %s reacts to the pointer", (look, expected) => {
     expect(classes(show({ look }))).toEqual(expect.arrayContaining([...expected]));
   });
@@ -58,11 +61,7 @@ describe("at rest", () => {
   });
 
   // With two border colours on one shape, the stylesheet's order decides, and the border vanishes.
-  it.each([
-    { look: "second" },
-    { look: "destructive" },
-    { look: "second", disabled: true },
-  ] as const)("hides no border that should be seen: %o", (props) => {
+  it.each([{ look: "second" }, { look: "second", disabled: true }] as const)("hides no border that should be seen: %o", (props) => {
     expect(classes(show(props))).not.toContain("before:border-transparent");
   });
 
@@ -75,9 +74,15 @@ describe("at rest", () => {
 describe("that deletes", () => {
   const markup = show({ look: "destructive" });
 
-  it("is told apart by a thick border and text of the warning colour, not by a fill", () => {
+  // The thicker border is seen only when the visitor's own colours replace the fill.
+  it("is filled in the colour of errors, with a thicker border for forced colours", () => {
     expect(classes(markup)).toEqual(
-      expect.arrayContaining(["before:border-2", "before:border-destructive", "text-destructive"]),
+      expect.arrayContaining([
+        "before:border-2",
+        "before:border-transparent",
+        "before:bg-destructive",
+        "text-primary-foreground",
+      ]),
     );
     expect(classes(markup)).not.toContain("before:bg-primary");
   });

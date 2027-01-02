@@ -29,7 +29,7 @@
   <title>{form.failure ? m.layout_page_title_error(title) : m.layout_page_title(title)}</title>
 </svelte:head>
 
-<div class="mx-auto flex max-w-md flex-col gap-6">
+<div class="mx-auto flex max-w-140 flex-col gap-6">
   <PageTitle title={m.change_display_name_title()} text={m.change_display_name_text()} />
   <form method="POST" novalidate {@attach form.send} class="flex flex-col gap-6">
     {#if form.failure}<Message kind="error" text={form.failure.message} />{/if}

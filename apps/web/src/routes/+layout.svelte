@@ -81,7 +81,10 @@
     <main
       id="content"
       tabindex="-1"
-      class={["min-w-0 grow px-6 py-8 -outline-offset-2 sm:px-8 sm:py-16", split && "lg:pt-24"]}
+      class={[
+        "min-w-0 grow px-[min(--spacing(6),7.5vw)] py-8 -outline-offset-2 sm:px-8 sm:py-16",
+        split && "lg:pt-24",
+      ]}
     >
       {@render children()}
     </main>

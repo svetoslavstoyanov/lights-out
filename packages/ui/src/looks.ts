@@ -17,7 +17,7 @@ export const buttonShape = [
 ];
 
 /** `small` is for the skip link, which lies over the header. */
-export const buttonSizes = { normal: "min-h-14 text-2xl", small: "min-h-11 text-lg" };
+export const buttonSizes = { normal: "min-h-14 text-2xl sm:min-w-65", small: "min-h-11 text-lg" };
 
 /**
  * An icon and a text beside each other, or the icon above a text that needs the whole width. All
@@ -27,8 +27,8 @@ export const buttonContent =
   "col-start-1 row-start-1 inline-flex flex-wrap items-center justify-center gap-2 [&_svg]:size-5 [&_svg]:shrink-0";
 
 /**
- * The main action, one beside it with less weight, and one that deletes, with a thicker border.
- * Each sets the colour of its border, also when it is transparent: with two on one shape, the
+ * The main action, one beside it with less weight, and one that deletes, filled in the colour of
+ * errors. Its thicker border is seen only when the visitor's own colours replace the fill. Each sets the colour of its border, also when it is transparent: with two on one shape, the
  * stylesheet's order would decide which wins.
  */
 export const buttonLooks = {
@@ -36,5 +36,5 @@ export const buttonLooks = {
   second:
     "text-foreground before:border-input-strong hover:before:bg-muted active:before:bg-secondary",
   destructive:
-    "text-destructive before:border-2 before:border-destructive hover:before:bg-destructive/10 active:before:bg-destructive/20",
+    "text-primary-foreground before:border-2 before:border-transparent before:bg-destructive hover:before:bg-destructive/90 active:before:bg-destructive/85",
 };

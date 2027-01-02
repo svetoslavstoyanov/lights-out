@@ -16,6 +16,7 @@
     "./icons": "./src/icons.ts",
     "./legal-page": "./src/legal-page.svelte",
     "./link": "./src/link.svelte",
+    "./link-list": "./src/link-list.svelte",
     "./message": "./src/message.svelte",
     "./page-title": "./src/page-title.svelte",
     "./password-field": "./src/password-field.svelte",
