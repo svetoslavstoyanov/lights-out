@@ -20,6 +20,7 @@ export async function findAccessibilityViolations(page: Page): Promise<Accessibi
   }));
 }
 
-export async function expectNoAccessibilityViolations(page: Page): Promise<void> {
-  expect(await findAccessibilityViolations(page), "accessibility violations").toEqual([]);
+export async function expectNoAccessibilityViolations(page: Page, where = ""): Promise<void> {
+  const message = `accessibility violations${where && ` ${where}`}`;
+  expect(await findAccessibilityViolations(page), message).toEqual([]);
 }

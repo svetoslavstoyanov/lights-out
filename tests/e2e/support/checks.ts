@@ -40,15 +40,18 @@ export async function expectTranslated(
   expect(english, `English texts in the state "${state}"`).toEqual([]);
 }
 
-export async function expectAccessible(page: Page): Promise<void> {
+export async function expectAccessible(page: Page, where?: string): Promise<void> {
   await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
   // A colour halfway through a change would be measured wrongly.
   await page.evaluate(() => Promise.all(document.getAnimations().map((one) => one.finished)));
-  await expectNoAccessibilityViolations(page);
+  await expectNoAccessibilityViolations(page, where);
   await page.emulateMedia({ colorScheme: null, reducedMotion: null });
 }
 
-/** WCAG 2.2 AA "Reflow" and "Resize text": 320 pixels wide, with normal and with 200% text. */
+/**
+ * WCAG 2.2 AA "Reflow" and "Resize text": 320 pixels wide, with normal and with 200% text. Axe runs
+ * here too, because a small screen has its own sizes and places.
+ */
 export async function expectFitsSmallScreen(page: Page, state: string): Promise<void> {
   const before = page.viewportSize()!;
   await page.setViewportSize({ width: 320, height: 640 });
@@ -79,6 +82,7 @@ export async function expectFitsSmallScreen(page: Page, state: string): Promise<
         .map((node) => node.outerHTML.slice(0, 80)),
     );
     expect(outside, `beyond the screen in the state "${state}" with ${size} px text`).toEqual([]);
+    await expectAccessible(page, `in the state "${state}" at 320 px with ${size} px text`);
   }
   await textSize(16);
   await session.detach();
