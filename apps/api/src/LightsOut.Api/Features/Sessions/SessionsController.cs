@@ -14,7 +14,8 @@ namespace LightsOut.Api.Features.Sessions;
 [ApiController]
 [Route("api/v1/sessions")]
 [Tags("Sessions")]
-public sealed class SessionsController(ILoginService logins, SessionCookie cookie) : ControllerBase
+public sealed class SessionsController(ILoginService logins, ISessionService sessions, SessionCookie cookie)
+    : ControllerBase
 {
     [HttpPost]
     [AllowAnonymous]
@@ -38,6 +39,24 @@ public sealed class SessionsController(ILoginService logins, SessionCookie cooki
         cookie.Write(Response, key!, request.StayLoggedIn!.Value);
         Response.Headers.CacheControl = "no-store";
         return TypedResults.NoContent();
+    }
+
+    // Public, so that SessionHandler does not look for the session, which would count as activity.
+    [HttpGet("current")]
+    [AllowAnonymous]
+    [EndpointName("getSession")]
+    [EndpointSummary("Report whether the visitor is logged in")]
+    [EndpointDescription("It does not count as activity, so it never keeps a session alive.")]
+    [ProducesResponseType<SessionCheck>(
+        StatusCodes.Status200OK,
+        MediaTypeNames.Application.Json,
+        Description = "Whether the session cookie belongs to a session that is still valid")]
+    [ResponseHeader(StatusCodes.Status200OK, "Cache-Control", "Always no-store")]
+    public async Task<Ok<SessionCheck>> GetAsync()
+    {
+        var loggedIn = await sessions.IsValidAsync(cookie.Read(Request));
+        Response.Headers.CacheControl = "no-store";
+        return TypedResults.Ok(new SessionCheck(loggedIn));
     }
 
     [HttpDelete("current")]
