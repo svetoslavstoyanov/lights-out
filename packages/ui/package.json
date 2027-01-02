@@ -11,6 +11,7 @@
     "./button": "./src/button.svelte",
     "./card": "./src/card.svelte",
     "./checkbox": "./src/checkbox.svelte",
+    "./header-link": "./src/header-link.svelte",
     "./hint-list": "./src/hint-list.svelte",
     "./icons": "./src/icons.ts",
     "./legal-page": "./src/legal-page.svelte",
@@ -21,7 +22,8 @@
     "./start-lights": "./src/start-lights.svelte",
     "./status": "./src/status/index.ts",
     "./styles.css": "./src/styles.css",
-    "./text-field": "./src/text-field.svelte"
+    "./text-field": "./src/text-field.svelte",
+    "./two-part": "./src/two-part.svelte"
   },
   "scripts": {
     "check": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings"

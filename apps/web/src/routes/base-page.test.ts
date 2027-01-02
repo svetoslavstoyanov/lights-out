@@ -9,6 +9,12 @@ const hooks = vi.hoisted(() => ({
   onNavigate: (_navigation: object) => {},
   afterNavigate: (_navigation: object) => {},
 }));
+/** The page that the layout is around. */
+const page = vi.hoisted(() => ({
+  route: { id: "/" as string | null },
+  error: null as null | object,
+}));
+vi.mock("$app/state", () => ({ page }));
 vi.mock("$app/navigation", () => ({
   onNavigate: (callback: (navigation: object) => void) => (hooks.onNavigate = callback),
   afterNavigate: (callback: (navigation: object) => void) => (hooks.afterNavigate = callback),
@@ -21,10 +27,9 @@ const data = {
   appVersion: "1.2.3",
 };
 const children = createRawSnippet(() => ({ render: () => "<h1>The page</h1>" }));
-const body = render(Layout, { props: { data, params: {}, children } }).body.replaceAll(
-  /<!--.*?-->/g,
-  "",
-);
+const show = () =>
+  render(Layout, { props: { data, params: {}, children } }).body.replaceAll(/<!--.*?-->/g, "");
+const body = show();
 
 it("lets the browser open the licences, which are no page of the app", () => {
   expect(body).toMatch(
@@ -41,4 +46,24 @@ it("empties the announcement before the page changes, so that a new page can fil
   live.announcement = "About this page";
   hooks.afterNavigate({ type: "link" });
   expect(live.announcement).toBe("About this page");
+});
+
+it("does not let either header link load its page before the click", () => {
+  expect(body).toMatch(/data-sveltekit-preload-data="false"/);
+  expect(body).not.toContain('data-sveltekit-preload-data="off"');
+});
+
+// The part beside the form shows the tagline a second time.
+const taglines = () => show().split("Practice. Qualify. Race.").length - 1;
+
+it("has two parts for a page with a form, but never for an error page", () => {
+  page.route.id = "/log-in";
+  expect(taglines()).toBe(2);
+
+  page.error = { message: "" };
+  expect(taglines()).toBe(1);
+
+  page.error = null;
+  page.route.id = "/terms";
+  expect(taglines()).toBe(1);
 });

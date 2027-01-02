@@ -75,6 +75,8 @@
   --text-3xl--line-height: var(--type-3xl-line);
   --text-4xl: var(--type-4xl);
   --text-4xl--line-height: var(--type-4xl-line);
+  --text-5xl: var(--type-5xl);
+  --text-5xl--line-height: var(--type-5xl-line);
 
   --font-sans: "Barlow", sans-serif;
   --font-heading: "Barlow Condensed", sans-serif;
