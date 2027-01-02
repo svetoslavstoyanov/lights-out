@@ -47,7 +47,7 @@
     disabled
       ? "text-muted-foreground before:border-dashed before:border-input-strong before:bg-muted"
       : busy
-        ? "text-secondary-foreground before:bg-secondary"
+        ? "text-secondary-foreground before:border-transparent before:bg-secondary"
         : buttonLooks[look],
   ]}
 >

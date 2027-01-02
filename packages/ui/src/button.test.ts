@@ -57,6 +57,15 @@ describe("at rest", () => {
     expect(classes(show())).not.toContain("-skew-x-16");
   });
 
+  // With two border colours on one shape, the stylesheet's order decides, and the border vanishes.
+  it.each([
+    { look: "second" },
+    { look: "destructive" },
+    { look: "second", disabled: true },
+  ] as const)("hides no border that should be seen: %o", (props) => {
+    expect(classes(show(props))).not.toContain("before:border-transparent");
+  });
+
   // The slant grows with the height, which large text makes several lines.
   it("keeps the slant of a tall button from widening the page", () => {
     expect(classes(show())).toContain("overflow-x-clip");

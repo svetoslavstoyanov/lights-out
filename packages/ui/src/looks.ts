@@ -12,7 +12,7 @@ export const focusRing =
  */
 export const buttonShape = [
   "relative isolate inline-grid overflow-x-clip w-full min-w-0 items-center rounded-sm px-6 py-2 text-center font-heading font-extrabold uppercase italic wrap-anywhere sm:w-auto",
-  "before:absolute before:inset-x-2 before:inset-y-0 before:-z-10 before:-skew-x-16 before:rounded-sm before:border before:border-transparent",
+  "before:absolute before:inset-x-2 before:inset-y-0 before:-z-10 before:-skew-x-16 before:rounded-sm before:border",
   focusRing,
 ];
 
@@ -23,9 +23,13 @@ export const buttonSizes = { normal: "min-h-14 text-2xl", small: "min-h-11 text-
 export const buttonContent =
   "col-start-1 row-start-1 inline-flex items-center justify-center gap-2 [&_svg]:size-5 [&_svg]:shrink-0";
 
-/** The main action, one beside it with less weight, and one that deletes, with a thicker border. */
+/**
+ * The main action, one beside it with less weight, and one that deletes, with a thicker border.
+ * Each sets the colour of its border, also when it is transparent: with two on one shape, the
+ * stylesheet's order would decide which wins.
+ */
 export const buttonLooks = {
-  main: "text-primary-foreground before:bg-primary hover:before:bg-primary/90 active:before:bg-primary/85",
+  main: "text-primary-foreground before:border-transparent before:bg-primary hover:before:bg-primary/90 active:before:bg-primary/85",
   second:
     "text-foreground before:border-input-strong hover:before:bg-muted active:before:bg-secondary",
   destructive:
