@@ -25,8 +25,10 @@ Also: `field-disabled` (`#22232a`), `secondary` (`#34343a`, busy button) and `mu
 
 ## Text
 
-- Four faces only: Barlow 400 (body) and 700 (bold, links that stand alone, errors); Barlow Condensed 600 (labels, small headings, header link) and 800 italic (titles, buttons, product name).
+- Four faces only: Inter 400 (body) and 700 (bold, links that stand alone, errors); Roboto Condensed 600 (labels, small headings, header link) and 800 italic (titles, buttons, product name).
+- The boards show Barlow fonts. The human replaced them after story 1 ([research.md](../research.md) section 1).
 - Where a board shows another weight, the nearest of these is used.
+- Numbers and lap times (`font-number`) are upright Roboto Condensed 600, whose digits have equal widths.
 - Capitals only through CSS (FR-005).
 
 ## Shared parts
@@ -36,7 +38,7 @@ Also: `field-disabled` (`#22232a`), `secondary` (`#34343a`, busy button) and `mu
 | Header | Start lights, name and the line "Practice. Qualify. Race." (new message `layout_tagline`) at every width. On two-part pages from `lg`, only the link shows; the part beside the form has the rest |
 | Two parts | From `lg`: lights, name and tagline beside the form, with the slanted stripe. Below: one column with the normal header |
 | Title | Stripe behind the text; wraps without overlap |
-| Button | Slanted shape, focus ring as a rectangle; busy and disabled as on the board |
+| Button | Slanted shape, focus ring as a rectangle; busy and disabled as on the board. Below `sm` less space at the sides, and an icon that does not fit beside its text goes above it |
 | Error | "!" icon, bold and underlined; a link inside has the normal text colour |
 | Messages | Own icon each, centred; bar at the left and own surface |
 | Decoration | `aria-hidden`, no animation |

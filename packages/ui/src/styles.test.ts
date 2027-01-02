@@ -25,10 +25,10 @@ it("uses only variables that exist", () => {
 
 it("loads four faces of the fonts, each for latin and latin-ext, and no others", () => {
   const faces = [
-    "barlow/latin-400",
-    "barlow/latin-700",
-    "barlow-condensed/latin-600",
-    "barlow-condensed/latin-800-italic",
+    "inter/latin-400",
+    "inter/latin-700",
+    "roboto-condensed/latin-600",
+    "roboto-condensed/latin-800-italic",
   ];
   const expected = faces.flatMap((face) => [face, face.replace("latin", "latin-ext")]);
   expect(all(styles, /@import "@fontsource\/([^"]+)\.css"/g).toSorted()).toEqual(

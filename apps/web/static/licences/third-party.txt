@@ -2,8 +2,8 @@
 
 The licences of the fonts are in files of their own:
 
-@fontsource/barlow 6.0.3 (OFL-1.1): /licences/barlow.txt
-@fontsource/barlow-condensed 6.0.3 (OFL-1.1): /licences/barlow-condensed.txt
+@fontsource/inter 6.0.2 (OFL-1.1): /licences/inter.txt
+@fontsource/roboto-condensed 6.0.1 (OFL-1.1): /licences/roboto-condensed.txt
 
 ================================================================================
 @hey-api/openapi-ts 0.99.0 (MIT)

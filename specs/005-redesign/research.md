@@ -2,14 +2,16 @@
 
 ## 1. Fonts
 
-- **Decision**: Barlow and Barlow Condensed from [Fontsource](https://fontsource.org/fonts/barlow) 6.0.3 ([condensed](https://fontsource.org/fonts/barlow-condensed)), OFL-1.1. Import only the files `latin-<weight>.css` and `latin-ext-<weight>.css`, for four faces only: Barlow 400 and 700; Condensed 600 and 800 italic. The human asked for few faces on 2027-01-02. [How to install](https://fontsource.org/docs/getting-started/install).
-- **Checked in the packages on 2027-01-02**: WOFF2 only; one face is 22 to 24 KB (latin) and 13 to 15 KB (latin-ext).
+- **Decision**: Roboto Condensed and Inter from Fontsource, [`@fontsource/roboto-condensed`](https://fontsource.org/fonts/roboto-condensed) 6.0.1 and [`@fontsource/inter`](https://fontsource.org/fonts/inter) 6.0.2, OFL-1.1. Import only the files `latin-<weight>.css` and `latin-ext-<weight>.css`, for four faces only: Inter 400 and 700; Roboto Condensed 600 and 800 italic. [How to install](https://fontsource.org/docs/getting-started/install).
+- **Reason**: the human's choice on 2027-01-02, after seeing story 1 with the Barlow fonts of the boards. The boards stay as they are. The human asked for few faces.
+- **Versions**: pnpm installs nothing that is younger than one day, so Inter is not the newest 6.0.3.
+- **Checked in the packages on 2027-01-02**: WOFF2 is used. Roboto Condensed is 22.8 and 24.4 KB a face (latin) and 14.1 and 15.0 KB (latin-ext); Inter is 23.2 and 24.0 KB (latin) and 32.0 and 33.1 KB (latin-ext).
 - **Why not all subsets**: the ranges of latin-ext and Vietnamese include the space, so `page-size.ts` counts them although a browser hardly needs them. Latin-ext stays for email addresses with other letters.
-- **Other weights on the boards**: Barlow 500 uses 400; Barlow 600 and 800 use 700. Condensed 700 upright uses 600, and 700 italic uses 800 italic. No face is made up by the browser.
-- **Size**: four faces are about 91 KB of latin, about 147 KB as the size script counts them.
-- **Licences**: the notices script already finds packages through `@import`, and serves `/licences/barlow.txt` and `/licences/barlow-condensed.txt`. No change to the script.
-- **Numbers**: `numbers.css` only repairs the "4" of Exo 2 and is removed. `font-number` becomes the heading font with `tabular-nums`. Checked in the files on 2027-01-02: all four faces have tabular figures (`tnum`), with exactly equal widths for all ten digits.
-- **Rejected**: Google's font service (FR-008); our own `@font-face` rules (the notices script would not see the package).
+- **Other weights on the boards**: body 500 uses 400; body 600 and 800 use 700. Condensed 700 upright uses 600, and 700 italic uses 800 italic. No face is made up by the browser.
+- **Size**: four faces are 94 KB of latin, 189 KB as the size script counts them. Measured with `page-size.ts` on 2027-01-02: each page grew by 41 KB, to 247 to 291 KB in total. Scripts did not change.
+- **Licences**: the notices script already finds packages through `@import`, and serves `/licences/inter.txt` and `/licences/roboto-condensed.txt`. No change to the script.
+- **Numbers**: `numbers.css` only repairs the "4" of Exo 2 and is removed. `font-number` becomes the heading font with `tabular-nums`, always upright. Checked in the files on 2027-01-02: all four faces have tabular figures (`tnum`). The ten digits have equal widths in Inter and in Roboto Condensed 600. In Roboto Condensed 800 italic, "6" and "8" are 10 of 2048 units wider than the others, so numbers do not use that face.
+- **Rejected**: Barlow (the human's choice); Google's font service (FR-008); our own `@font-face` rules (the notices script would not see the package).
 
 ## 2. Dark only
 

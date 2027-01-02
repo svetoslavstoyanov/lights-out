@@ -9,11 +9,11 @@ Give every page the racing look by changing the shared design values, fonts and 
 ## Technical Context
 
 - **Language**: TypeScript (SvelteKit 3.7.0, Svelte, Tailwind 4.3.5), C# on .NET 10
-- **New dependencies**: `@fontsource/barlow` and `@fontsource/barlow-condensed` 6.0.3 (the fonts of the boards, OFL-1.1, served by our own app)
+- **New dependencies**: `@fontsource/roboto-condensed` 6.0.1 and `@fontsource/inter` 6.0.2 (the fonts the human chose, OFL-1.1, served by our own app)
 - **Removed dependencies**: `@fontsource-variable/exo-2`, `@fontsource-variable/sofia-sans`
 - **Storage**: PostgreSQL. No change and no migration ([data-model.md](data-model.md))
 - **Testing**: xUnit v3, Vitest, Playwright with axe
-- **Performance**: 150 KB of scripts and 500 KB in total for each page. Today the largest page has 96 KB and 182 KB. The four font faces are about 147 KB as the size script counts them, so the largest page is expected near 260 KB
+- **Performance**: 150 KB of scripts and 500 KB in total for each page. Today the largest page has 96 KB and 182 KB. The four font faces are about 189 KB as the size script counts them. With them, the largest page has 291 KB, measured on 2027-01-02
 - **Constraints**: dark only, WCAG 2.2 AA, no change of behaviour except the header link
 - **Scale**: 16 pages and the error page, one new API action, one new web address
 

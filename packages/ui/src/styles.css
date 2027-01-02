@@ -5,14 +5,14 @@
  * Four faces only, for latin and latin-ext. Text that asks for another weight gets the nearest one.
  * Latin-ext is for letters such as those in some email addresses.
  */
-@import "@fontsource/barlow/latin-400.css";
-@import "@fontsource/barlow/latin-ext-400.css";
-@import "@fontsource/barlow/latin-700.css";
-@import "@fontsource/barlow/latin-ext-700.css";
-@import "@fontsource/barlow-condensed/latin-600.css";
-@import "@fontsource/barlow-condensed/latin-ext-600.css";
-@import "@fontsource/barlow-condensed/latin-800-italic.css";
-@import "@fontsource/barlow-condensed/latin-ext-800-italic.css";
+@import "@fontsource/inter/latin-400.css";
+@import "@fontsource/inter/latin-ext-400.css";
+@import "@fontsource/inter/latin-700.css";
+@import "@fontsource/inter/latin-ext-700.css";
+@import "@fontsource/roboto-condensed/latin-600.css";
+@import "@fontsource/roboto-condensed/latin-ext-600.css";
+@import "@fontsource/roboto-condensed/latin-800-italic.css";
+@import "@fontsource/roboto-condensed/latin-ext-800-italic.css";
 @import "@lights-out/tokens/tokens.css";
 
 /* The app finds its own classes. This finds the ones used in this package. */
@@ -78,13 +78,16 @@
   --text-5xl: var(--type-5xl);
   --text-5xl--line-height: var(--type-5xl-line);
 
-  --font-sans: "Barlow", sans-serif;
-  --font-heading: "Barlow Condensed", sans-serif;
+  --font-sans: "Inter", sans-serif;
+  --font-heading: "Roboto Condensed", sans-serif;
 }
 
-/* Numbers and lap times: digits of equal width, so a running time does not jump. */
+/*
+ * Numbers and lap times: digits of equal width, so a running time does not jump. Always upright,
+ * because the italic face has two digits that are a little wider than the others.
+ */
 @utility font-number {
-  @apply font-heading tabular-nums;
+  @apply font-heading tabular-nums not-italic;
 }
 
 /*
