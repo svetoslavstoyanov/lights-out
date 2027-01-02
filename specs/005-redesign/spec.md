@@ -33,6 +33,9 @@ The page "Redesign - emails (proposal, HTML)" is not part of this feature.
 - Q: May the header show an old link while the new answer is on its way? → A: Yes, briefly. Not after logging in, logging out or deleting the account: then the new link appears with the next page.
 - Q: May a late link move the page? → A: No. The header keeps room for it from the start.
 - Q: Which fonts are used? → A: Roboto Condensed for titles, buttons and labels, and Inter for body text, chosen after seeing story 1. They replace the Barlow fonts that the boards show.
+- Q: Does the header check again after "Try again" on the no-connection page? → A: Yes, when the wanted page appears.
+- Q: May the new link appear a moment before the next page, after logging in, out or deleting? → A: Yes. It must be there no later than the page.
+- Q: Does the plain fallback error page have the header link? → A: No. It has no header.
 - Q: Do the error pages have an icon, although their boards show none? → A: Yes. The unknown address, the unexpected error and no connection each have one with their words, and the boards get them too.
 - Q: Which error pages show a reference for support? → A: Those that show one today, the unexpected error. The unknown address and no connection show none, although a board does (FR-009, and the spec wins over a board).
 
@@ -124,7 +127,7 @@ A logged-in player finds "Account" in the header. A visitor who is not logged in
 - **FR-011**: The header MUST show "Account" only when the server has confirmed that the visitor is logged in. The header MUST check this on every page the visitor opens, including moving between pages inside the app. This is a help for the player and not a protection: the account pages keep their own checks.
 - **FR-012**: When the server has confirmed that the visitor is not logged in, the header MUST show "Log in" in the place of "Account", and never both. This includes the log-in page.
 - **FR-013**: The check MUST NOT count as activity of the session, and MUST NOT change when it ends. It MUST NOT be counted towards any login limit.
-- **FR-014**: No page may wait for the check. The page appears at once, and the link appears in the header when the answer arrives, without moving the rest of the page. On the first page there is neither link until then. Between pages, the link stays as it was until the new answer arrives, except after logging in, logging out or deleting the account: then the header MUST show the new link together with the next page. The header MUST keep room for the link from the start, also where the link goes below the product name. If the check fails, the header has neither link. No page, including error pages and the status page, may fail because of it. An answer made for one visitor MUST NOT be shown to another.
+- **FR-014**: No page may wait for the check. The page appears at once, and the link appears in the header when the answer arrives, without moving the rest of the page. On the first page there is neither link until then. Between pages, the link stays as it was until the new answer arrives, except after logging in, logging out or deleting the account: then the header MUST show the new link no later than the next page. The header MUST keep room for the link from the start, also where the link goes below the product name. If the check fails, the header has neither link. No page, including error pages and the status page, may fail because of it. An answer made for one visitor MUST NOT be shown to another.
 
 **Accessibility**
 

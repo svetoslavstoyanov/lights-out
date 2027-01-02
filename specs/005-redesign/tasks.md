@@ -123,6 +123,12 @@ description: "Tasks for the redesign"
 
 ---
 
+### Added after the check of User Story 3 (agreed on 2027-01-02)
+
+- [ ] T042 [QA] [US3] A failing test: after "Try again" on the no-connection page leads to the wanted page, the header has its link without another navigation (FR-011)
+- [ ] T043 [DEV] [US3] Fix T042
+- [ ] T044 [DESIGN] [US3] In Penpot, the boards of logged-out pages show "Log in" where they show "Account"
+
 ## Phase 4: Polish & Cross-Cutting Concerns
 
 - [X] T030 [DEV] Remove light mode from the instructions and comments (FR-002): .claude/agents/designer.md, .specify/templates/overrides/tasks-template.md, scripts/colours.ts, and any other place that `git grep -niE "light mode|light and dark|prefers-color"` finds outside specs/ and .claude/addy/; the constitution is not changed
