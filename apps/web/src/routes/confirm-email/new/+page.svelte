@@ -41,7 +41,7 @@
   <title>{form.failure ? m.layout_page_title_error(title) : m.layout_page_title(title)}</title>
 </svelte:head>
 
-<div class="mx-auto flex max-w-md flex-col gap-6 sm:gap-8">
+<div class="mx-auto flex max-w-105 flex-col gap-6 sm:gap-8">
   <PageTitle title={m.confirm_email_new_title()} text={m.confirm_email_new_text()} />
   <div class="flex flex-col gap-6">
     <form method="POST" novalidate {@attach form.send} class="flex flex-col gap-6">
@@ -56,12 +56,9 @@
         bind:value={form.values.email}
         {...form.controls.email}
       />
-      <!-- As wide as its text, and on small screens as the form. -->
-      <div class="flex flex-col sm:flex-row">
-        <Button type="submit" busy={form.busy} busyLabel={m.confirm_email_new_busy()}>
-          {m.confirm_email_new_submit()}
-        </Button>
-      </div>
+      <Button type="submit" busy={form.busy} busyLabel={m.confirm_email_new_busy()}>
+        {m.confirm_email_new_submit()}
+      </Button>
     </form>
     {#if sent}<HintList title={m.no_email_title()} items={hints} />{/if}
   </div>
