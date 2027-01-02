@@ -76,7 +76,8 @@
   {#if error.traceId && kind !== "unknownPage"}
     <div class="text-sm">
       <p class="text-muted-foreground">{m.error_page_reference()}</p>
-      <p class="mt-1 font-number font-medium wrap-anywhere">{error.traceId}</p>
+      <!-- One click selects the whole reference, so that it is easy to copy. -->
+      <p class="mt-1 text-base font-number wrap-anywhere select-all">{error.traceId}</p>
     </div>
   {/if}
 </div>

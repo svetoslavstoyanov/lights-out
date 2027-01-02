@@ -1,0 +1,62 @@
+<!doctype html>
+<!--
+  Shown when not even the layout of the app can be rendered. It loads nothing, because its policy
+  allows only inline styles: the colours are copies of the design tokens `background`, `foreground`
+  and `primary`, and the font is one of the device.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="text-scale" content="scale" />
+    <meta name="color-scheme" content="dark" />
+    <title>%sveltekit.error.message%</title>
+    <style>
+      :root {
+        color-scheme: dark;
+      }
+
+      body {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        min-height: 100vh;
+        margin: 0;
+        background: #0f1014;
+        color: #f4f4f6;
+        font-family: system-ui, sans-serif;
+        text-align: center;
+      }
+
+      main {
+        max-width: 100%;
+        box-sizing: border-box;
+        padding: 24px 16px;
+        overflow-wrap: anywhere;
+      }
+
+      p {
+        display: inline-block;
+        margin: 0;
+        border-bottom: 8px solid #ff5a36;
+        font-size: 4rem;
+        font-weight: 800;
+        font-style: italic;
+        line-height: 1.2;
+      }
+
+      h1 {
+        margin: 24px 0 0;
+        font-size: 1.25rem;
+        line-height: 1.4;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <p>%sveltekit.status%</p>
+      <h1>%sveltekit.error.message%</h1>
+    </main>
+  </body>
+</html>
