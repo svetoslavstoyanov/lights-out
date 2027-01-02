@@ -74,3 +74,10 @@ it("can have a link on a line of its own", () => {
   // The link is told apart from the error's own text by its colour, and from plain text by its line.
   expect(markup).toMatch(/class="[^"]*\[&amp;_a\]:text-foreground \[&amp;_a\]:underline/);
 });
+
+// With the visitor's own colours, an icon with a colour of its own would keep it and fade into the
+// background. It takes the colour of the text around it instead.
+it("keeps its icon visible when the visitor's colours replace ours", () => {
+  const markup = html(Message, { kind: "error", text: "Explanation" });
+  expect(classesOf(markup, "svg")).toContain("forced-colors:text-current");
+});

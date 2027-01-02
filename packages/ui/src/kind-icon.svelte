@@ -22,11 +22,12 @@
   let { kind, class: extra }: Props = $props();
 </script>
 
+<!-- An icon keeps a colour of its own when the visitor's colours replace ours, so it gives it up. -->
 <svg
   viewBox="0 0 20 20"
   aria-hidden="true"
   data-kind={kind}
-  class={["size-5 shrink-0 fill-current", extra]}
+  class={["size-5 shrink-0 fill-current forced-colors:text-current", extra]}
 >
   <path fill-rule="evenodd" d="{circle}{signs[kind]}" />
 </svg>
