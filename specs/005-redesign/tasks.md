@@ -125,9 +125,9 @@ description: "Tasks for the redesign"
 
 ### Added after the check of User Story 3 (agreed on 2027-01-02)
 
-- [ ] T042 [QA] [US3] A failing test: after "Try again" on the no-connection page leads to the wanted page, the header has its link without another navigation (FR-011)
+- [X] T042 [QA] [US3] A failing test: after "Try again" on the no-connection page leads to the wanted page, the header has its link without another navigation (FR-011)
 - [ ] T043 [DEV] [US3] Fix T042
-- [ ] T044 [DESIGN] [US3] In Penpot, the boards of logged-out pages show "Log in" where they show "Account"
+- [X] T044 [DESIGN] [US3] In Penpot, the boards of logged-out pages show "Log in" where they show "Account"
 
 ## Phase 4: Polish & Cross-Cutting Concerns
 
