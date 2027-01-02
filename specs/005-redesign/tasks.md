@@ -117,7 +117,7 @@ description: "Tasks for the redesign"
 
 ### Check User Story 3
 
-- [ ] T029 [QA] [US3] Run all tests except the slow `verify:tooling`, list requirements of spec.md that are not met, not tested or unclear, and check the story in the browser; turn each bug into a failing test
+- [X] T029 [QA] [US3] Run all tests except the slow `verify:tooling`, list requirements of spec.md that are not met, not tested or unclear, and check the story in the browser; turn each bug into a failing test
 
 **Checkpoint**: all three stories work. Push and fix failed checks.
 
