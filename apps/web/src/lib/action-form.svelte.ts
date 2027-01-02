@@ -6,6 +6,7 @@ import { enhance, type SubmitFunction } from "$app/forms";
 import { getErrorMessage } from "./errors.ts";
 import { type FailedForm, findFieldErrors, type Rules } from "./forms.ts";
 import { live } from "./refresh.svelte.ts";
+import { sessionLink } from "./session-link.svelte.ts";
 
 interface ActionFormOptions<Values> {
   rules: Rules;
@@ -19,6 +20,11 @@ interface ActionFormOptions<Values> {
   doneText?: string;
   /** Shown when the web app does not answer, instead of the general text for that error. */
   failedText?: string;
+  /**
+   * For a form whose redirect proves whether the visitor is logged in afterwards. The header then
+   * shows the right link with the next page.
+   */
+  loggedInAfter?: boolean;
 }
 
 /**
@@ -32,6 +38,7 @@ export function createActionForm<Values extends FailedForm["values"]>({
   busyText,
   doneText = "",
   failedText,
+  loggedInAfter,
 }: ActionFormOptions<Values>) {
   let failure = $state.raw(answer && { code: answer.code, message: answer.message });
   let busy = $state(false);
@@ -171,6 +178,10 @@ export function createActionForm<Values extends FailedForm["values"]>({
         // Not the error page, because it would lose what was typed.
         const code = result.error.code ?? "internal_error";
         return fail({ code, message: failedText ?? getErrorMessage({ code }) }, formElement);
+      }
+      // Before the update, which shows the next page.
+      if (result.type === "redirect" && loggedInAfter !== undefined) {
+        sessionLink.set(loggedInAfter);
       }
       const focused = result.type === "success" ? document.activeElement : null;
       // The answer has all that changed, so the data of the page is not loaded again.

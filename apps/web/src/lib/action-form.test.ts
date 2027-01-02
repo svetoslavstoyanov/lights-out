@@ -6,6 +6,7 @@ import type { FailedForm } from "./forms.ts";
 import { m } from "#lib/paraglide/messages.js";
 import { live } from "./refresh.svelte.ts";
 import { displayName, email, newPassword as password } from "./rules.ts";
+import { sessionLink } from "./session-link.svelte.ts";
 import { createActionForm } from "./action-form.svelte.ts";
 
 // SvelteKit calls the function that it gets when a form is sent. The tests do the same.
@@ -308,6 +309,43 @@ it.each([
   expect(errors()).toEqual(none);
   expect(form.busy).toBe(false);
   expect(live.announcement).toBe(message);
+});
+
+// So that the header is right when the next page appears (specs/005-redesign, FR-014).
+it.each([true, false])(
+  "sets that the visitor is logged in (%s) before the page that a redirect leads to",
+  async (loggedIn) => {
+    sessionLink.set(!loggedIn);
+    const form = createActionForm({
+      rules: {},
+      values: {},
+      answer: null,
+      busyText: "Sending…",
+      loggedInAfter: loggedIn,
+    });
+    const { answer, update } = await send();
+    update.mockImplementation(async () => {
+      expect(sessionLink.loggedIn).toBe(loggedIn);
+    });
+
+    await answer({ type: "redirect", status: 303, location: "/next" });
+
+    expect(update).toHaveBeenCalledOnce();
+    expect(form.failure).toBeUndefined();
+  },
+);
+
+it.each<[string, ActionResult]>([
+  ["a failure", failure({})],
+  ["no answer", { type: "error", error: { message: "" } } as ActionResult],
+])("does not change who is logged in after %s", async (_, result) => {
+  sessionLink.set(false);
+  createActionForm({ rules: {}, values: {}, answer: null, busyText: "", loggedInAfter: true });
+  const { answer } = await send();
+
+  await answer(result);
+
+  expect(sessionLink.loggedIn).toBe(false);
 });
 
 // Such as the one to log out.
