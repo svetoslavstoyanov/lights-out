@@ -56,14 +56,17 @@
       { name: m.status_database(), state: data.database, stateLabel: stateLabels[data.database] },
     ]}
   />
-  <div class="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
+  <div class="flex flex-col gap-6">
     <StatusDetails
       version={{ label: m.status_version(), value: data.version }}
       lastChecked={data.lastChecked && { label: m.status_last_checked(), ...data.lastChecked }}
     />
-    <Button {busy} busyLabel={m.status_refreshing()} onclick={refresh}>
-      <RefreshCw />
-      {m.status_refresh()}
-    </Button>
+    <!-- As wide as its text, and on small screens as the column. -->
+    <div class="flex flex-col sm:flex-row">
+      <Button {busy} busyLabel={m.status_refreshing()} onclick={refresh}>
+        <RefreshCw />
+        {m.status_refresh()}
+      </Button>
+    </div>
   </div>
 </div>

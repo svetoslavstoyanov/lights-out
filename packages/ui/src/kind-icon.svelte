@@ -9,6 +9,10 @@
     success: "M4.5 10.5l1.75-1.75 2.5 2.5 5-5 1.75 1.75-6.75 6.75z",
     warning: "M6 4.5h9l-2 3.25 2 3.25h-7v5h-2z",
     error: `M8.75 4.5h2.5v7h-2.5z${dot(12.75)}`,
+    // For the states of the status page: a cross and a minus.
+    unavailable:
+      "M7.25 5.5L10 8.25l2.75-2.75 1.75 1.75L11.75 10l2.75 2.75-1.75 1.75L10 11.75 7.25 14.5 5.5 12.75 8.25 10 5.5 7.25z",
+    unknown: "M5 8.75h10v2.5H5z",
   };
 </script>
 

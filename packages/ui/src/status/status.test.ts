@@ -4,14 +4,14 @@ import { StateIndicator, StatusDetails, StatusParts } from "./index.ts";
 
 describe("StateIndicator", () => {
   it.each([
-    ["working", "circle-check", "text-success"],
-    ["unavailable", "circle-x", "text-destructive"],
-    ["unknown", "circle-question-mark", "text-muted-foreground"],
+    ["working", "success", "text-success"],
+    ["unavailable", "unavailable", "text-destructive"],
+    ["unknown", "unknown", "text-muted-foreground"],
   ] as const)("shows %s with a text, an icon and a colour", (state, icon, colour) => {
     const markup = html(StateIndicator, { state, label: "Label of the state" });
 
     expect(text(markup)).toEqual(["Label of the state"]);
-    expect(markup).toContain(`lucide-${icon}`);
+    expect(markup).toContain(`data-kind="${icon}"`);
     expect(markup).toContain(colour);
     expectHiddenIcons(markup, 1);
   });

@@ -13,14 +13,14 @@
   let { version, lastChecked }: Props = $props();
 </script>
 
-<dl class="flex flex-col gap-x-8 gap-y-4 sm:flex-row">
+<dl class="flex flex-wrap gap-x-16 gap-y-4">
   <div>
-    <dt class="text-sm text-muted-foreground">{version.label}</dt>
+    <dt class="font-heading text-sm font-semibold uppercase text-muted-foreground">{version.label}</dt>
     <dd class="font-number font-medium">{version.value}</dd>
   </div>
   {#if lastChecked}
     <div>
-      <dt class="text-sm text-muted-foreground">{lastChecked.label}</dt>
+      <dt class="font-heading text-sm font-semibold uppercase text-muted-foreground">{lastChecked.label}</dt>
       <dd class="font-number font-medium">
         <time datetime={lastChecked.dateTime}>{lastChecked.value}</time>
       </dd>

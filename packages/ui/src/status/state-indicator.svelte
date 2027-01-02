@@ -1,18 +1,17 @@
 <script lang="ts" module>
-  import CircleCheck from "@lucide/svelte/icons/circle-check";
-  import CircleQuestionMark from "@lucide/svelte/icons/circle-question-mark";
-  import CircleX from "@lucide/svelte/icons/circle-x";
-
   export type PartState = "working" | "unavailable" | "unknown";
 
+  // Each state has its own sign, so that the colour is not the only difference.
   const looks = {
-    working: { Icon: CircleCheck, colour: "text-success" },
-    unavailable: { Icon: CircleX, colour: "text-destructive" },
-    unknown: { Icon: CircleQuestionMark, colour: "text-muted-foreground" },
-  };
+    working: { kind: "success", colour: "text-success" },
+    unavailable: { kind: "unavailable", colour: "text-destructive" },
+    unknown: { kind: "unknown", colour: "text-muted-foreground" },
+  } as const;
 </script>
 
 <script lang="ts">
+  import KindIcon from "#lib/kind-icon.svelte";
+
   interface Props {
     state: PartState;
     label: string;
@@ -20,10 +19,10 @@
 
   let { state, label }: Props = $props();
 
-  const { Icon, colour } = $derived(looks[state]);
+  const { kind, colour } = $derived(looks[state]);
 </script>
 
-<span class={["flex flex-wrap items-center gap-2 font-semibold", colour]}>
-  <Icon class="size-5 shrink-0" />
+<span class={["flex flex-wrap items-center gap-2 font-bold", colour]}>
+  <KindIcon {kind} />
   {label}
 </span>
