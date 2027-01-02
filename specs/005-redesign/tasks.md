@@ -87,7 +87,7 @@ description: "Tasks for the redesign"
 
 ### Added after the check of User Story 2 (agreed on 2027-01-02)
 
-- [ ] T039 [QA] [US2] A failing browser test: the unknown address, the unexpected error and no connection each show an icon, hidden from screen readers, with their words (FR-003)
+- [X] T039 [QA] [US2] A failing browser test: the unknown address, the unexpected error and no connection each show an icon, hidden from screen readers, with their words (FR-003)
 - [ ] T040 [DESIGN] [US2] Add those icons (not the "!" of form errors) to the app and their boards; in Penpot also: large buttons 260 px on the account boards, the flag instead of "!" on the warning of the delete boards, and no last-checked time on the "service unavailable" board
 
 ---
