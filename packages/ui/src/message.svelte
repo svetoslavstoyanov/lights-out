@@ -29,9 +29,18 @@
 </script>
 
 <!-- It has no role. The page's one element for announcements says it when needed. -->
-<div class={["flex gap-3 rounded-sm border border-l-4 border-transparent p-4 sm:p-5", look.box]}>
+<!-- On a very narrow screen there is less space inside, and with large text the icon goes above a
+     text that would have too little room beside it, so that words are not broken. -->
+<div
+  class={[
+    "flex flex-wrap gap-x-3 gap-y-2 rounded-sm border border-l-4 border-transparent p-[min(--spacing(4),4vw)] sm:p-5",
+    look.box,
+  ]}
+>
   <KindIcon {kind} class={["mt-0.5", look.icon].join(" ")} />
-  <div class="min-w-0 wrap-anywhere text-foreground [&_a]:text-foreground [&_a]:underline">
+  <div
+    class="min-w-0 flex-[1_1_9em] wrap-anywhere text-foreground [&_a]:text-foreground [&_a]:underline"
+  >
     {#if title}<p class={["font-bold", first]}>{title}</p>{/if}
     <p class={title ? "mt-1" : first}>{text}</p>
     {#if link}<p class="mt-2"><Link href={link.href}>{link.text}</Link></p>{/if}
