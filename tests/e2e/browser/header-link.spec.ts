@@ -14,6 +14,7 @@ import {
 } from "../support/accounts.ts";
 import { bannerLink } from "../support/checks.ts";
 import { expect, test } from "../support/connection.ts";
+import { openUnexpectedError } from "../support/errors.ts";
 import { expectState, productName } from "../support/status.ts";
 
 // User story 3 of specs/005-redesign: the header knows who is logged in. That asking does not keep
@@ -337,4 +338,32 @@ test("FR-011 FR-014 GET /session answers whether this visitor is logged in, and 
   await expectAnswer(page.request.get("/session"), true, "logged in");
   // One visitor's answer is never another's.
   await expectAnswer(request.get("/session"), false, "another visitor, after that");
+});
+
+test("US3-AS1 US3-AS2 the account pages, the account-deleted page and the error pages have the right link", async ({
+  page,
+  context,
+  browser,
+}) => {
+  const account = await (shared ??= createAccount(browser));
+  await logInToAccount(page, account);
+  for (const path of [
+    "/account/display-name",
+    "/account/password",
+    "/account/delete",
+    "/account-deleted",
+  ]) {
+    await page.goto(path, { waitUntil: "networkidle" });
+    await expect(page).toHaveURL(path);
+    await expectHeader(page, "Account", `of ${path}, logged in`);
+  }
+  await openUnexpectedError(page);
+  await expect(heading(page)).toHaveText("This page cannot be shown");
+  await expectHeader(page, "Account", "of the unexpected error, logged in");
+
+  await context.clearCookies();
+  await page.goto("/account-deleted", { waitUntil: "networkidle" });
+  await expectHeader(page, "Log in", "of the account-deleted page, logged out");
+  await openUnexpectedError(page);
+  await expectHeader(page, "Log in", "of the unexpected error, logged out");
 });
