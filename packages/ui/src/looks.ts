@@ -11,7 +11,7 @@ export const focusRing =
  * with wrapped text, trims its corners instead of widening the page.
  */
 export const buttonShape = [
-  "relative isolate inline-grid overflow-x-clip w-full min-w-0 items-center rounded-sm px-6 py-2 text-center font-heading font-extrabold uppercase italic wrap-anywhere sm:w-auto",
+  "relative isolate inline-grid overflow-x-clip w-full min-w-0 items-center rounded-sm px-3 py-2 text-center font-heading font-extrabold uppercase italic wrap-anywhere sm:w-auto sm:px-6",
   "before:absolute before:inset-x-2 before:inset-y-0 before:-z-10 before:-skew-x-16 before:rounded-sm before:border",
   focusRing,
 ];
@@ -19,9 +19,12 @@ export const buttonShape = [
 /** `small` is for the skip link, which lies over the header. */
 export const buttonSizes = { normal: "min-h-14 text-2xl", small: "min-h-11 text-lg" };
 
-/** An icon and a text beside each other. All contents of one button share the same place. */
+/**
+ * An icon and a text beside each other, or the icon above a text that needs the whole width. All
+ * contents of one button share the same place.
+ */
 export const buttonContent =
-  "col-start-1 row-start-1 inline-flex items-center justify-center gap-2 [&_svg]:size-5 [&_svg]:shrink-0";
+  "col-start-1 row-start-1 inline-flex flex-wrap items-center justify-center gap-2 [&_svg]:size-5 [&_svg]:shrink-0";
 
 /**
  * The main action, one beside it with less weight, and one that deletes, with a thicker border.

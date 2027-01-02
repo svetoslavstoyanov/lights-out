@@ -26,10 +26,13 @@
     <Card flush>
       <dl class="divide-y text-lg">
         {#each parts as { name, state, stateLabel } (name)}
-          <!-- A state that does not fit beside the name moves below it. -->
-          <div class="flex flex-wrap justify-between gap-x-4 gap-y-1 p-4">
+          <!-- A state that does not fit beside the name moves below it. A narrow screen with large text
+               has less space at the sides, so that the words fit. -->
+          <div
+            class="flex flex-wrap justify-between gap-x-4 gap-y-1 px-2 py-4 wrap-anywhere sm:px-4"
+          >
             <dt class="font-semibold">{name}</dt>
-            <dd><StateIndicator {state} label={stateLabel} /></dd>
+            <dd class="min-w-0"><StateIndicator {state} label={stateLabel} /></dd>
           </div>
         {/each}
       </dl>
