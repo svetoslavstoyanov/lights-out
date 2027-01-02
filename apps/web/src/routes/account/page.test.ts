@@ -82,12 +82,14 @@ it("leads to the changes of the name and the password, between the account and t
 
   // Pointing at a link to a private page must not keep a session alive.
   const block =
-    /<div[^>]*data-sveltekit-preload-data="off"[^>]*><p><a href="\/account\/display-name"[\s\S]*?<\/div>/.exec(
+    /<div[^>]*data-sveltekit-preload-data="off"[^>]*>(?:(?!<\/div>)[\s\S])*?href="\/account\/display-name"[\s\S]*?<\/ul>/.exec(
       body,
     )!;
   expect(block.index).toBeGreaterThan(body.indexOf("</dl>"));
   expect(block.index).toBeLessThan(body.indexOf("<form"));
-  expect([...block[0].matchAll(/<a href="([^"]*)"[^>]*>([^<]*)</g)].map(([, ...a]) => a)).toEqual([
+  expect(
+    [...block[0].matchAll(/<a href="([^"]*)"[^>]*>\s*<span[^>]*>([^<]*)</g)].map(([, ...a]) => a),
+  ).toEqual([
     ["/account/display-name", m.account_display_name_link()],
     ["/account/password", m.account_password_link()],
   ]);

@@ -41,7 +41,11 @@ describe("at rest", () => {
     ],
     [
       "destructive",
-      ["before:bg-destructive", "hover:before:bg-destructive/90", "active:before:bg-destructive/85"],
+      [
+        "before:bg-destructive",
+        "hover:before:bg-destructive/90",
+        "active:before:bg-destructive/85",
+      ],
     ],
   ] as const)("with the look %s reacts to the pointer", (look, expected) => {
     expect(classes(show({ look }))).toEqual(expect.arrayContaining([...expected]));
@@ -61,9 +65,12 @@ describe("at rest", () => {
   });
 
   // With two border colours on one shape, the stylesheet's order decides, and the border vanishes.
-  it.each([{ look: "second" }, { look: "second", disabled: true }] as const)("hides no border that should be seen: %o", (props) => {
-    expect(classes(show(props))).not.toContain("before:border-transparent");
-  });
+  it.each([{ look: "second" }, { look: "second", disabled: true }] as const)(
+    "hides no border that should be seen: %o",
+    (props) => {
+      expect(classes(show(props))).not.toContain("before:border-transparent");
+    },
+  );
 
   // The slant grows with the height, which large text makes several lines.
   it("keeps the slant of a tall button from widening the page", () => {
