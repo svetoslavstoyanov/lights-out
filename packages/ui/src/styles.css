@@ -1,9 +1,18 @@
 /* The look of every page: Tailwind and shadcn-svelte on the values of @lights-out/tokens. */
 @import "tailwindcss";
 @import "shadcn-svelte/tailwind.css";
-@import "@fontsource-variable/exo-2/index.css";
-@import "@fontsource-variable/sofia-sans/index.css";
-@import "./numbers.css";
+/*
+ * Four faces only, for latin and latin-ext. Text that asks for another weight gets the nearest one.
+ * Latin-ext is for letters such as those in some email addresses.
+ */
+@import "@fontsource/barlow/latin-400.css";
+@import "@fontsource/barlow/latin-ext-400.css";
+@import "@fontsource/barlow/latin-700.css";
+@import "@fontsource/barlow/latin-ext-700.css";
+@import "@fontsource/barlow-condensed/latin-600.css";
+@import "@fontsource/barlow-condensed/latin-ext-600.css";
+@import "@fontsource/barlow-condensed/latin-800-italic.css";
+@import "@fontsource/barlow-condensed/latin-ext-800-italic.css";
 @import "@lights-out/tokens/tokens.css";
 
 /* The app finds its own classes. This finds the ones used in this package. */
@@ -67,14 +76,24 @@
   --text-4xl: var(--type-4xl);
   --text-4xl--line-height: var(--type-4xl-line);
 
-  --font-sans: "Sofia Sans Variable", sans-serif;
-  --font-heading: "Exo 2 Variable", sans-serif;
+  --font-sans: "Barlow", sans-serif;
+  --font-heading: "Barlow Condensed", sans-serif;
 }
 
 /* Numbers and lap times: digits of equal width, so a running time does not jump. */
 @utility font-number {
-  font-family: "Exo 2 Four", var(--font-heading);
-  @apply tabular-nums;
+  @apply font-heading tabular-nums;
+}
+
+/*
+ * Fields that the browser fills in keep our colours. The browser's own rules for them cannot be
+ * overridden, so a shadow covers its background and the text fill covers its text colour. Outside
+ * the layers, so that no other shadow replaces it.
+ */
+input:autofill {
+  box-shadow: inset 0 0 0 100vmax var(--field);
+  -webkit-text-fill-color: var(--foreground);
+  caret-color: var(--foreground);
 }
 
 @layer base {

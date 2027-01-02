@@ -2,8 +2,8 @@
 
 The licences of the fonts are in files of their own:
 
-@fontsource-variable/exo-2 5.3.1 (OFL-1.1): /licences/exo-2.txt
-@fontsource-variable/sofia-sans 5.3.1 (OFL-1.1): /licences/sofia-sans.txt
+@fontsource/barlow 6.0.3 (OFL-1.1): /licences/barlow.txt
+@fontsource/barlow-condensed 6.0.3 (OFL-1.1): /licences/barlow-condensed.txt
 
 ================================================================================
 @hey-api/openapi-ts 0.99.0 (MIT)

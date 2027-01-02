@@ -23,6 +23,19 @@ it("uses only variables that exist", () => {
   expect(used.filter((name) => !defined.includes(name))).toEqual([]);
 });
 
+it("loads four faces of the fonts, each for latin and latin-ext, and no others", () => {
+  const faces = [
+    "barlow/latin-400",
+    "barlow/latin-700",
+    "barlow-condensed/latin-600",
+    "barlow-condensed/latin-800-italic",
+  ];
+  const expected = faces.flatMap((face) => [face, face.replace("latin", "latin-ext")]);
+  expect(all(styles, /@import "@fontsource\/([^"]+)\.css"/g).toSorted()).toEqual(
+    expected.toSorted(),
+  );
+});
+
 it("contains no colours of its own", () => {
   expect(styles).not.toMatch(/#[0-9a-f]{3,8}\b|\b(rgb|hsl|oklch|oklab)a?\(/i);
 });

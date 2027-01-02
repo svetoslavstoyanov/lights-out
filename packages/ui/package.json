@@ -27,8 +27,8 @@
     "check": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings"
   },
   "dependencies": {
-    "@fontsource-variable/exo-2": "5.3.1",
-    "@fontsource-variable/sofia-sans": "5.3.1",
+    "@fontsource/barlow": "6.0.3",
+    "@fontsource/barlow-condensed": "6.0.3",
     "@lights-out/tokens": "workspace:*",
     "@lucide/svelte": "1.96.0",
     "shadcn-svelte": "1.8.2",
