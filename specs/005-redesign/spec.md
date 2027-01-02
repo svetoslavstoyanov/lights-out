@@ -32,6 +32,7 @@ The page "Redesign - emails (proposal, HTML)" is not part of this feature.
 - Q: How long may a page wait for the login check? → A: Not at all. The page appears at once, and the header link appears when the answer arrives.
 - Q: May the header show an old link while the new answer is on its way? → A: Yes, briefly. Not after logging in, logging out or deleting the account: then the new link appears with the next page.
 - Q: May a late link move the page? → A: No. The header keeps room for it from the start.
+- Q: Which fonts are used? → A: Roboto Condensed for titles, buttons and labels, and Inter for body text, chosen after seeing story 1. They replace the Barlow fonts that the boards show.
 
 ## User Scenarios & Testing *(mandatory)*
 

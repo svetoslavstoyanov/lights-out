@@ -51,6 +51,7 @@ description: "Tasks for the redesign"
 
 ### Check User Story 1
 
+- [ ] T034 [DESIGN] [US1] The human chose other fonts after story 1: replace Barlow Condensed with Roboto Condensed (600 and 800 italic) and Barlow with Inter (400 and 700), as T004 did for Barlow, and update research.md section 1, contracts/look.md "Text" and plan.md
 - [X] T012 [QA] [US1] Run all tests except the slow `verify:tooling`, list requirements of spec.md that are not met, not tested or unclear, and check the story in the browser against the Penpot boards at 1280 and 390 px; turn each bug into a failing test
 
 **Checkpoint**: User Story 1 works on its own. The other pages have the new colours and parts, but not yet their own layout. Ask the human once for permission to push and open the draft pull request (CLAUDE.md).
