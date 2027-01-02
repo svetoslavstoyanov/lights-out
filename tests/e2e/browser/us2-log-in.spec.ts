@@ -8,6 +8,7 @@ import {
   expectAccountPage,
   fillLogIn,
   heading,
+  link,
   logIn,
   logInButton,
   logInToAccount,
@@ -189,6 +190,41 @@ test("US2-AS8 FR-008 pointing at the header link 'Account' asks nothing of the p
   await headerAccount(page).click();
   await expectAccountPage(page, account);
   expect(asked.length, "requests seen when the link is chosen").toBeGreaterThan(0);
+});
+
+test("US2-AS8 FR-008 pointing at a link of an account page to a private page asks nothing of it", async ({
+  page,
+  browser,
+}) => {
+  const account = await (shared ??= createAccount(browser));
+  await logInToAccount(page, account);
+  const asked: string[] = [];
+  page.on("request", (request) => {
+    const { pathname } = new URL(request.url());
+    if (pathname.startsWith("/account")) asked.push(pathname);
+  });
+
+  for (const [path, names] of [
+    ["/account", ["Change display name", "Change password", "Delete account"]],
+    ["/account/display-name", ["Back to your account"]],
+    ["/account/password", ["Back to your account"]],
+    ["/account/delete", ["Back to your account"]],
+  ] as const) {
+    await page.goto(path, { waitUntil: "networkidle" });
+    asked.length = 0;
+    for (const name of names) {
+      await link(page, name).hover();
+      // Longer than the app waits before it reacts to a pointer that stays.
+      await page.waitForTimeout(500);
+      expect(asked, `requests after only pointing at "${name}" on ${path}`).toEqual([]);
+
+      // SvelteKit knows "false". What it does with another word, such as "off", it does not promise.
+      const setting = await link(page, name).evaluate((node) =>
+        node.closest("[data-sveltekit-preload-data]")!.getAttribute("data-sveltekit-preload-data"),
+      );
+      expect.soft(setting, `preload setting of "${name}" on ${path}`).toBe("false");
+    }
+  }
 });
 
 // Forms of other websites (research.md 11)
