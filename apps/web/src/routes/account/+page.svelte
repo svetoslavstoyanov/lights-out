@@ -21,6 +21,7 @@
     answer: untrack(() => answer),
     busyText: m.account_log_out_busy(),
     failedText: m.account_log_out_failed(),
+    loggedInAfter: false,
   });
 
   // The page shows one message only. A failed logout takes the place of a success message, also while

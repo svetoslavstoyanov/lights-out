@@ -21,6 +21,13 @@ vi.mock("$app/navigation", () => ({
   goto: () => {},
 }));
 
+/** What the layout knows about the login, and how often it asks. */
+const session = vi.hoisted(() => ({
+  loggedIn: null as boolean | null,
+  check: vi.fn<() => Promise<void>>(async () => {}),
+}));
+vi.mock("#lib/session-link.svelte.ts", () => ({ sessionLink: session }));
+
 const data = {
   productName: "Test Product",
   supportEmail: "support@example.com",
@@ -51,6 +58,31 @@ it("empties the announcement before the page changes, so that a new page can fil
 it("does not let either header link load its page before the click", () => {
   expect(body).toMatch(/data-sveltekit-preload-data="false"/);
   expect(body).not.toContain('data-sveltekit-preload-data="off"');
+});
+
+it("asks who is logged in after every navigation, also the first", () => {
+  session.check.mockClear();
+  show();
+  expect(session.check).not.toHaveBeenCalled();
+
+  hooks.afterNavigate({ type: "enter" });
+  hooks.afterNavigate({ type: "link" });
+
+  expect(session.check).toHaveBeenCalledTimes(2);
+});
+
+it.each([
+  [null, []],
+  [true, ["/account"]],
+  [false, ["/log-in"]],
+])("shows the header link that fits %s", (loggedIn, links) => {
+  session.loggedIn = loggedIn;
+  const header = /<header[\s\S]*<\/header>/.exec(show())![0];
+  session.loggedIn = null;
+
+  expect([...header.matchAll(/href="(\/account|\/log-in)"/g)].map(([, href]) => href)).toEqual(
+    links,
+  );
 });
 
 // The part beside the form shows the tagline a second time.

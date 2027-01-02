@@ -9,6 +9,7 @@
   import { correctAddress } from "#lib/history.ts";
   import { m } from "#lib/paraglide/messages.js";
   import { live } from "#lib/refresh.svelte.ts";
+  import { sessionLink } from "#lib/session-link.svelte.ts";
   import type { LayoutProps } from "./$types";
 
   let { children, data }: LayoutProps = $props();
@@ -19,7 +20,11 @@
   onNavigate(() => {
     live.announcement = "";
   });
-  afterNavigate(({ type }) => void correctAddress(type));
+  afterNavigate(({ type }) => {
+    void correctAddress(type);
+    // Also after the first page. Nothing waits for the answer.
+    void sessionLink.check();
+  });
 
   // The pages with a form have two parts on a wide screen. An error page never has.
   const twoPartRoutes = new Set([
@@ -33,6 +38,9 @@
   ]);
   const split = $derived(!page.error && twoPartRoutes.has(page.route.id ?? ""));
 </script>
+
+<!-- A page that the browser kept and shows again has not navigated. -->
+<svelte:window onpageshow={({ persisted }) => persisted && void sessionLink.check()} />
 
 <div class="relative flex min-h-dvh flex-col">
   <!-- A button fills its parent on small screens, so the place belongs to the parent. -->
@@ -71,8 +79,11 @@
     <!-- The page that a link leads to is not loaded before the click: reading the private page
          counts as activity, and pointing at a link must not keep a session alive. -->
     <span class="ml-auto" data-sveltekit-preload-data="false">
-      <!-- Every visitor is taken for logged in, because the layout does not ask the server yet. -->
-      <HeaderLink loggedIn={true} accountLabel={m.layout_account()} logInLabel={m.log_in_title()} />
+      <HeaderLink
+        loggedIn={sessionLink.loggedIn}
+        accountLabel={m.layout_account()}
+        logInLabel={m.log_in_title()}
+      />
     </span>
   </header>
 

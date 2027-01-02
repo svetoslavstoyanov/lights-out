@@ -21,6 +21,7 @@
     answer: untrack(() => answer),
     busyText: m.delete_account_busy(),
     failedText: m.delete_account_failed(),
+    loggedInAfter: false,
   });
 
   const sections = [

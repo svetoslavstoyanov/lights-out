@@ -20,6 +20,7 @@
     values: { email: "", password: "", stayLoggedIn: false },
     answer: untrack(() => answer),
     busyText: m.log_in_busy(),
+    loggedInAfter: true,
   });
   /*
    * The visitor has sent the form since they arrived. `form.failure` alone cannot say it: it is
