@@ -72,12 +72,12 @@ description: "Tasks for the redesign"
 
 ### Build for User Story 2
 
-- [ ] T014 [DESIGN] [P] [US2] Home and "account deleted": apps/web/src/routes/+page.svelte and account-deleted/+page.svelte
-- [ ] T015 [DESIGN] [P] [US2] Account pages, with texts and form wiring unchanged: apps/web/src/routes/account/+page.svelte, account/display-name/+page.svelte, account/password/+page.svelte and account/delete/+page.svelte; long names and email addresses wrap
-- [ ] T016 [DESIGN] [P] [US2] Legal pages, all sections kept: packages/ui/src/legal-page.svelte, apps/web/src/routes/terms/+page.svelte and privacy/+page.svelte
-- [ ] T017 [DESIGN] [P] [US2] Status page: packages/ui/src/status/state-indicator.svelte, status-details.svelte, status-parts.svelte and apps/web/src/routes/status/+page.svelte, each state with an icon and words
-- [ ] T018 [DESIGN] [P] [US2] Error pages: apps/web/src/routes/+error.svelte in the normal layout, and new apps/web/src/error.html with today's fixed text, our dark colours in its style element, a font of the device and nothing to load (research.md, section 2), with a unit test in apps/web/src/error-page.test.ts
-- [ ] T019 [DESIGN] [P] [US2] Tab icon apps/web/static/favicon.svg: the mark with four lights, one out, in the `primary` colour, the shape of today's packages/ui/src/mark.svelte (not the start lights of the boards)
+- [X] T014 [DESIGN] [P] [US2] Home and "account deleted": apps/web/src/routes/+page.svelte and account-deleted/+page.svelte
+- [X] T015 [DESIGN] [P] [US2] Account pages, with texts and form wiring unchanged: apps/web/src/routes/account/+page.svelte, account/display-name/+page.svelte, account/password/+page.svelte and account/delete/+page.svelte; long names and email addresses wrap
+- [X] T016 [DESIGN] [P] [US2] Legal pages, all sections kept: packages/ui/src/legal-page.svelte, apps/web/src/routes/terms/+page.svelte and privacy/+page.svelte
+- [X] T017 [DESIGN] [P] [US2] Status page: packages/ui/src/status/state-indicator.svelte, status-details.svelte, status-parts.svelte and apps/web/src/routes/status/+page.svelte, each state with an icon and words
+- [X] T018 [DESIGN] [P] [US2] Error pages: apps/web/src/routes/+error.svelte in the normal layout, and new apps/web/src/error.html with today's fixed text, our dark colours in its style element, a font of the device and nothing to load (research.md, section 2), with a unit test in apps/web/src/error-page.test.ts
+- [X] T019 [DESIGN] [P] [US2] Tab icon apps/web/static/favicon.svg: the mark with four lights, one out, in the `primary` colour, the shape of today's packages/ui/src/mark.svelte (not the start lights of the boards)
 
 ### Check User Story 2
 
@@ -101,6 +101,8 @@ description: "Tasks for the redesign"
 
 ### Build for User Story 3
 
+- [ ] T037 [QA] [US3] Found in T015, a fault from before this feature: the account pages set `data-sveltekit-preload-data="off"`, which SvelteKit does not accept, so hovering may load a private page and keep the session alive. A failing test that shows it (apps/web/src/routes/account/page.test.ts expects "off" today)
+- [ ] T038 [DEV] [US3] Fix T037: `"false"` on the four account pages
 - [ ] T024 [DEV] [US3] `GET /api/v1/sessions/current` (`getSession`) in apps/api/src/LightsOut.Api/Features/Sessions/ (SessionsController.cs, Services/SessionService.cs, Repositories/SessionRepository.cs), reading `Session.LastActivityAt` as in data-model.md "Session (read only)" and never writing it; unit tests only for what T021 cannot reach (security: start with `model: opus`)
 - [ ] T025 [DEV] [US3] Run `vp run generate` to remake apps/api/openapi/v1.json and the client in packages/api-client/
 - [ ] T026 [DEV] [US3] New apps/web/src/routes/session/+server.ts as in contracts/session-check.md "Web", with unit tests in apps/web/src/routes/session/server.test.ts
